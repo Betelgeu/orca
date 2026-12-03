@@ -9,41 +9,45 @@ import type { AgyStepItem } from '../../../../shared/antigravity-powertools/agy-
 function dotClass(state: MatrixDotState): string {
   switch (state) {
     case 'complete':
-      return 'bg-chart-2'
+      return 'agy-matrix-dot-complete'
     case 'running':
-      return 'bg-chart-1 animate-pulse motion-reduce:animate-none'
+      return 'agy-matrix-dot-running animate-pulse motion-reduce:animate-none'
     case 'failed':
-      return 'bg-destructive'
+      return 'agy-matrix-dot-failed'
     case 'skipped':
-      return 'bg-muted-foreground/45'
+      return 'agy-matrix-dot-skipped'
     case 'pending':
-      return 'bg-muted-foreground/20'
+      return 'agy-matrix-dot-pending'
   }
 }
 
 export function AgyMatrixProgressBar({
   steps,
-  compact = false
+  compact = false,
+  hideHeader = false
 }: {
   steps: readonly AgyStepItem[]
   compact?: boolean
+  hideHeader?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const matrix = buildTwentyDotMatrix(steps)
 
   return (
-    <div data-testid="agy-matrix-progress-bar" className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-2xs">
-        <span className="font-medium text-foreground">
-          {matrix.totalCount > 0
-            ? t('agyPowertools.hud.stepsProgress', '{{completed}}/{{total}} steps', {
-                completed: String(matrix.completedCount),
-                total: String(matrix.totalCount)
-              })
-            : t('agyPowertools.hud.noSteps', 'No active steps')}
-        </span>
-        <span className="tabular-nums text-muted-foreground">{matrix.percent}%</span>
-      </div>
+    <div data-testid="agy-matrix-progress-bar" className="space-y-1.5">
+      {!hideHeader ? (
+        <div className="flex items-center justify-between gap-2 text-2xs">
+          <span className="font-medium text-muted-foreground">
+            {matrix.totalCount > 0
+              ? t('agyPowertools.hud.stepsProgress', '{{completed}}/{{total}} steps', {
+                  completed: String(matrix.completedCount),
+                  total: String(matrix.totalCount)
+                })
+              : t('agyPowertools.hud.noSteps', 'No active steps')}
+          </span>
+          <span className="font-semibold tabular-nums text-foreground">{matrix.percent}%</span>
+        </div>
+      ) : null}
       <div
         role="progressbar"
         aria-valuenow={matrix.percent}
@@ -52,15 +56,18 @@ export function AgyMatrixProgressBar({
         aria-label={t('agyPowertools.hud.matrixAria', 'Task checklist progress: {{percent}}%', {
           percent: String(matrix.percent)
         })}
-        className={cn('grid grid-cols-20', compact ? 'gap-0.5' : 'gap-1')}
+        className={cn(
+          'grid grid-cols-20 items-center rounded-full border border-border/70 bg-muted/45',
+          compact ? 'gap-0.5 px-1.5 py-1' : 'gap-1 px-2 py-1.5'
+        )}
       >
         {matrix.dots.map((state, idx) => (
           <span
             key={idx}
             data-dot-state={state}
             className={cn(
-              'block rounded-[2px] transition-colors duration-200',
-              compact ? 'h-1.5' : 'h-2',
+              'mx-auto block rounded-full transition-colors duration-200',
+              compact ? 'size-1.5' : 'size-1.5',
               dotClass(state)
             )}
           />

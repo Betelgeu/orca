@@ -2582,6 +2582,46 @@
         "message": "Delete Orca account {{email}}?",
         "detail": "This permanently deletes your Orca cloud account and signs you out on every device. You can’t undo this."
       }
+    },
+    "forkUpdate": {
+      "title": "Update from Fork Repository",
+      "description": "Check and install Orca updates from your custom GitHub fork releases or branch.",
+      "sourceLabel": "Update source",
+      "sourceDesc": "Choose between official Orca releases and your own GitHub fork repository.",
+      "sourceOfficial": "Official Orca Releases",
+      "sourceFork": "Fork Repository (GitHub)",
+      "repoLabel": "Fork repository",
+      "repoDesc": "GitHub repository in owner/repo format.",
+      "channelLabel": "Fork update channel",
+      "channelDesc": "Check GitHub Releases with installers or track commits on a target branch.",
+      "channelReleases": "GitHub Releases",
+      "channelBranch": "Branch Commits",
+      "prereleaseLabel": "Include prereleases",
+      "prereleaseDesc": "Offer prerelease tags published on your fork repository.",
+      "branchLabel": "Target branch",
+      "branchDesc": "Branch on the fork repo to compare against your current build.",
+      "branchInvalid": "Enter a valid git branch name.",
+      "modeReleasesSummary": "Channel: GitHub Releases",
+      "modeBranchSummary": "Branch: {{branch}}",
+      "checkNow": "Check fork updates",
+      "checkFailed": "Fork update check failed",
+      "updateAvailable": "Update available",
+      "upToDate": "Up to date",
+      "prereleaseTag": "Prerelease",
+      "publishedOn": "Published {{date}}",
+      "viewRelease": "View Release",
+      "downloadAndInstall": "Download & Install",
+      "downloadReady": "Downloaded {{file}}",
+      "downloadFailed": "Download failed",
+      "newCommitsAvailable": "New commits",
+      "branchUpToDate": "Up to date",
+      "viewCommit": "View Commit",
+      "compareChanges": "Compare Changes",
+      "webUnavailable": "Fork repository updates are only available in the desktop app.",
+      "keywordFork": "fork",
+      "keywordGithub": "github",
+      "keywordBranch": "branch",
+      "keywordRelease": "release"
     }
   },
   "menu": {
@@ -23646,6 +23686,16 @@
         "switchTo": "Switch to {{agent}}",
         "pendingNextTurn": "Switches to {{agent}} for your next message",
         "failed": "Could not switch agent"
+      },
+      "antigravitySlashCommands": {
+        "goal": "Run a long-running autonomous goal until completed",
+        "schedule": "Schedule a recurring cron job or one-time timer",
+        "grillMe": "Stress-test a plan through an interactive design interview",
+        "boost": "Deep thinking, strategic planning, and rigorous verification",
+        "learn": "Persist a correction or setup workflow for future tasks",
+        "teamwork": "Collaborate with a team of autonomous agents",
+        "browser": "Search the web or interact with web applications",
+        "artifact": "Review or manage conversation artifacts"
       }
     },
     "tab": {
@@ -32264,7 +32314,7 @@
     },
     "hud": {
       "aria": "AGY Live HUD",
-      "title": "AGY HUD",
+      "title": "Task Progress",
       "unpinNarrow": "Unpin HUD in narrow windows",
       "pinNarrow": "Pin HUD in narrow windows",
       "ready": "Ready for next step",
@@ -32272,26 +32322,30 @@
       "fiveHourShort": "5h",
       "weeklyShort": "Weekly",
       "subagents": "Subagents",
-      "activeDone": "Active / Done",
-      "usage": "Usage",
-      "usageTokens": "{{tokens}} tok",
       "stepsProgress": "{{completed}}/{{total}} steps",
       "noSteps": "No active steps",
       "matrixAria": "Task checklist progress: {{percent}}%",
-      "sphereAria": "Agent live state: {{phase}}"
+      "sphereAria": "Agent live state: {{phase}}",
+      "currentQuota": "Current Quota"
     },
     "context": {
       "sourceNative": "AGY native telemetry",
       "triggerAria": "Context window {{percent}}% used ({{used}})",
-      "title": "Context Breakdown",
-      "cacheSplit": "Cached vs uncached input",
-      "cacheDetail": "cached ({{percent}}%) · {{fresh}} fresh",
-      "source": "Source: {{source}}",
-      "compactions": "Compactions: {{count}}"
+      "title": "Context Window",
+      "usedHeadline": "Used {{percent}}%",
+      "compactedPill": "Compacted {{count}}×",
+      "catMessages": "Messages",
+      "catSystem": "System Prompt",
+      "catTools": "System Tools",
+      "catSkills": "Skills",
+      "catAttachments": "Attachments & Files",
+      "catFree": "Free Space",
+      "cachedReuse": "Cached context reuse",
+      "freshInput": "New input this step"
     },
     "quota": {
       "triggerAria": "Antigravity quota: 5h {{fiveH}}%, weekly {{weekly}}%",
-      "title": "AGY Dual-Ring Quota",
+      "title": "Account Quota",
       "subtitle": "Outer ring: 5-hour rolling · Inner ring: weekly pool",
       "refreshAria": "Refresh Antigravity quota",
       "fiveHour": "5-hour window",
@@ -32305,17 +32359,19 @@
       "quotaSummary": "5h {{fiveH}}% · Wk {{weekly}}%",
       "disableGlow": "Disable working input glow",
       "enableGlow": "Enable working input glow",
-      "openConfig": "Open AGY Powertools config"
+      "openConfig": "Open AGY Powertools config",
+      "runningPill": "Running",
+      "waitingPill": "Confirm"
     },
     "thinking": {
       "unavailable": "Translation unavailable",
       "failed": "Translation failed",
-      "title": "Translated thinking",
-      "hideOriginal": "Hide original",
-      "showOriginal": "Show original",
-      "retranslate": "Retranslate thinking",
       "loading": "Translating reasoning block…",
-      "waiting": "Waiting for reasoning block to finish before translating."
+      "waiting": "Waiting for reasoning block to finish before translating.",
+      "modeBilingual": "Bilingual",
+      "modeTranslated": "Translation only",
+      "modeOriginal": "Original only",
+      "retranslateShort": "Retranslate"
     },
     "common": {
       "beta": "Beta",
@@ -32323,8 +32379,8 @@
     },
     "throughput": {
       "triggerAria": "Generation throughput {{tps}} tokens per second",
-      "rateShort": "{{tps}} t/s",
-      "rateEmpty": "— t/s",
+      "rateShort": "{{tps}} tok/s",
+      "rateEmpty": "— tok/s",
       "title": "Recent Throughput",
       "recentTurns": "{{count}} recent turns",
       "waiting": "Waiting for streamed generation samples",
@@ -32333,7 +32389,8 @@
       "peak": "Peak",
       "ttft": "TTFT: {{latest}}",
       "ttftP50": "(P50 {{p50}})",
-      "retries": "Retries: {{count}}"
+      "retries": "Retries: {{count}}",
+      "peakTag": "Peak turn"
     },
     "intent": {
       "tabKey": "Tab",
@@ -32348,7 +32405,9 @@
       "hoverHint": "Hover a day for details",
       "cellAria": "{{date}}: {{requests}} requests, {{tokens}} tokens",
       "less": "Less",
-      "more": "More"
+      "more": "More",
+      "metricTokens": "Tokens",
+      "metricRequests": "Requests"
     },
     "analytics": {
       "rangeWeeklyQuota": "Weekly Quota Cycle",
@@ -32367,14 +32426,18 @@
       "currencyAria": "Display currency",
       "refreshAria": "Refresh analytics",
       "kpiRequests": "Requests",
-      "kpiRequestsSub": "{{ok}} ok · {{err}} err",
       "kpiTokens": "Total Tokens",
-      "kpiTokensSub": "In {{in}} · Out {{out}} · CR {{cr}} · CW {{cw}}",
       "kpiCache": "Cache Hit Rate",
       "kpiCacheSaved": "Est. saved {{amount}}",
       "kpiCost": "Reference Cost",
       "kpiAvgSpeed": "Avg {{tps}} tok/s",
-      "kpiCostNote": "API pricing reference"
+      "kpiCostNote": "API pricing reference",
+      "kpiOkCount": "{{count}} ok",
+      "kpiErrCount": "{{count}} err",
+      "kpiTokensBrief": "{{in}} in / {{out}} out",
+      "distributionTitle": "Usage Distribution",
+      "donutTokensLabel": "Tokens",
+      "donutCostLabel": "Cost ({{currency}})"
     },
     "health": {
       "healthy": "Healthy",
@@ -32383,7 +32446,6 @@
       "idle": "Idle",
       "title": "Model Health & Pool Status",
       "subtitle": "Live availability, latency, error rate, cache efficiency, and quota pool headroom",
-      "modelCount": "{{count}} models",
       "empty": "No Antigravity requests recorded in the selected window yet.",
       "colModel": "Model",
       "colHealth": "Health",
@@ -32394,7 +32456,8 @@
       "colCache": "Cache",
       "colTokens": "Tokens",
       "colCost": "Ref Cost",
-      "colQuota": "Pool Quota"
+      "colQuota": "Pool Quota",
+      "overallSuccess": "{{percent}}% success"
     },
     "settings": {
       "composerTitle": "Composer Telemetry & Quota",
@@ -32457,7 +32520,11 @@
         "ko": "한국어 (ko)",
         "de": "Deutsch (de)",
         "fr": "Français (fr)"
-      }
+      },
+      "paletteGemini": "Gemini",
+      "paletteAurora": "Aurora",
+      "paletteAccent": "Theme Accent",
+      "paletteQuota": "Quota Color"
     },
     "search": {
       "analyticsTitle": "AGY Powertools & Weekly Quota Analytics",

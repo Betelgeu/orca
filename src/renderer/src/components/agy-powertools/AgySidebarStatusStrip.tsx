@@ -15,9 +15,11 @@ type BeamStyle = CSSProperties & { '--agy-beam-duration'?: string }
 
 export function AgySidebarStatusStrip({
   isWorkingOverride,
+  isWaitingOverride,
   onOpenSettingsOverride
 }: {
   isWorkingOverride?: boolean
+  isWaitingOverride?: boolean
   onOpenSettingsOverride?: () => void
 } = {}): React.JSX.Element | null {
   const t = useTranslate()
@@ -27,6 +29,8 @@ export function AgySidebarStatusStrip({
   const telemetry = useAgySessionTelemetry({
     enabled: config.enabled && config.sidebarPowertoolsCard && isWorkingOverride === undefined
   })
+  const isWaiting =
+    isWaitingOverride !== undefined ? isWaitingOverride : telemetry?.phase === 'waiting'
   const hasWorkingAgent =
     isWorkingOverride !== undefined
       ? isWorkingOverride
@@ -36,7 +40,7 @@ export function AgySidebarStatusStrip({
     return null
   }
 
-  const showSweep = config.workingInputGlow && hasWorkingAgent
+  const showSweep = config.workingInputGlow && (hasWorkingAgent || isWaiting)
   const durationSec = Number((2.8 * (100 / Math.max(25, config.workingInputGlowSpeed))).toFixed(2))
   const sweepStyle: BeamStyle = { '--agy-beam-duration': `${durationSec}s` }
 
@@ -44,7 +48,7 @@ export function AgySidebarStatusStrip({
     <div
       data-testid="agy-sidebar-powertools-strip"
       data-working-glow={showSweep ? 'active' : 'off'}
-      className="relative mx-2 mb-1.5 overflow-hidden rounded-lg border border-worktree-sidebar-border bg-card/70 px-2.5 py-2"
+      className="agy-surface-card relative mx-2 mb-1.5 overflow-hidden rounded-xl border border-worktree-sidebar-border bg-card/85 px-2.5 py-2"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -60,11 +64,17 @@ export function AgySidebarStatusStrip({
               <span className="truncate text-2xs font-semibold text-foreground">
                 {t('agyPowertools.brand', 'AGY Powertools')}
               </span>
-              {hasWorkingAgent ? (
-                <span className="inline-flex size-1.5 rounded-full bg-chart-1" aria-hidden="true" />
+              {isWaiting ? (
+                <span className="agy-pill-warn shrink-0 rounded-full px-1.5 py-0.5 text-3xs font-medium leading-none">
+                  {t('agyPowertools.sidebar.waitingPill', 'Confirm')}
+                </span>
+              ) : hasWorkingAgent ? (
+                <span className="agy-info-pill shrink-0 rounded-full px-1.5 py-0.5 text-3xs font-medium leading-none">
+                  {t('agyPowertools.sidebar.runningPill', 'Running')}
+                </span>
               ) : null}
             </div>
-            <p className="truncate text-3xs tabular-nums text-muted-foreground">
+            <p className="mt-0.5 truncate text-3xs tabular-nums text-muted-foreground">
               {t('agyPowertools.sidebar.quotaSummary', '5h {{fiveH}}% · Wk {{weekly}}%', {
                 fiveH:
                   quota.fiveHourRemainingPercent !== null
@@ -94,7 +104,7 @@ export function AgySidebarStatusStrip({
             <Sparkles
               className={cn(
                 'size-3.5',
-                config.workingInputGlow ? 'text-chart-1' : 'text-muted-foreground'
+                config.workingInputGlow ? 'agy-ctx-messages-text' : 'text-muted-foreground'
               )}
             />
           </Button>
@@ -124,6 +134,7 @@ export function AgySidebarStatusStrip({
         <div
           aria-hidden="true"
           data-testid="agy-sidebar-glow-sweep"
+          data-state={isWaiting ? 'waiting' : 'running'}
           style={sweepStyle}
           className="agy-sidebar-glow-sweep"
         />

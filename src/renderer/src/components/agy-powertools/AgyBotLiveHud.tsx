@@ -5,23 +5,21 @@ import {
   ChevronRight,
   Circle,
   CircleAlert,
-  Cpu,
   Loader2,
   Pin,
   PinOff
 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { formatAgyCurrency } from '../../../../shared/antigravity-powertools/agy-pricing-table'
-import { formatQuotaResetCountdown } from '../../../../shared/antigravity-powertools/agy-quota-math'
+import { buildTwentyDotMatrix } from '../../../../shared/antigravity-powertools/agy-step-matrix'
 import type {
   AgyAgentLivePhase,
   AgyDualRingQuotaSnapshot,
   AgyStepItem,
   AgySubagentSummary
 } from '../../../../shared/antigravity-powertools/agy-powertools-types'
+import { AgyBotLiveHudQuotaAndSubagents } from './AgyBotLiveHudDetails'
 import { AgyDualRingSvg } from './AgyDualRingQuota'
 import { AgyMatrixProgressBar } from './AgyMatrixProgressBar'
 import { AgyParticleSphere } from './AgyParticleSphere'
@@ -43,29 +41,35 @@ function phaseLabel(phase: AgyAgentLivePhase, t: Translate): string {
   }
 }
 
+function phasePillClass(phase: AgyAgentLivePhase): string {
+  switch (phase) {
+    case 'streaming':
+      return 'agy-pill-ok'
+    case 'waiting':
+      return 'agy-pill-warn'
+    case 'error':
+      return 'agy-pill-critical'
+    case 'thinking':
+    case 'tool':
+      return 'agy-info-pill'
+    case 'idle':
+      return 'border border-border bg-muted/60 text-muted-foreground'
+  }
+}
+
 function StepIcon({ status }: { status: AgyStepItem['status'] }): React.JSX.Element {
   if (status === 'complete') {
-    return <CheckCircle2 className="size-3.5 shrink-0 text-chart-2" />
+    return <CheckCircle2 className="agy-tone-ok size-3.5 shrink-0" />
   }
   if (status === 'running') {
     return (
-      <Loader2 className="size-3.5 shrink-0 animate-spin text-chart-1 motion-reduce:animate-none" />
+      <Loader2 className="agy-ctx-messages-text size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
     )
   }
   if (status === 'failed') {
-    return <CircleAlert className="size-3.5 shrink-0 text-destructive" />
+    return <CircleAlert className="agy-tone-critical size-3.5 shrink-0" />
   }
-  return <Circle className="size-3.5 shrink-0 text-muted-foreground/50" />
-}
-
-function formatCompactTokens(tokens: number): string {
-  if (tokens >= 1_000_000) {
-    return `${(tokens / 1_000_000).toFixed(1)}M`
-  }
-  if (tokens >= 1_000) {
-    return `${(tokens / 1_000).toFixed(1)}k`
-  }
-  return String(tokens)
+  return <Circle className="size-3.5 shrink-0 text-muted-foreground/45" />
 }
 
 export type AgyBotLiveHudProps = {
@@ -95,9 +99,7 @@ export function AgyBotLiveHud({
 }: AgyBotLiveHudProps): React.JSX.Element {
   const t = useTranslate()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
-  const completedCount = steps.filter(
-    (s) => s.status === 'complete' || s.status === 'skipped'
-  ).length
+  const matrix = buildTwentyDotMatrix(steps)
   const activeStep = steps.find((s) => s.status === 'running')
 
   return (
@@ -107,12 +109,12 @@ export function AgyBotLiveHud({
       data-pinned-narrow={pinnedNarrow ? 'true' : 'false'}
       aria-label={t('agyPowertools.hud.aria', 'AGY Live HUD')}
       className={cn(
-        '@container/agy-hud rounded-xl border border-border bg-card text-card-foreground shadow-xs',
+        'agy-surface-card @container/agy-hud rounded-xl border border-border bg-card text-card-foreground',
         pinnedNarrow && 'sticky top-2 z-10',
         className
       )}
     >
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
@@ -125,25 +127,41 @@ export function AgyBotLiveHud({
           ) : (
             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           )}
-          <span className="truncate text-xs font-semibold text-foreground">
-            {t('agyPowertools.hud.title', 'AGY HUD')}
+          <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-foreground">
+            {t('agyPowertools.hud.title', 'Task Progress')}
           </span>
-          <Badge variant="secondary">{phaseLabel(phase, t)}</Badge>
+          {steps.length > 0 ? (
+            <span className="agy-info-pill shrink-0 rounded-full px-1.5 py-0.5 text-3xs font-semibold tabular-nums leading-none">
+              {matrix.completedCount}/{matrix.totalCount}
+            </span>
+          ) : null}
+          {!collapsed ? (
+            <span
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-3xs font-medium leading-none',
+                phasePillClass(phase)
+              )}
+            >
+              {phaseLabel(phase, t)}
+            </span>
+          ) : null}
         </button>
 
         <div className="flex shrink-0 items-center gap-1">
           {collapsed ? (
-            <span className="flex items-center gap-1.5 text-2xs tabular-nums text-muted-foreground">
-              <span>
-                {completedCount}/{steps.length}
-              </span>
+            <span className="flex items-center gap-1 rounded-full border border-border/70 bg-muted/50 px-1.5 py-0.5 text-3xs font-medium tabular-nums text-foreground">
               <AgyDualRingSvg
                 fiveHourPercent={quota.fiveHourRemainingPercent}
                 weeklyPercent={quota.weeklyRemainingPercent}
                 fiveHourTone={quota.fiveHourTone}
                 weeklyTone={quota.weeklyTone}
-                size={15}
+                size={13}
               />
+              <span>
+                {quota.fiveHourRemainingPercent !== null
+                  ? `${quota.fiveHourRemainingPercent}%`
+                  : '—'}
+              </span>
             </span>
           ) : null}
           {onTogglePinNarrow ? (
@@ -161,7 +179,7 @@ export function AgyBotLiveHud({
               onClick={onTogglePinNarrow}
             >
               {pinnedNarrow ? (
-                <Pin className="size-3.5 text-foreground" />
+                <Pin className="agy-ctx-messages-text size-3.5" />
               ) : (
                 <PinOff className="size-3.5" />
               )}
@@ -171,39 +189,68 @@ export function AgyBotLiveHud({
       </div>
 
       {collapsed ? (
-        <div className="border-t border-border/70 px-3 py-2">
-          <AgyMatrixProgressBar steps={steps} compact />
-          {activeStep ? (
-            <p className="mt-1.5 truncate text-2xs text-muted-foreground">{activeStep.title}</p>
-          ) : null}
+        <div className="space-y-2 border-t border-border/70 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 text-2xs">
+            <span className="truncate font-medium text-foreground">
+              {activeStep?.title || phaseDetail || phaseLabel(phase, t)}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums text-muted-foreground">
+              {matrix.percent}%
+            </span>
+          </div>
+          <AgyMatrixProgressBar steps={steps} compact hideHeader />
+          <div className="flex items-center justify-between gap-2 text-3xs tabular-nums text-muted-foreground">
+            <span>
+              {t('agyPowertools.hud.quota', 'Quota')}{' '}
+              <strong className="agy-tone-ok font-semibold">
+                {quota.fiveHourRemainingPercent !== null
+                  ? `${quota.fiveHourRemainingPercent}%`
+                  : '—'}
+              </strong>{' '}
+              /{' '}
+              <strong className="agy-tone-weekly font-semibold">
+                {quota.weeklyRemainingPercent !== null ? `${quota.weeklyRemainingPercent}%` : '—'}
+              </strong>
+            </span>
+            {subagents.totalCount > 0 ? (
+              <span>
+                {t('agyPowertools.hud.subagents', 'Subagents')} {subagents.activeCount}/
+                {subagents.totalCount}
+              </span>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="space-y-3 border-t border-border/70 p-3">
           <div className="flex items-center gap-3">
             {showParticleSphere ? <AgyParticleSphere phase={phase} size={46} /> : null}
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-xs font-medium text-foreground">
+                <p className="truncate text-xs font-semibold text-foreground">
                   {phaseDetail ||
                     activeStep?.title ||
                     t('agyPowertools.hud.ready', 'Ready for next step')}
                 </p>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+                  {matrix.percent}%
+                </span>
               </div>
-              <AgyMatrixProgressBar steps={steps} />
+              <AgyMatrixProgressBar steps={steps} hideHeader />
             </div>
           </div>
 
           {steps.length > 0 ? (
-            <ul className="max-h-40 space-y-1 overflow-y-auto scrollbar-sleek pr-1 text-xs">
+            <ul className="max-h-60 space-y-1 overflow-y-auto scrollbar-sleek pr-1 text-xs">
               {steps.map((step) => (
                 <li
                   key={`${step.status}:${step.title}`}
                   className={cn(
-                    'flex items-start gap-2 rounded-md px-1.5 py-1',
-                    step.status === 'running' && 'bg-accent/60 text-foreground',
+                    'flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors',
+                    step.status === 'running' &&
+                      'border border-border/80 bg-accent/70 font-medium text-foreground',
                     step.status === 'complete' && 'text-muted-foreground',
-                    step.status === 'pending' && 'text-muted-foreground/80',
-                    step.status === 'failed' && 'bg-destructive/10 text-destructive'
+                    step.status === 'pending' && 'text-muted-foreground/75',
+                    step.status === 'failed' && 'agy-pill-critical'
                   )}
                 >
                   <StepIcon status={step.status} />
@@ -213,104 +260,7 @@ export function AgyBotLiveHud({
             </ul>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-2 @[280px]/agy-hud:grid-cols-2">
-            <div className="rounded-lg border border-border bg-muted/30 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t('agyPowertools.hud.quota', 'Quota')}
-                </span>
-                <AgyDualRingSvg
-                  fiveHourPercent={quota.fiveHourRemainingPercent}
-                  weeklyPercent={quota.weeklyRemainingPercent}
-                  fiveHourTone={quota.fiveHourTone}
-                  weeklyTone={quota.weeklyTone}
-                  size={16}
-                />
-              </div>
-              <div className="mt-1.5 flex items-baseline justify-between text-2xs tabular-nums">
-                <span className="text-muted-foreground">
-                  {t('agyPowertools.hud.fiveHourShort', '5h')}
-                </span>
-                <span className="font-medium text-foreground">
-                  {quota.fiveHourRemainingPercent !== null
-                    ? `${quota.fiveHourRemainingPercent}%`
-                    : '—'}
-                  <span className="ml-1 text-3xs text-muted-foreground">
-                    ({formatQuotaResetCountdown(quota.fiveHourResetsAtMs)})
-                  </span>
-                </span>
-              </div>
-              <div className="mt-0.5 flex items-baseline justify-between text-2xs tabular-nums">
-                <span className="text-muted-foreground">
-                  {t('agyPowertools.hud.weeklyShort', 'Weekly')}
-                </span>
-                <span className="font-medium text-foreground">
-                  {quota.weeklyRemainingPercent !== null ? `${quota.weeklyRemainingPercent}%` : '—'}
-                  <span className="ml-1 text-3xs text-muted-foreground">
-                    ({formatQuotaResetCountdown(quota.weeklyResetsAtMs)})
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-muted/30 p-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t('agyPowertools.hud.subagents', 'Subagents')}
-                </span>
-                <Cpu className="size-3.5 text-muted-foreground" />
-              </div>
-              <div className="mt-1.5 flex items-baseline justify-between text-2xs tabular-nums">
-                <span className="text-muted-foreground">
-                  {t('agyPowertools.hud.activeDone', 'Active / Done')}
-                </span>
-                <span className="font-medium text-foreground">
-                  {subagents.activeCount} / {subagents.completedCount}
-                </span>
-              </div>
-              <div className="mt-0.5 flex items-baseline justify-between text-2xs tabular-nums">
-                <span className="text-muted-foreground">
-                  {t('agyPowertools.hud.usage', 'Usage')}
-                </span>
-                <span className="font-medium text-foreground">
-                  {t('agyPowertools.hud.usageTokens', '{{tokens}} tok', {
-                    tokens: formatCompactTokens(subagents.totalTokens)
-                  })}
-                  {subagents.totalCostUsd !== null
-                    ? ` · ${formatAgyCurrency(subagents.totalCostUsd)}`
-                    : ''}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {subagents.entries.length > 0 ? (
-            <ul className="space-y-1 border-t border-border/70 pt-2 text-2xs">
-              {subagents.entries.slice(0, 3).map((entry) => (
-                <li
-                  key={entry.conversationId}
-                  className="flex items-center justify-between gap-2 text-muted-foreground"
-                >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      className={cn(
-                        'size-1.5 shrink-0 rounded-full',
-                        entry.status === 'running'
-                          ? 'bg-chart-1'
-                          : entry.status === 'error'
-                            ? 'bg-destructive'
-                            : 'bg-chart-2'
-                      )}
-                    />
-                    <span className="truncate text-foreground">{entry.label}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">
-                    {formatCompactTokens(entry.totalTokens)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <AgyBotLiveHudQuotaAndSubagents quota={quota} subagents={subagents} />
         </div>
       )}
     </section>

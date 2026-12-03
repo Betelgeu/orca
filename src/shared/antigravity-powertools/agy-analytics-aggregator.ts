@@ -58,7 +58,10 @@ function deriveModelHealthStatus(params: {
     return 'idle'
   }
   const errorRate = params.errors / params.requests
-  if (errorRate >= 0.2) {
+  if (errorRate >= 0.25) {
+    return 'limited'
+  }
+  if (errorRate >= 0.05) {
     return 'degraded'
   }
   return 'healthy'

@@ -21,6 +21,21 @@ import { useAgyPowertoolsConfig } from '@/components/agy-powertools/use-agy-powe
 import { AgyAnalyticsDashboard } from './AgyAnalyticsDashboard'
 import { AgyPowertoolsSidebarAndBetaGroups } from './AgyPowertoolsSidebarAndBetaGroups'
 
+async function fetchWeeklyAnalyticsSafely(params: {
+  range: AgyPowertoolsConfig['analyticsRange']
+  pricingMode: AgyPowertoolsConfig['pricingMode']
+  forceRefresh: boolean
+}): Promise<AgyWeeklyAnalyticsSnapshot | null> {
+  if (!window.api?.agyPowertools) {
+    return null
+  }
+  try {
+    return await window.api.agyPowertools.getWeeklyAnalytics(params)
+  } catch {
+    return null
+  }
+}
+
 export function AgyPowertoolsSettingsPane({
   initialAnalyticsOverride
 }: {
@@ -42,18 +57,15 @@ export function AgyPowertoolsSettingsPane({
         return
       }
       setLoading(true)
-      try {
-        const result = await window.api.agyPowertools.getWeeklyAnalytics({
-          range: config.analyticsRange,
-          pricingMode: config.pricingMode,
-          forceRefresh
-        })
+      const result = await fetchWeeklyAnalyticsSafely({
+        range: config.analyticsRange,
+        pricingMode: config.pricingMode,
+        forceRefresh
+      })
+      if (result) {
         setAnalytics(result)
-      } catch {
-        // Keep last loaded snapshot if native AGY data is temporarily unavailable.
-      } finally {
-        setLoading(false)
       }
+      setLoading(false)
     },
     [config.analyticsRange, config.pricingMode, initialAnalyticsOverride]
   )

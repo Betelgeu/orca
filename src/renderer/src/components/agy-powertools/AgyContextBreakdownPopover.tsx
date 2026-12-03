@@ -1,11 +1,10 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Progress } from '@/components/ui/progress'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { AgyContextBreakdownSnapshot } from '../../../../shared/antigravity-powertools/agy-powertools-types'
 
 const RING_SIZE = 16
-const RING_STROKE = 2
+const RING_STROKE = 2.1
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
@@ -21,21 +20,40 @@ function formatTokensCompact(count: number): string {
 
 function categorySwatchClass(key: string, tone: 'active' | 'cached' | 'free'): string {
   if (tone === 'free') {
-    return 'bg-muted-foreground/25'
+    return 'agy-ctx-free'
   }
   if (key === 'system') {
-    return 'bg-chart-1'
+    return 'agy-ctx-system'
   }
   if (key === 'skills') {
-    return 'bg-chart-5'
+    return 'agy-ctx-skills'
   }
   if (key === 'tools') {
-    return 'bg-chart-4'
+    return 'agy-ctx-tools'
   }
   if (key === 'attachments') {
-    return 'bg-chart-3'
+    return 'agy-ctx-attachments'
   }
-  return 'bg-chart-2'
+  return 'agy-ctx-messages'
+}
+
+function localizedCategoryLabel(key: string, fallback: string, t: Translate): string {
+  switch (key) {
+    case 'messages':
+      return t('agyPowertools.context.catMessages', 'Messages')
+    case 'system':
+      return t('agyPowertools.context.catSystem', 'System Prompt')
+    case 'tools':
+      return t('agyPowertools.context.catTools', 'System Tools')
+    case 'skills':
+      return t('agyPowertools.context.catSkills', 'Skills')
+    case 'attachments':
+      return t('agyPowertools.context.catAttachments', 'Attachments & Files')
+    case 'free':
+      return t('agyPowertools.context.catFree', 'Free Space')
+    default:
+      return fallback
+  }
 }
 
 export function AgyContextBreakdownPopover({
@@ -48,9 +66,12 @@ export function AgyContextBreakdownPopover({
   const t = useTranslate()
   const filled = Math.max(0, Math.min(100, snapshot.usedPercent ?? 0))
   const critical = filled >= 85
+  const warn = filled >= 65 && filled < 85
   const cachedPct = snapshot.cacheReusePercent ?? 0
+  const freshPct = Math.max(0, Number((100 - cachedPct).toFixed(1)))
   const activeCategories = snapshot.categories.filter((c) => c.tone !== 'free')
   const freeCategory = snapshot.categories.find((c) => c.tone === 'free')
+  const denom = Math.max(snapshot.maxTokens ?? snapshot.usedTokens, 1)
   const sourceLabel =
     snapshot.source === 'native-db'
       ? t('agyPowertools.context.sourceNative', 'AGY native telemetry')
@@ -72,8 +93,9 @@ export function AgyContextBreakdownPopover({
           )}
           onMouseDown={(event) => event.preventDefault()}
           className={cn(
-            'inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-2xs tabular-nums text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring',
-            critical && 'text-destructive'
+            'inline-flex h-7 items-center gap-1.5 rounded-full border border-border/70 bg-card/70 px-2 text-2xs tabular-nums text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+            critical && 'agy-pill-critical',
+            warn && 'agy-pill-warn'
           )}
         >
           <svg
@@ -90,7 +112,7 @@ export function AgyContextBreakdownPopover({
               fill="none"
               stroke="currentColor"
               strokeWidth={RING_STROKE}
-              className="opacity-25"
+              className="opacity-20"
             />
             <circle
               cx={RING_SIZE / 2}
@@ -102,6 +124,9 @@ export function AgyContextBreakdownPopover({
               strokeLinecap="round"
               strokeDasharray={RING_CIRCUMFERENCE}
               strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
+              className={cn(
+                critical ? 'agy-tone-critical' : warn ? 'agy-tone-warn' : 'agy-ctx-messages-text'
+              )}
             />
           </svg>
           <span className="font-medium">
@@ -115,65 +140,80 @@ export function AgyContextBreakdownPopover({
         side="top"
         align="end"
         sideOffset={8}
-        className="w-80"
+        className="w-84"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <div className="p-3.5">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-foreground">
-                {t('agyPowertools.context.title', 'Context Breakdown')}
+              <p className="text-3xs font-medium text-muted-foreground">
+                {t('agyPowertools.context.title', 'Context Window')}
               </p>
-              {snapshot.modelName ? (
-                <p className="truncate text-3xs text-muted-foreground">{snapshot.modelName}</p>
-              ) : null}
+              <div className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-sm font-semibold tabular-nums text-foreground">
+                  {t('agyPowertools.context.usedHeadline', 'Used {{percent}}%', {
+                    percent: filled.toFixed(1)
+                  })}
+                </span>
+                <span className="text-2xs tabular-nums text-muted-foreground">
+                  {formatTokensCompact(snapshot.usedTokens)}
+                  {snapshot.maxTokens ? ` / ${formatTokensCompact(snapshot.maxTokens)}` : ''}
+                </span>
+              </div>
             </div>
-            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-              <strong className="font-semibold text-foreground">
-                {formatTokensCompact(snapshot.usedTokens)}
-              </strong>
-              {snapshot.maxTokens ? ` / ${formatTokensCompact(snapshot.maxTokens)}` : ''}
-            </span>
+            {snapshot.compactions > 0 ? (
+              <span className="shrink-0 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-3xs font-medium tabular-nums text-muted-foreground">
+                {t('agyPowertools.context.compactedPill', 'Compacted {{count}}×', {
+                  count: snapshot.compactions
+                })}
+              </span>
+            ) : null}
           </div>
 
-          <Progress value={filled} className="mt-2 h-1.5" />
-
-          <div className="mt-2.5 flex items-center justify-between rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-2xs">
-            <span className="text-muted-foreground">
-              {t('agyPowertools.context.cacheSplit', 'Cached vs uncached input')}
-            </span>
-            <span className="tabular-nums text-foreground">
-              <strong className="text-chart-2">
-                {formatTokensCompact(snapshot.cachedInputTokens)}
-              </strong>{' '}
-              {t('agyPowertools.context.cacheDetail', 'cached ({{percent}}%) · {{fresh}} fresh', {
-                percent: String(cachedPct),
-                fresh: formatTokensCompact(snapshot.uncachedInputTokens)
-              })}
-            </span>
+          <div
+            aria-hidden="true"
+            className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-muted/80"
+          >
+            {activeCategories.map((cat) => {
+              const pct = Math.max(0.8, (cat.tokens / denom) * 100)
+              return (
+                <div
+                  key={cat.key}
+                  style={{ width: `${pct}%` }}
+                  className={cn(
+                    'h-full border-r border-popover/50 last:border-r-0',
+                    categorySwatchClass(cat.key, cat.tone)
+                  )}
+                />
+              )
+            })}
           </div>
 
           <ul className="mt-3 space-y-1.5 text-xs">
             {activeCategories.map((cat) => (
               <li key={cat.key} className="space-y-0.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-foreground">
+                  <span className="flex min-w-0 items-center gap-2 text-foreground">
                     <span
                       className={cn(
-                        'size-2 shrink-0 rounded-full',
+                        'size-2 shrink-0 rounded-[2px]',
                         categorySwatchClass(cat.key, cat.tone)
                       )}
                     />
-                    <span className="truncate">{cat.label}</span>
+                    <span className="truncate">
+                      {localizedCategoryLabel(cat.key, cat.label, t)}
+                    </span>
                   </span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatTokensCompact(cat.tokens)}
-                    {cat.percent !== null ? ` (${cat.percent}%)` : ''}
+                  <span className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                    <span className="text-muted-foreground">{formatTokensCompact(cat.tokens)}</span>
+                    <span className="w-10 text-right font-medium text-foreground">
+                      {cat.percent !== null ? `${cat.percent.toFixed(1)}%` : '—'}
+                    </span>
                   </span>
                 </div>
                 {cat.children && cat.children.length > 0 ? (
-                  <ul className="ml-3.5 space-y-0.5 border-l border-border pl-2 text-2xs text-muted-foreground">
+                  <ul className="ml-4 space-y-0.5 border-l border-border/70 pl-2.5 text-2xs text-muted-foreground">
                     {cat.children.slice(0, 4).map((child) => (
                       <li key={child.label} className="flex items-center justify-between gap-2">
                         <span className="truncate">{child.label}</span>
@@ -186,29 +226,67 @@ export function AgyContextBreakdownPopover({
                 ) : null}
               </li>
             ))}
+            {freeCategory ? (
+              <li className="flex items-center justify-between gap-2 pt-0.5">
+                <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                  <span className="agy-ctx-free size-2 shrink-0 rounded-[2px]" />
+                  <span className="truncate">
+                    {localizedCategoryLabel('free', freeCategory.label, t)}
+                  </span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2.5 tabular-nums">
+                  <span className="text-muted-foreground">
+                    {formatTokensCompact(freeCategory.tokens)}
+                  </span>
+                  <span className="w-10 text-right font-medium text-muted-foreground">
+                    {freeCategory.percent !== null ? `${freeCategory.percent.toFixed(1)}%` : '—'}
+                  </span>
+                </span>
+              </li>
+            ) : null}
           </ul>
 
-          {freeCategory ? (
-            <div className="mt-2.5 flex items-center justify-between border-t border-border pt-2 text-xs">
-              <span className="text-muted-foreground">{freeCategory.label}</span>
-              <span className="tabular-nums font-medium text-foreground">
-                {formatTokensCompact(freeCategory.tokens)}
-                {freeCategory.percent !== null ? ` (${freeCategory.percent}%)` : ''}
+          <div className="mt-3 space-y-1.5 border-t border-border/80 pt-2.5">
+            <div
+              aria-hidden="true"
+              className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted/70"
+            >
+              <div style={{ width: `${cachedPct}%` }} className="agy-ctx-messages h-full" />
+              <div style={{ width: `${freshPct}%` }} className="agy-ctx-system h-full" />
+            </div>
+            <div className="flex items-center justify-between text-2xs tabular-nums">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <span className="agy-ctx-messages size-1.5 rounded-full" />
+                {t('agyPowertools.context.cachedReuse', 'Cached context reuse')}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="text-muted-foreground">
+                  {formatTokensCompact(snapshot.cachedInputTokens)}
+                </span>
+                <span className="w-10 text-right font-semibold text-foreground">
+                  {cachedPct.toFixed(1)}%
+                </span>
               </span>
             </div>
-          ) : null}
-
-          <div className="mt-2 flex items-center justify-between text-3xs text-muted-foreground">
-            <span>
-              {t('agyPowertools.context.source', 'Source: {{source}}', { source: sourceLabel })}
-            </span>
-            {snapshot.compactions > 0 ? (
-              <span>
-                {t('agyPowertools.context.compactions', 'Compactions: {{count}}', {
-                  count: snapshot.compactions
-                })}
+            <div className="flex items-center justify-between text-2xs tabular-nums">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <span className="agy-ctx-system size-1.5 rounded-full" />
+                {t('agyPowertools.context.freshInput', 'New input this step')}
               </span>
-            ) : null}
+              <span className="flex items-center gap-2">
+                <span className="text-muted-foreground">
+                  {formatTokensCompact(snapshot.uncachedInputTokens)}
+                </span>
+                <span className="w-10 text-right font-medium text-muted-foreground">
+                  {freshPct.toFixed(1)}%
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between border-t border-border/60 pt-2 text-3xs text-muted-foreground">
+            <span className="truncate">{snapshot.modelName || sourceLabel}</span>
+            <span className="shrink-0">{sourceLabel}</span>
           </div>
         </div>
       </PopoverContent>

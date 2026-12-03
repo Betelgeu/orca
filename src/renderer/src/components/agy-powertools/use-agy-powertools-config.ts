@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStore } from '@/store'
 import {
   resolveAgyPowertoolsConfig,
@@ -66,12 +67,16 @@ export function useAgySessionTelemetry(options: {
       }
     }
     void load()
-    const timer = window.setInterval(() => {
-      void load()
-    }, pollIntervalMs)
+    const stopInterval = installWindowVisibilityInterval({
+      run: () => {
+        void load()
+      },
+      intervalMs: pollIntervalMs,
+      slowWhileUnfocused: true
+    })
     return () => {
       active = false
-      window.clearInterval(timer)
+      stopInterval()
     }
   }, [conversationId, enabled, pollIntervalMs])
 
