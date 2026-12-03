@@ -17,6 +17,7 @@ import {
   getAccountsMiniMaxSearchEntries
 } from './accounts-minimax-search'
 import { getRunningSessionSwitchSearchEntries } from './running-session-switch-search'
+import { getAgyPowertoolsSearchEntries } from '../agy-powertools/agy-powertools-search'
 import {
   ACCOUNTS_ZCODE_SECTION_ID,
   getAccountsZcodePlanSearchEntries
@@ -231,7 +232,8 @@ export const getAccountsAntigravitySearchEntries = createLocalizedCatalog(() => 
   {
     targetSectionId: 'accounts-antigravity-terminals',
     ...getRunningSessionSwitchSearchEntries().antigravity
-  }
+  },
+  ...getAgyPowertoolsSearchEntries()
 ])
 
 export const getAccountsCursorSearchEntries = createLocalizedCatalog(() => [

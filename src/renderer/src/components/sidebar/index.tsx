@@ -60,7 +60,6 @@ import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-l
 import { SidebarModalHost } from './SidebarModalHost'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { appStoreActions } from '@/store/actions'
-import { AgySidebarStatusStrip } from '@/components/agy-powertools/AgySidebarStatusStrip'
 
 const MainSidebarBotsSection = lazyWithPreload(() =>
   import('@/components/bots/SidebarBotsSectionGate').then((module) => ({
@@ -380,7 +379,6 @@ function Sidebar({
                 <div className="relative mt-auto shrink-0">
                   <LazySetupScriptPromptCard />
                   <SidebarUpdatePillGate />
-                  <AgySidebarStatusStrip />
 
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}

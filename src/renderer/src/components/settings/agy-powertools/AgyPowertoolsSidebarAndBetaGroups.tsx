@@ -55,27 +55,17 @@ export function AgyPowertoolsSidebarAndBetaGroups({
   return (
     <>
       <SettingsGroup
-        title={t('agyPowertools.settings.sidebarTitle', 'Sidebar & Working Input Glow')}
+        title={t('agyPowertools.settings.sidebarTitle', 'Working Input Glow')}
         description={t(
           'agyPowertools.settings.sidebarDesc',
-          'Sidebar AGY status strip and optional flowing perimeter shimmer while an agent is actively working.'
+          'Optional flush flowing shimmer directly along the composer border while Antigravity is actively working.'
         )}
       >
-        <SettingsSwitchRow
-          label={t('agyPowertools.settings.sidebarCardLabel', 'Sidebar AGY status strip')}
-          description={t(
-            'agyPowertools.settings.sidebarCardDesc',
-            'Show live 5h/weekly dual-ring quota and quick controls in the left sidebar.'
-          )}
-          checked={config.sidebarPowertoolsCard}
-          disabled={!config.enabled}
-          onChange={() => onPatch({ sidebarPowertoolsCard: !config.sidebarPowertoolsCard })}
-        />
         <SettingsSwitchRow
           label={t('agyPowertools.settings.glowLabel', 'Working-state input box flowing glow')}
           description={t(
             'agyPowertools.settings.glowDesc',
-            'Default OFF. Animates a subtle flowing shimmer around the composer and sidebar while AGY is actively working.'
+            'Default OFF. Animates a flush, subtle flowing shimmer along the composer border while AGY is actively working.'
           )}
           checked={config.workingInputGlow}
           disabled={!config.enabled}

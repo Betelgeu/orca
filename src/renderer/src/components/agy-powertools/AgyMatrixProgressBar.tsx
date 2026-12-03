@@ -4,7 +4,10 @@ import {
   buildTwentyDotMatrix,
   type MatrixDotState
 } from '../../../../shared/antigravity-powertools/agy-step-matrix'
-import type { AgyStepItem } from '../../../../shared/antigravity-powertools/agy-powertools-types'
+import type {
+  AgyAgentLivePhase,
+  AgyStepItem
+} from '../../../../shared/antigravity-powertools/agy-powertools-types'
 
 function dotClass(state: MatrixDotState): string {
   switch (state) {
@@ -23,15 +26,23 @@ function dotClass(state: MatrixDotState): string {
 
 export function AgyMatrixProgressBar({
   steps,
+  activePhase,
   compact = false,
   hideHeader = false
 }: {
   steps: readonly AgyStepItem[]
+  activePhase?: AgyAgentLivePhase
   compact?: boolean
   hideHeader?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const matrix = buildTwentyDotMatrix(steps)
+  const indeterminateActive =
+    steps.length === 0 &&
+    (activePhase === 'thinking' || activePhase === 'tool' || activePhase === 'streaming')
+  const dots = indeterminateActive
+    ? matrix.dots.map((state, idx) => (idx < 3 ? ('running' as const) : state))
+    : matrix.dots
 
   return (
     <div data-testid="agy-matrix-progress-bar" className="space-y-1.5">
@@ -61,7 +72,7 @@ export function AgyMatrixProgressBar({
           compact ? 'gap-0.5 px-1.5 py-1' : 'gap-1 px-2 py-1.5'
         )}
       >
-        {matrix.dots.map((state, idx) => (
+        {dots.map((state, idx) => (
           <span
             key={idx}
             data-dot-state={state}

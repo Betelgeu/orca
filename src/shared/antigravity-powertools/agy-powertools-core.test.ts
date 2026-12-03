@@ -23,8 +23,13 @@ import {
 import {
   apportionTokenCounts,
   buildContextBreakdownSnapshot,
-  buildThroughputSummary
+  buildThroughputSummary,
+  classifyContextCategoryKey
 } from './agy-context-breakdown'
+import { deriveLiveAgyTaskProgress } from './agy-live-session-progress'
+import { getUsageWindowSections } from '../agent-usage/display/usage-provider-windows'
+import type { NativeChatMessage } from '../native-chat/native-chat-types'
+import zhLocale from '../../renderer/src/i18n/locales/zh.json'
 import {
   deriveHeuristicNextIntent,
   maskTechnicalMarkdown,
@@ -399,5 +404,240 @@ describe('Context breakdown, throughput, step parsing, 20-dot matrix, and Beta m
         'en'
       )
     ).toContain('typecheck')
+  })
+})
+
+describe('V3 fixes: real AGY context breakdown, live task progress, and Antigravity usage windows', () => {
+  it('maps all 7 real AGY context categories (even with synthetic group-* keys) to distinct keys and Chinese labels', () => {
+    const rawCategories = [
+      {
+        key: 'group-0',
+        label: 'System Prompt',
+        tokens: 3_000,
+        children: [
+          { label: 'artifacts', tokens: 1_100 },
+          { label: 'slash_commands', tokens: 494 },
+          { label: 'guidelines', tokens: 353 },
+          { label: 'messaging', tokens: 284 }
+        ]
+      },
+      { key: 'group-1', label: 'Subagents', tokens: 579 },
+      { key: 'group-2', label: 'Skills', tokens: 2_900 },
+      { key: 'group-3', label: 'Rules', tokens: 282 },
+      { key: 'group-4', label: 'Unspecified', tokens: 10_500 },
+      {
+        key: 'group-5',
+        label: 'Tools',
+        tokens: 7_900,
+        children: [
+          { label: 'swarm', tokens: 1_700 },
+          { label: 'edit_file', tokens: 919 },
+          { label: 'update_steps', tokens: 754 },
+          { label: 'run_command', tokens: 669 }
+        ]
+      },
+      {
+        key: 'group-6',
+        label: 'Chat Messages',
+        tokens: 232_200,
+        children: [
+          { label: '56: PLANNER_RESPONSE', tokens: 24_500 },
+          { label: '98: PLANNER_RESPONSE', tokens: 22_300 }
+        ]
+      }
+    ]
+
+    const snapshot = buildContextBreakdownSnapshot({
+      usedTokens: 257_400,
+      maxTokens: 512_000,
+      cachedInputTokens: 254_700,
+      uncachedInputTokens: 2_700,
+      rawCategories,
+      modelName: 'Gemini 4 Neon (High)',
+      source: 'native-db'
+    })
+
+    const activeKeys = snapshot.categories.filter((c) => c.tone !== 'free').map((c) => c.key)
+    expect(activeKeys).toEqual([
+      'system',
+      'subagents',
+      'skills',
+      'rules',
+      'unspecified',
+      'tools',
+      'messages'
+    ])
+    expect(new Set(activeKeys).size).toBe(7)
+    expect(classifyContextCategoryKey('Attachments', 'group-9')).toBe('attachments')
+
+    // Confirm zh.json has localized labels for every canonical category.
+    expect(zhLocale.agyPowertools.context.catMessages).toBe('对话消息')
+    expect(zhLocale.agyPowertools.context.catSystem).toBe('系统提示')
+    expect(zhLocale.agyPowertools.context.catTools).toBe('系统工具')
+    expect(zhLocale.agyPowertools.context.catSkills).toBe('技能')
+    expect(zhLocale.agyPowertools.context.catSubagents).toBe('子智能体')
+    expect(zhLocale.agyPowertools.context.catRules).toBe('规则')
+    expect(zhLocale.agyPowertools.context.catAttachments).toBe('附件文件')
+    expect(zhLocale.agyPowertools.context.catUnspecified).toBe('其他上下文')
+  })
+
+  it('derives live task progress from structured chat tool calls & update_steps and hides when idle', () => {
+    const idle = deriveLiveAgyTaskProgress({
+      messages: [],
+      isWorking: false
+    })
+    expect(idle.visible).toBe(false)
+    expect(idle.phase).toBe('idle')
+    expect(idle.steps).toEqual([])
+
+    const liveToolMessages: NativeChatMessage[] = [
+      {
+        id: 'u1',
+        role: 'user',
+        blocks: [{ type: 'text', text: 'Fix live progress' }],
+        timestamp: 1000,
+        source: 'transcript'
+      },
+      {
+        id: 'a1',
+        role: 'assistant',
+        blocks: [
+          {
+            type: 'tool-call',
+            name: 'edit_file',
+            callId: 'c1',
+            input: { Path: '/repo/item8-desc.md' },
+            state: 'completed'
+          },
+          {
+            type: 'tool-result',
+            callId: 'c1',
+            output: 'ok'
+          },
+          {
+            type: 'tool-call',
+            name: 'run_command',
+            callId: 'c2',
+            input: { CommandLine: 'orca bot item add --title "fix"' },
+            state: 'running'
+          }
+        ],
+        timestamp: 2000,
+        source: 'transcript'
+      }
+    ]
+
+    const toolProgress = deriveLiveAgyTaskProgress({
+      messages: liveToolMessages,
+      isWorking: true
+    })
+    expect(toolProgress.visible).toBe(true)
+    expect(toolProgress.phase).toBe('tool')
+    expect(toolProgress.stepsSource).toBe('live-tools')
+    expect(toolProgress.steps).toHaveLength(2)
+    expect(toolProgress.steps[0].status).toBe('complete')
+    expect(toolProgress.steps[1].status).toBe('running')
+    expect(toolProgress.phaseDetail).toContain('orca bot item add')
+    expect(buildTwentyDotMatrix(toolProgress.steps).percent).toBe(50)
+
+    const checklistMessages: NativeChatMessage[] = [
+      ...liveToolMessages,
+      {
+        id: 'a2',
+        role: 'assistant',
+        blocks: [
+          { type: 'tool-result', callId: 'c2', output: 'created item #8' },
+          {
+            type: 'tool-call',
+            name: 'default_api:update_steps',
+            callId: 'c3',
+            input: {
+              steps: [
+                { title: 'Inspect screenshots', status: 'done' },
+                { title: 'Fix context colors', status: 'done' },
+                { title: 'Rebuild macOS release', status: 'in_progress' },
+                { title: 'Verify bundle', status: 'pending' }
+              ]
+            },
+            state: 'completed'
+          },
+          { type: 'tool-result', callId: 'c3', output: 'OK' },
+          { type: 'text', text: 'Working on macOS release build now…' }
+        ],
+        timestamp: 3000,
+        source: 'transcript'
+      }
+    ]
+
+    const checklistProgress = deriveLiveAgyTaskProgress({
+      messages: checklistMessages,
+      isWorking: true
+    })
+    expect(checklistProgress.stepsSource).toBe('live-update-steps')
+    expect(checklistProgress.phase).toBe('streaming')
+    expect(checklistProgress.steps.map((s) => s.status)).toEqual([
+      'complete',
+      'complete',
+      'running',
+      'pending'
+    ])
+    expect(buildTwentyDotMatrix(checklistProgress.steps).percent).toBe(50)
+  })
+
+  it('surfaces Antigravity 5h and weekly rollups ahead of per-model pools in bottom-left usage panel', () => {
+    const now = Date.UTC(2026, 11, 3, 12, 0, 0)
+    const sections = getUsageWindowSections({
+      provider: 'antigravity',
+      session: {
+        usedPercent: 18,
+        windowMinutes: 300,
+        resetsAt: now + 3_600_000,
+        resetDescription: null
+      },
+      weekly: {
+        usedPercent: 24,
+        windowMinutes: 10_080,
+        resetsAt: now + 86_400_000,
+        resetDescription: null
+      },
+      buckets: [
+        {
+          name: 'Gemini models · 5h',
+          usedPercent: 18,
+          windowMinutes: 300,
+          resetsAt: now + 3_600_000,
+          resetDescription: null
+        },
+        {
+          name: 'Claude models · 5h',
+          usedPercent: 9,
+          windowMinutes: 300,
+          resetsAt: now + 3_600_000,
+          resetDescription: null
+        },
+        {
+          name: 'Gemini models · Weekly',
+          usedPercent: 24,
+          windowMinutes: 10_080,
+          resetsAt: now + 86_400_000,
+          resetDescription: null
+        },
+        {
+          name: 'Claude models · Weekly',
+          usedPercent: 12,
+          windowMinutes: 10_080,
+          resetsAt: now + 86_400_000,
+          resetDescription: null
+        }
+      ]
+    })
+    expect(sections.map((s) => s.kind)).toEqual([
+      'session',
+      'weekly',
+      'bucket',
+      'bucket',
+      'bucket',
+      'bucket'
+    ])
   })
 })

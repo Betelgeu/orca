@@ -1,7 +1,6 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
-import { getAgyPowertoolsSearchEntries } from '@/components/settings/agy-powertools/agy-powertools-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
@@ -27,7 +26,6 @@ import {
   Network,
   Plug,
   Smartphone,
-  Sparkles,
   UserCog
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
@@ -62,17 +60,6 @@ export function buildCapabilitySettingsSections(
         includeCodexTerminalServerIsolation: !isWebClient,
         includeAgentCacheTimerDuration: promptCacheTimerEnabled
       }),
-      group: 'capabilities'
-    },
-    {
-      id: 'agy-powertools',
-      title: t('agyPowertools.nav.title', 'AGY Powertools'),
-      description: t(
-        'agyPowertools.nav.description',
-        'Weekly quota cycle analytics, 53-week heatmap, model health, composer HUD, and Beta AI controls.'
-      ),
-      icon: Sparkles,
-      searchEntries: getAgyPowertoolsSearchEntries(),
       group: 'capabilities'
     },
     ...(mcpServersAvailable
