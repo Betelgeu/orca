@@ -442,6 +442,8 @@ export type AcpDialect = AcpHiddenCommands & {
   interactionModes?: Readonly<Record<AgentSessionInteractionMode, string>>
   /** Translate ACP `plan`, `plan_update` and `plan_removed` into structured task lists. */
   structuredPlanTasks?: true
+  /** Orca can fork this agent's conversation store locally even when ACP omits session/fork. */
+  nativeStoreFork?: true
 }
 
 export type AcpChildStops = { subagents: boolean; backgroundTasks: boolean }
