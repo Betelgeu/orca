@@ -338,6 +338,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               {subagents.pairedAsks}
               {prompt ? null : (
                 <NativeChatStructuredComposerTabStrips
+                  agent={activeAgent}
                   runtimeContext={imageRuntimeContext}
                   threadGoal={controller.threadGoal}
                   transport={transport}

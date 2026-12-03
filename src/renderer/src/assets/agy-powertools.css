@@ -1,0 +1,156 @@
+@property --agy-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes agy-beam-rotate {
+  from {
+    --agy-beam-angle: 0deg;
+  }
+  to {
+    --agy-beam-angle: 360deg;
+  }
+}
+
+@keyframes agy-sidebar-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.agy-working-glow-frame {
+  position: relative;
+}
+
+.agy-working-glow-border {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(
+    from var(--agy-beam-angle),
+    transparent 0deg,
+    transparent 200deg,
+    var(--agy-beam-c1, var(--chart-1)) 265deg,
+    var(--agy-beam-c2, var(--chart-2)) 315deg,
+    var(--agy-beam-c3, var(--chart-3)) 348deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: agy-beam-rotate var(--agy-beam-duration, 3.2s) linear infinite;
+}
+
+.agy-working-glow-aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  padding: 5px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.34;
+  filter: blur(6px);
+  background: conic-gradient(
+    from var(--agy-beam-angle),
+    transparent 0deg,
+    transparent 210deg,
+    var(--agy-beam-c1, var(--chart-1)) 275deg,
+    var(--agy-beam-c2, var(--chart-2)) 325deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: agy-beam-rotate var(--agy-beam-duration, 3.2s) linear infinite;
+}
+
+.dark .agy-working-glow-aura {
+  opacity: 0.42;
+}
+
+.agy-working-glow-border[data-palette='gemini'],
+.agy-working-glow-aura[data-palette='gemini'] {
+  --agy-beam-c1: var(--chart-1);
+  --agy-beam-c2: var(--chart-2);
+  --agy-beam-c3: var(--chart-4);
+}
+
+.agy-working-glow-border[data-palette='aurora'],
+.agy-working-glow-aura[data-palette='aurora'] {
+  --agy-beam-c1: var(--chart-2);
+  --agy-beam-c2: var(--chart-3);
+  --agy-beam-c3: var(--chart-5);
+}
+
+.agy-working-glow-border[data-palette='accent'],
+.agy-working-glow-aura[data-palette='accent'] {
+  --agy-beam-c1: var(--ring);
+  --agy-beam-c2: var(--foreground);
+  --agy-beam-c3: var(--ring);
+}
+
+.agy-working-glow-border[data-palette='quota'],
+.agy-working-glow-aura[data-palette='quota'] {
+  --agy-beam-c1: var(--chart-2);
+  --agy-beam-c2: var(--chart-4);
+  --agy-beam-c3: var(--chart-1);
+}
+
+.agy-sidebar-glow-sweep {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.agy-sidebar-glow-sweep::after {
+  content: '';
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--chart-1) 45%,
+    var(--chart-2) 70%,
+    transparent 100%
+  );
+  animation: agy-sidebar-sweep var(--agy-beam-duration, 2.8s) linear infinite;
+}
+
+.agy-quota-halo-svg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agy-working-glow-border,
+  .agy-working-glow-aura,
+  .agy-sidebar-glow-sweep::after {
+    animation: none;
+  }
+}

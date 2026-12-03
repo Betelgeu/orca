@@ -11,6 +11,7 @@ import {
   NativeChatReasoningBody,
   NativeChatReasoningChevron
 } from './NativeChatReasoningDisclosure'
+import { AgyThinkingTranslationBlock } from '@/components/agy-powertools/AgyThinkingTranslationBlock'
 import { NativeChatToolRunIcon } from '../../tools/lines/NativeChatToolIcon'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import {
@@ -83,6 +84,10 @@ export function NativeChatReasoningRow({
               markdown={markdown}
               streaming={turnIsWorking && message.state !== 'completed'}
               savedRevision={message.journalRevision}
+            />
+            <AgyThinkingTranslationBlock
+              markdown={markdown}
+              streaming={turnIsWorking && message.state !== 'completed'}
             />
           </NativeChatReplyRevealsContext.Provider>
         </CollapsibleContent>

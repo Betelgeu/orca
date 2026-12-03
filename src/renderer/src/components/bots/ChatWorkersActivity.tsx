@@ -10,13 +10,18 @@ import {
 } from '../../../../shared/orchestration-session-workers'
 import { ActivitySection, workersHeading } from './ActivitySection'
 import { WorkerActivityRow } from './WorkerActivityRow'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
 
 /** The focused chat's workers: open ones (counted only while working), then those that ended; all under "Workers" once none is open. */
 export function ChatWorkersActivity(): React.JSX.Element | null {
   const t = useTranslate()
   const { tab, target, workers } = useFocusedChatWorkers(true)
   if (!tab || workers.length === 0) {
-    return null
+    return (
+      <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3">
+        <AgyBotLiveHudHost />
+      </div>
+    )
   }
   const chatName = tab.customLabel ?? tab.label
   const origin = t('bots.activity.startedIn', 'Started in {{name}}', { name: chatName })
@@ -44,6 +49,7 @@ export function ChatWorkersActivity(): React.JSX.Element | null {
   )
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
+      <AgyBotLiveHudHost isWorking={running.length > 0} />
       {running.length > 0 ? (
         <>
           <ActivitySection

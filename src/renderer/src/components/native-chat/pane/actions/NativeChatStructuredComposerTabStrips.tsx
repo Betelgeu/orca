@@ -4,10 +4,12 @@ import type { NativeChatImageRuntimeContext } from '../../media/images/native-ch
 import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttachments'
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 /** The strips on the composer's top edge: the thread goal, then `/mcp`'s tray. */
 export function NativeChatStructuredComposerTabStrips(props: {
+  agent?: string
   target: RuntimeClientTarget
   focusComposer: () => void
   runtimeContext: NativeChatImageRuntimeContext
@@ -21,6 +23,14 @@ export function NativeChatStructuredComposerTabStrips(props: {
   const mcpPanel = props.transport.mcpPanel
   return (
     <>
+      {props.agent === 'antigravity' ? (
+        <div className="mx-auto mb-1.5 w-full max-w-(--chat-content-max-width) px-4">
+          <AgyBotLiveHudHost
+            conversationId={props.transport.sessionId}
+            isWorking={props.isWorking}
+          />
+        </div>
+      ) : null}
       <NativeChatStructuredGoalStrip {...props} sessionId={props.transport.sessionId} />
       {mcpPanel?.isOpen && !props.transport.sessionPending ? (
         <NativeChatMcpTray
