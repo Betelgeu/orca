@@ -1,6 +1,4 @@
 import type { CSSProperties } from 'react'
-
-type BeamStyle = CSSProperties & { '--agy-beam-duration'?: string }
 import { cn } from '@/lib/class-names'
 import type {
   AgyQuotaHaloTone,
@@ -8,17 +6,19 @@ import type {
 } from '../../../../shared/antigravity-powertools/agy-powertools-settings'
 import type { AgyQuotaTone } from '../../../../shared/antigravity-powertools/agy-powertools-types'
 
+type BeamStyle = CSSProperties & { '--agy-beam-duration'?: string }
+
 function quotaStrokeClass(tone: AgyQuotaTone, haloTone: AgyQuotaHaloTone): string {
   if (haloTone === 'monochrome') {
-    return 'text-foreground/75'
+    return 'text-foreground/70'
   }
   if (tone === 'critical') {
-    return 'text-destructive'
+    return 'agy-tone-critical'
   }
   if (tone === 'warn') {
-    return 'text-chart-4'
+    return 'agy-tone-warn'
   }
-  return 'text-chart-2'
+  return 'agy-tone-ok'
 }
 
 export function AgyComposerQuotaHalo({
@@ -70,11 +70,11 @@ export function AgyComposerQuotaHalo({
         ry="14"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="2.2"
         strokeLinecap="round"
         pathLength={100}
         strokeDasharray={`${clamped} ${100 - clamped}`}
-        className={cn('opacity-85 transition-all duration-300', quotaStrokeClass(tone, haloTone))}
+        className={cn('opacity-90 transition-all duration-300', quotaStrokeClass(tone, haloTone))}
       />
     </svg>
   )
