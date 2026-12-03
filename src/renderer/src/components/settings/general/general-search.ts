@@ -206,6 +206,20 @@ type GeneralUpdateSearchOptions = {
   includeRemoteServerUpdates?: boolean
 }
 
+const getForkUpdateSearchEntry = createLocalizedCatalog(() => ({
+  title: translate('settings.forkUpdate.title', 'Update from Fork Repository'),
+  description: translate(
+    'settings.forkUpdate.description',
+    'Check and install Orca updates from your custom GitHub fork releases or branch.'
+  ),
+  keywords: [
+    ...translateSearchKeyword('settings.forkUpdate.keywordFork', 'fork'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordGithub', 'github'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordBranch', 'branch'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordRelease', 'release')
+  ]
+}))
+
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}
 ): SettingsSearchEntry[] {
@@ -216,7 +230,8 @@ export function getGeneralUpdateSearchEntries(
     ...(includeAutomaticUpdates ? [getAutomaticUpdatesSearchEntry()] : []),
     getCheckForUpdatesSearchEntry(),
     ...(includeUpdateDelay ? [getUpdateDelaySearchEntry()] : []),
-    ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : [])
+    ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : []),
+    ...(isWebClientLocation() ? [] : [getForkUpdateSearchEntry()])
   ]
 }
 
