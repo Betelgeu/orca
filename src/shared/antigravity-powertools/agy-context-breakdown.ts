@@ -30,12 +30,34 @@ export function apportionTokenCounts(weights: readonly number[], targetTotal: nu
   return counts
 }
 
-function classifyCategoryKey(label: string, fallbackKey: string): string {
-  const lower = label.toLowerCase()
+const CANONICAL_CONTEXT_CATEGORY_KEYS = new Set([
+  'messages',
+  'system',
+  'tools',
+  'skills',
+  'subagents',
+  'rules',
+  'attachments',
+  'unspecified',
+  'free'
+])
+
+export function classifyContextCategoryKey(label: string, explicitKey?: string): string {
+  const normalizedExplicit = explicitKey?.trim().toLowerCase()
+  if (normalizedExplicit && CANONICAL_CONTEXT_CATEGORY_KEYS.has(normalizedExplicit)) {
+    return normalizedExplicit
+  }
+  const lower = label.trim().toLowerCase()
+  if (/subagent|sub-agent|worker|delegate/.test(lower)) {
+    return 'subagents'
+  }
   if (/skill/.test(lower)) {
     return 'skills'
   }
-  if (/system|instruction|rule/.test(lower)) {
+  if (/\brules?\b|guideline|policy/.test(lower)) {
+    return 'rules'
+  }
+  if (/system|instruction|prompt/.test(lower)) {
     return 'system'
   }
   if (/tool|mcp|function/.test(lower)) {
@@ -47,7 +69,10 @@ function classifyCategoryKey(label: string, fallbackKey: string): string {
   if (/message|chat|conversation|history/.test(lower)) {
     return 'messages'
   }
-  return fallbackKey
+  if (/free|remaining/.test(lower)) {
+    return 'free'
+  }
+  return 'unspecified'
 }
 
 export function buildContextBreakdownSnapshot(params: {
@@ -102,6 +127,7 @@ export function buildContextBreakdownSnapshot(params: {
         )
       : expanded.map((item) => Math.round(item.tokens))
 
+  const usedKeys = new Map<string, number>()
   const categories: AgyContextCategory[] = expanded.map((item, idx) => {
     const tokens = apportioned[idx] ?? 0
     const children =
@@ -118,8 +144,12 @@ export function buildContextBreakdownSnapshot(params: {
             .filter((c) => c.tokens > 0)
             .sort((a, b) => b.tokens - a.tokens)
         : undefined
+    const semanticKey = classifyContextCategoryKey(item.label, item.key)
+    const seenCount = usedKeys.get(semanticKey) ?? 0
+    usedKeys.set(semanticKey, seenCount + 1)
+    const key = seenCount === 0 ? semanticKey : `${semanticKey}-${seenCount + 1}`
     return {
-      key: item.key ?? classifyCategoryKey(item.label, `cat-${idx}`),
+      key,
       label: item.label,
       tokens,
       percent: pct(tokens),

@@ -14,9 +14,12 @@ export type AgyStepItem = {
 export type AgyContextCategoryKey =
   | 'system'
   | 'skills'
+  | 'subagents'
+  | 'rules'
   | 'messages'
   | 'tools'
   | 'attachments'
+  | 'unspecified'
   | 'cached'
   | 'uncached'
   | 'free'

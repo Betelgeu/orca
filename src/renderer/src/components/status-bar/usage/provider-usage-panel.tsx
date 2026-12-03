@@ -151,7 +151,7 @@ export function getWindowSections(
 ): { label: string; window: RateLimitWindow | null }[] {
   const poolLabels = createPoolGroupLabelIndex(p.buckets ?? [])
   return getUsageWindowSections(p).map((section) => ({
-    label: getWindowSectionLabel(section, poolLabels, t),
+    label: getWindowSectionLabel(section, poolLabels, t, p.provider),
     window: section.window
   }))
 }
@@ -159,7 +159,8 @@ export function getWindowSections(
 function getWindowSectionLabel(
   section: UsageWindowSection,
   poolLabels: PoolGroupLabelIndex,
-  t: Translate = translate
+  t: Translate = translate,
+  provider?: ProviderRateLimits['provider']
 ): string {
   switch (section.kind) {
     case 'bucket':
@@ -167,11 +168,17 @@ function getWindowSectionLabel(
         ? formatPoolCardLabel(section.window, poolLabels, t)
         : section.name
     case 'session':
+      if (provider === 'antigravity') {
+        return t('agyPowertools.quota.fiveHourTitle', '5h limit')
+      }
       // Why: name the window by its length ("5h") when known, matching the roster and status bar.
       return section.window && section.window.windowMinutes > 0
         ? formatWindowLabel(section.window.windowMinutes)
         : t('auto.components.status.bar.tooltip.94038ad2fa', 'Session')
     case 'weekly':
+      if (provider === 'antigravity') {
+        return t('agyPowertools.quota.weeklyTitle', 'Weekly limit')
+      }
       return t('auto.components.status.bar.tooltip.252c096536', 'Weekly')
     case 'fableWeekly':
       return t('auto.components.status.bar.tooltip.a79c64f87e', 'Fable')

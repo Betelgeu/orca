@@ -38,7 +38,11 @@ import {
   type AntigravityCredentialPresenceCheck,
   type WslAntigravityRunner
 } from './antigravity-usage-credential-gate'
-import { prepareHostAntigravityRunner } from './antigravity-usage-host-program'
+import {
+  prepareHostAntigravityRunner,
+  type HostAntigravityRunner,
+  type MacosGoProxyEnv
+} from './antigravity-usage-host-program'
 import {
   parseAntigravityUsageStdout,
   readAntigravityErrorEnvelope,
@@ -61,6 +65,7 @@ export type AntigravityUsageDependencies = {
   runCommand?: typeof runProcess
   resolveCommand?: typeof resolveCommandOnLocalPath
   resolveEnvironment?: () => Promise<NodeJS.ProcessEnv>
+  resolveMacosSystemProxy?: () => Promise<MacosGoProxyEnv | null>
   checkCredentialPresence?: AntigravityCredentialPresenceCheck
   runWslCommand?: WslAntigravityRunner
   isWslDistroRunning?: typeof isWslDistroRunningForBackgroundWork
@@ -126,20 +131,15 @@ async function readAntigravityUsage(
   }
   const command = antigravityCommandName()
   const wslLabel = `WSL (${wsl?.wslDistro ?? 'default distro'})`
-  const location = wsl ? `in ${wslLabel}` : 'on this machine'
   const notFound = (): ProviderRateLimits =>
     unavailable(
-      `Antigravity usage is not available. The Antigravity CLI (\`${command}\`) was not found ${location}.`,
+      `Antigravity usage is not available. The Antigravity CLI (\`${command}\`) was not found ${wsl ? `in ${wslLabel}` : 'on this machine'}.`,
       'cli-unavailable',
       now()
     )
 
   let run: AgyRun
-  let verifyVersion:
-    | (() => Promise<
-        { supported: true; version: string } | { supported: false; version: string | null }
-      >)
-    | null = null
+  let verifyVersion: HostAntigravityRunner['verifyVersion'] | null = null
   const wslDistro = wsl?.wslDistro
   if (wsl) {
     const checkWslDistroRunning = options.isWslDistroRunning ?? isWslDistroRunningForBackgroundWork

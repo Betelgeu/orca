@@ -27,6 +27,8 @@ import { useAntigravityChatSignInControls } from '../../../provider-accounts/use
 import { ChatUnavailableOnWindowsNote } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { structuredChatUnavailableOnPlatform } from '../../../../../../shared/agent-session/capabilities/structured-chat-platform-support'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
+import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '../accounts-sub-pages'
 import { useOnLaterChange } from './use-on-later-change'
 import { useAntigravityAccountRun } from './use-antigravity-account-run'
 import {
@@ -46,12 +48,14 @@ export function AntigravityAccountsSection({
   owner,
   target,
   label,
-  ownerPlatform
+  ownerPlatform,
+  onOpenPowertools
 }: {
   owner: RuntimeClientTarget
   target: AntigravityAccountTarget
   label: string
   ownerPlatform?: string | null
+  onOpenPowertools?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const runningSessionsPolicy = useAppStore(
@@ -304,6 +308,21 @@ export function AntigravityAccountsSection({
             value={runningSessionsPolicy}
             onChange={(value) => updateSettings({ antigravityAccountSwitchRunningSessions: value })}
           />
+        ) : null}
+        {onOpenPowertools ? (
+          <div
+            id={ACCOUNTS_AGY_POWERTOOLS_SECTION_ID}
+            data-testid="accounts-antigravity-open-powertools"
+          >
+            <SettingsNavigationRow
+              title={t('agyPowertools.subpage.entryTitle', 'AGY Powertools & Analytics')}
+              description={t(
+                'agyPowertools.subpage.entryDesc',
+                'Weekly quota analytics, 53-week heatmap, context telemetry, floating Task HUD, Beta controls, and working glow.'
+              )}
+              onClick={onOpenPowertools}
+            />
+          </div>
         ) : null}
       </SettingsGroup>
       {chats && !chatsHere ? (

@@ -16,6 +16,7 @@ import type { ProviderAccountRuntimeView } from '../../provider-accounts/provide
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import type { LocalAccountRuntime } from '../../../lib/provider-accounts/account-runtime-label'
+import type { AccountsSubPage } from './accounts-sub-pages'
 
 export type AccountsPaneProps = {
   settings: GlobalSettings
@@ -31,6 +32,8 @@ export type AccountsPaneProps = {
   accountOwnerPlatform?: NodeJS.Platform | null
   /** Set when the chosen host is a WSL host: this desktop owns that distro's accounts. */
   wslHostDistro?: string | null
+  subPage?: AccountsSubPage | null
+  onSubPage?: (page: AccountsSubPage | null) => void
 }
 
 export type ProviderAccountAction =

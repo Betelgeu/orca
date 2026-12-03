@@ -1,6 +1,7 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { classifyContextCategoryKey } from '../../../../shared/antigravity-powertools/agy-context-breakdown'
 import type { AgyContextBreakdownSnapshot } from '../../../../shared/antigravity-powertools/agy-powertools-types'
 
 const RING_SIZE = 16
@@ -18,37 +19,55 @@ function formatTokensCompact(count: number): string {
   return String(Math.round(count))
 }
 
-function categorySwatchClass(key: string, tone: 'active' | 'cached' | 'free'): string {
+export function categorySwatchClass(
+  key: string,
+  tone: 'active' | 'cached' | 'free',
+  label = ''
+): string {
   if (tone === 'free') {
     return 'agy-ctx-free'
   }
-  if (key === 'system') {
-    return 'agy-ctx-system'
+  const semantic = classifyContextCategoryKey(label, key.replace(/-\d+$/, ''))
+  switch (semantic) {
+    case 'system':
+      return 'agy-ctx-system'
+    case 'skills':
+      return 'agy-ctx-skills'
+    case 'subagents':
+      return 'agy-ctx-subagents'
+    case 'rules':
+      return 'agy-ctx-rules'
+    case 'tools':
+      return 'agy-ctx-tools'
+    case 'attachments':
+      return 'agy-ctx-attachments'
+    case 'messages':
+      return 'agy-ctx-messages'
+    case 'unspecified':
+    default:
+      return 'agy-ctx-unspecified'
   }
-  if (key === 'skills') {
-    return 'agy-ctx-skills'
-  }
-  if (key === 'tools') {
-    return 'agy-ctx-tools'
-  }
-  if (key === 'attachments') {
-    return 'agy-ctx-attachments'
-  }
-  return 'agy-ctx-messages'
 }
 
-function localizedCategoryLabel(key: string, fallback: string, t: Translate): string {
-  switch (key) {
+export function localizedCategoryLabel(key: string, fallback: string, t: Translate): string {
+  const semantic = classifyContextCategoryKey(fallback, key.replace(/-\d+$/, ''))
+  switch (semantic) {
     case 'messages':
-      return t('agyPowertools.context.catMessages', 'Messages')
+      return t('agyPowertools.context.catMessages', 'Chat Messages')
     case 'system':
       return t('agyPowertools.context.catSystem', 'System Prompt')
     case 'tools':
       return t('agyPowertools.context.catTools', 'System Tools')
     case 'skills':
       return t('agyPowertools.context.catSkills', 'Skills')
+    case 'subagents':
+      return t('agyPowertools.context.catSubagents', 'Subagents')
+    case 'rules':
+      return t('agyPowertools.context.catRules', 'Rules')
     case 'attachments':
       return t('agyPowertools.context.catAttachments', 'Attachments & Files')
+    case 'unspecified':
+      return t('agyPowertools.context.catUnspecified', 'Other Context')
     case 'free':
       return t('agyPowertools.context.catFree', 'Free Space')
     default:
@@ -183,7 +202,7 @@ export function AgyContextBreakdownPopover({
                   style={{ width: `${pct}%` }}
                   className={cn(
                     'h-full border-r border-popover/50 last:border-r-0',
-                    categorySwatchClass(cat.key, cat.tone)
+                    categorySwatchClass(cat.key, cat.tone, cat.label)
                   )}
                 />
               )
@@ -198,7 +217,7 @@ export function AgyContextBreakdownPopover({
                     <span
                       className={cn(
                         'size-2 shrink-0 rounded-[2px]',
-                        categorySwatchClass(cat.key, cat.tone)
+                        categorySwatchClass(cat.key, cat.tone, cat.label)
                       )}
                     />
                     <span className="truncate">

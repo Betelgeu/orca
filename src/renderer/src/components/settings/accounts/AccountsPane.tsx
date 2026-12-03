@@ -19,16 +19,7 @@ import {
   watchProviderAccounts
 } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
-import {
-  getAccountsCodexSearchEntries,
-  getAccountsCursorSearchEntries,
-  getAccountsGrokSearchEntries,
-  getAccountsAntigravitySearchEntries,
-  getAccountsLocationSearchEntries,
-  getAccountsMiniMaxSearchEntries,
-  getAccountsOpencodeSearchEntries,
-  getAccountsZcodePlanSearchEntries
-} from './accounts-search'
+import * as accountsSearch from './accounts-search'
 import { getRemoteAccountsPaneScope } from '../../provider-accounts/provider-account-scope'
 import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
 import { SettingsSectionStack } from '../section-layout/SettingsSectionStack'
@@ -66,6 +57,7 @@ import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
+import { AntigravityPowertoolsSubPage } from './providers/AntigravityPowertoolsSubPage'
 
 export function AccountsPane({
   settings,
@@ -79,7 +71,9 @@ export function AccountsPane({
   wslDistros = EMPTY_WSL_DISTROS,
   wslCapabilitiesLoading = false,
   accountOwnerPlatform = null,
-  wslHostDistro = null
+  wslHostDistro = null,
+  subPage = null,
+  onSubPage
 }: AccountsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -152,7 +146,10 @@ export function AccountsPane({
     rateLimits: RateLimitState | null
   } | null>(null)
   const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
+  const codexSectionShown = matchesSettingsSearch(
+    searchQuery,
+    accountsSearch.getAccountsCodexSearchEntries()
+  )
   const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
     isRemoteAccountScope,
     ownerUsage:
@@ -216,30 +213,24 @@ export function AccountsPane({
         authKind: activeCodexAccountId === null ? systemCodexIdentity?.authKind : undefined
       })
     : null
-  // An unusable ~/.codex leaves the mirror serving stale settings; surface why edits are ignored.
   const [codexConfigSync, setCodexConfigSync] = useState<CodexConfigSyncStatus | null>(null)
   useEffect(() => {
-    // Sync status describes local host homes; WSL/remote scopes mirror unrelated homes.
     if (isRemoteAccountScope || accountRuntime.runtime !== 'host') {
       setCodexConfigSync(null)
       return
     }
-    // Retry transient managed-home locks serially; lock release changes no effect dependency and overlapping polls could apply stale results.
     return watchCodexConfigSyncStatus(setCodexConfigSync)
-    // Selection changes choose a different mirrored home; refetch rather than describe the previous account.
   }, [isRemoteAccountScope, accountRuntime.runtime, activeCodexAccountId, codexAccountsLoaded])
   const codexConfigSyncWarning = getCodexConfigSyncWarning(codexConfigSync)
   const systemCodexMissingSignIn = activeCodexAuthWarning === 'missing-sign-in'
   const systemCodexNeedsSignIn = activeCodexAccountId === null && Boolean(activeCodexAuthWarning)
   const accountRuntimeUnavailable =
     accountRuntime.runtime === 'wsl' && !wslAvailable && !wslCapabilitiesLoading
-
   const recordOpenCodeSettingEdit = (field: 'cookie' | 'workspaceId' | 'apiKey'): void => {
-    if (recordedOpenCodeSettingEditsRef.current.has(field)) {
-      return
+    if (!recordedOpenCodeSettingEditsRef.current.has(field)) {
+      recordedOpenCodeSettingEditsRef.current.add(field)
+      recordFeatureInteraction('usage-tracking')
     }
-    recordedOpenCodeSettingEditsRef.current.add(field)
-    recordFeatureInteraction('usage-tracking')
   }
   // Usage credentials belong beside the selected host’s poller.
   const usageCredentialHost = { owner: accountOwner, label: remoteServerLabel }
@@ -361,27 +352,29 @@ export function AccountsPane({
     wslSupportedPlatform &&
     !isRemoteAccountScope &&
     !wslHostDistro &&
-    matchesSettingsSearch(searchQuery, getAccountsLocationSearchEntries())
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsLocationSearchEntries())
       ? renderAccountsLocationSection(model, t)
       : null,
     claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
     codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
-    matchesSettingsSearch(searchQuery, getAccountsAntigravitySearchEntries()) ? (
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsAntigravitySearchEntries()) ? (
       <AntigravityAccountsSection
         key={`antigravity:${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
         owner={accountOwner}
         target={{ runtime: accountRuntime.runtime, wslDistro: accountRuntime.wslDistro }}
         label={accountRuntimeSentenceLabel}
         ownerPlatform={accountOwnerPlatform}
+        onOpenPowertools={onSubPage ? () => onSubPage('antigravity-powertools') : undefined}
       />
     ) : null,
-    readsOwnerGrokCursor && matchesSettingsSearch(searchQuery, getAccountsGrokSearchEntries()) ? (
+    readsOwnerGrokCursor &&
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsGrokSearchEntries()) ? (
       <GrokAccountsSection key="grok" />
     ) : null,
     managedDataShown ? (
       <ManagedDataAccountsSection key={accountOwnerKey} provider="opencode" target={accountOwner} />
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsOpencodeSearchEntries())
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsOpencodeSearchEntries())
       ? renderOpenCodeAccountsSection(model, t)
       : null,
     managedDataShown ? (
@@ -391,7 +384,7 @@ export function AccountsPane({
         target={accountOwner}
       />
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsMiniMaxSearchEntries()) ? (
       <MiniMaxAccountsSection
         key={`minimax:${accountOwnerKey}`}
         host={usageCredentialHost}
@@ -400,10 +393,11 @@ export function AccountsPane({
         recordFeatureInteraction={recordFeatureInteraction}
       />
     ) : null,
-    readsOwnerGrokCursor && matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
+    readsOwnerGrokCursor &&
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsCursorSearchEntries()) ? (
       <CursorAccountsSection key="cursor" />
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsZcodePlanSearchEntries()) ? (
+    matchesSettingsSearch(searchQuery, accountsSearch.getAccountsZcodePlanSearchEntries()) ? (
       <ZcodePlanAccountsSection
         key={`zcode:${accountOwnerKey}`}
         host={usageCredentialHost}
@@ -411,6 +405,10 @@ export function AccountsPane({
       />
     ) : null
   ]
+
+  if (searchQuery.trim() === '' && subPage === 'antigravity-powertools') {
+    return <AntigravityPowertoolsSubPage onBack={onSubPage ? () => onSubPage(null) : undefined} />
+  }
 
   return (
     <div className="space-y-8">

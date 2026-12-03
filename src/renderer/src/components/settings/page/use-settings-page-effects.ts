@@ -1,5 +1,5 @@
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
-import { resolveGeneralSubPage } from '../general/general-sub-pages'
+import { applySettingsTargetSubPage } from '../navigation/settings-sub-page-routing'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useEffect } from 'react'
 import { ORCA_AUTOMATIC_UPDATE_PREPARE_EVENT } from '../../../../../shared/updater/updater-renderer-events'
@@ -35,6 +35,7 @@ export function useSettingsPageEffects(
   const {
     activeSectionId,
     setGeneralSubPage,
+    setAccountsSubPage,
     setMcpServerSubPage,
     settingsHostScope,
     clearSettingsTarget,
@@ -74,7 +75,10 @@ export function useSettingsPageEffects(
     if (activeSectionId !== 'general') {
       setGeneralSubPage(null)
     }
-  }, [activeSectionId, setGeneralSubPage])
+    if (activeSectionId !== 'accounts') {
+      setAccountsSubPage(null)
+    }
+  }, [activeSectionId, setAccountsSubPage, setGeneralSubPage])
 
   // A server's page is one host's; another host or section goes back to the list.
   const settingsHostKey = runtimeTargetEnvironmentId(settingsHostScope.target)
@@ -231,22 +235,11 @@ export function useSettingsPageEffects(
         )
       }
     }
-    if (settingsNavigationTarget.pane === 'general') {
-      setGeneralSubPage(resolveGeneralSubPage(settingsNavigationTarget.sectionId))
-    }
-    if (settingsNavigationTarget.pane === 'mcp-servers') {
-      const serverId = settingsNavigationTarget.sectionId
-      const host = settingsNavigationTarget.hostScope ?? settingsHostScope.target
-      setMcpServerSubPage(
-        serverId
-          ? {
-              id: serverId,
-              title: translate('settings.mcpServers.serverFallbackTitle', 'MCP server'),
-              host: runtimeTargetEnvironmentId(host)
-            }
-          : null
-      )
-    }
+    applySettingsTargetSubPage(settingsNavigationTarget, settingsHostScope.target, {
+      setGeneralSubPage,
+      setAccountsSubPage,
+      setMcpServerSubPage
+    })
     cancelSettingsListReveal()
     consumeSettingsNavigation(settingsNavigationTarget)
     // A newer navigation supersedes any focus an earlier deep link is still waiting to give.
@@ -308,6 +301,7 @@ export function useSettingsPageEffects(
     setRemoteServerAddIntentSignal,
     consumeSettingsNavigation,
     setGeneralSubPage,
+    setAccountsSubPage,
     setMcpServerSubPage,
     settingsHostScope.target,
     setSettingsProjectHostSelection,

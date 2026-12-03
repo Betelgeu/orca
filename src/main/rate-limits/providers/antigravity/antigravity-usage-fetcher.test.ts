@@ -4,10 +4,12 @@ import path from 'node:path'
 import { expect, it } from 'vitest'
 import type { runProcess } from '@orca/process-host'
 import { fetchAntigravityRateLimits } from './antigravity-usage-fetcher'
+import { parseMacosGoProxyOutput } from './antigravity-macos-system-proxy'
 import { ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS } from './antigravity-usage-command'
 
 const hostProbe = {
   resolveEnvironment: async () => ({ PATH: '/usr/bin', NO_PROXY: 'corp.internal' }),
+  resolveMacosSystemProxy: async () => null,
   checkCredentialPresence: async () => 'present' as const,
   platform: 'darwin' as const,
   now: () => 1_700_000_000_000
@@ -378,4 +380,59 @@ it('skips spawning agy when the host keyring is locked or a WSL distro has no st
     expect(unresolved.usageMetadata?.failureKind).toBe('cli-unavailable')
     expect(unresolved.error).toContain('login environment')
   }
+})
+
+it('parses macOS scutil --proxy output and injects system proxy env into agy when no proxy is configured', async () => {
+  const parsed = parseMacosGoProxyOutput(`<dictionary> {
+  ExceptionsList : <array> {
+    0 : *zhihu.com
+    1 : localhost
+    2 : *.local
+    3 : 127.*
+    4 : 192.168.*
+  }
+  HTTPEnable : 1
+  HTTPPort : 7890
+  HTTPProxy : 127.0.0.1
+  HTTPSEnable : 1
+  HTTPSPort : 7890
+  HTTPSProxy : 127.0.0.1
+  SOCKSEnable : 1
+  SOCKSPort : 7890
+  SOCKSProxy : 127.0.0.1
+}`)
+  expect(parsed).toEqual({
+    httpProxy: 'http://127.0.0.1:7890',
+    httpsProxy: 'http://127.0.0.1:7890',
+    noProxy: ['.zhihu.com', 'localhost', '.local', '127.0.0.0/8', '192.168.0.0/16']
+  })
+
+  const spawnedEnvs: (NodeJS.ProcessEnv | undefined)[] = []
+  const limits = await fetchAntigravityRateLimits({
+    ...hostProbe,
+    resolveMacosSystemProxy: async () => parsed,
+    resolveCommand: async () => '/usr/local/bin/agy',
+    runCommand: async (spec) => {
+      spawnedEnvs.push(spec.env)
+      if (spec.args?.[0] === '--version') {
+        return { code: 0, signal: null, stdout: '1.5.22\n', stderr: '', timedOut: false }
+      }
+      return {
+        code: 0,
+        signal: null,
+        stdout: `${okUsageEnvelope(0.8)}\n`,
+        stderr: '',
+        timedOut: false
+      }
+    }
+  })
+
+  expect(limits.status).toBe('ok')
+  expect(limits.weekly?.usedPercent).toBe(20)
+  const usageEnv = spawnedEnvs.at(-1)
+  expect(usageEnv?.HTTP_PROXY).toBe('http://127.0.0.1:7890')
+  expect(usageEnv?.HTTPS_PROXY).toBe('http://127.0.0.1:7890')
+  expect(usageEnv?.NO_PROXY).toContain('corp.internal')
+  expect(usageEnv?.NO_PROXY).toContain('127.0.0.0/8')
+  expect(usageEnv?.NO_PROXY).toContain('.local')
 })

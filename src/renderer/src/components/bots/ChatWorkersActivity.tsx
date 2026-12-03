@@ -17,11 +17,7 @@ export function ChatWorkersActivity(): React.JSX.Element | null {
   const t = useTranslate()
   const { tab, target, workers } = useFocusedChatWorkers(true)
   if (!tab || workers.length === 0) {
-    return (
-      <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-3">
-        <AgyBotLiveHudHost />
-      </div>
-    )
+    return null
   }
   const chatName = tab.customLabel ?? tab.label
   const origin = t('bots.activity.startedIn', 'Started in {{name}}', { name: chatName })
@@ -49,7 +45,7 @@ export function ChatWorkersActivity(): React.JSX.Element | null {
   )
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
-      <AgyBotLiveHudHost isWorking={running.length > 0} />
+      <AgyBotLiveHudHost mode="card" isWorking={running.length > 0} />
       {running.length > 0 ? (
         <>
           <ActivitySection

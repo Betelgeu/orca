@@ -19,6 +19,8 @@ import {
   ANTIGRAVITY_VERSION_ARGS,
   ANTIGRAVITY_VERSION_TIMEOUT_MS
 } from './antigravity-usage-command'
+import { withMacosSystemProxyEnv, type MacosGoProxyEnv } from './antigravity-macos-system-proxy'
+export type { MacosGoProxyEnv }
 
 const MAX_CACHED_HOST_VERSIONS = 16
 
@@ -219,6 +221,7 @@ export async function prepareHostAntigravityRunner(
     platform?: NodeJS.Platform
     resolveEnvironment?: () => Promise<NodeJS.ProcessEnv>
     resolveCommand?: typeof resolveCommandOnLocalPath
+    resolveMacosSystemProxy?: () => Promise<MacosGoProxyEnv | null>
     runCommand?: typeof runProcess
     networkProxySettings?: NetworkProxySettings
     signal?: AbortSignal
@@ -237,8 +240,12 @@ export async function prepareHostAntigravityRunner(
     return null
   }
   const homePath = resolveAntigravityHostHome(env, platform)
-  // agy is a Go CLI that reads only proxy env vars; WSL runs keep the guest's own proxy env.
-  const probeEnv = withConfiguredProxyEnv(env, options.networkProxySettings) ?? env
+  // agy is a Go CLI that reads only proxy env vars; inherit Orca proxy settings first, then macOS system proxy.
+  const configuredEnv = withConfiguredProxyEnv(env, options.networkProxySettings) ?? env
+  const probeEnv = await withMacosSystemProxyEnv(configuredEnv, {
+    platform,
+    resolveMacosSystemProxy: options.resolveMacosSystemProxy
+  })
   const runCommand = options.runCommand ?? runProcess
   const run: HostAntigravityRunner['run'] = (args, timeoutMs) =>
     runCommand({

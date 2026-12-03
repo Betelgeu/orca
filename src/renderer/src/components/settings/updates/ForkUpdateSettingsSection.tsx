@@ -14,6 +14,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import {
   DEFAULT_FORK_UPDATE_BRANCH,
   DEFAULT_FORK_UPDATE_REPO,
@@ -166,11 +167,7 @@ export function ForkUpdateSettingsSection({
   }
 
   const openExternal = (url: string): void => {
-    if (window.api?.shell?.openUrl) {
-      void window.api.shell.openUrl(url)
-    } else {
-      window.open(url, '_blank', 'noopener,noreferrer')
-    }
+    void openAppHttpLink(url)
   }
 
   return (

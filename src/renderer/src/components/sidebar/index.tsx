@@ -49,7 +49,6 @@ import {
 import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-list-focus-loss'
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { SidebarModalHost } from './SidebarModalHost'
-import { AgySidebarStatusStrip } from '@/components/agy-powertools/AgySidebarStatusStrip'
 
 const SidebarBotsSection = lazyWithRetry(() =>
   import('@/components/bots/SidebarBotsSection').then((module) => ({
@@ -332,7 +331,6 @@ function Sidebar({
               {/* mt-auto keeps the toolbar at the bottom when both sections are folded and nothing grows. */}
               <div className="relative mt-auto shrink-0">
                 <SetupScriptPromptCard />
-                <AgySidebarStatusStrip />
 
                 <SidebarToolbar
                   workspaceBoardOpen={workspaceBoardOpen}

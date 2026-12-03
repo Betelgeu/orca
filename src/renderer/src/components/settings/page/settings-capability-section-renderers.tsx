@@ -2,7 +2,6 @@ import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client
 import { AccountsPane } from '../accounts/AccountsPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { AgentsPane } from '../agents/AgentsPane'
-import { AgyPowertoolsSettingsPane } from '../agy-powertools/AgyPowertoolsSettingsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
@@ -58,26 +57,6 @@ export function renderAgentsSettingsSection(
   )
 }
 
-export function renderAgyPowertoolsSettingsSection(
-  context: SettingsRenderContext,
-  t: Translate = translate
-): React.JSX.Element {
-  const { navigation, view } = context
-  return (
-    <SettingsSection
-      id="agy-powertools"
-      title={t('agyPowertools.nav.title', 'AGY Powertools')}
-      description={t(
-        'agyPowertools.section.description',
-        'Native Antigravity telemetry, weekly quota cycle analytics, 53-week heatmap, live Bot HUD, and Beta controls.'
-      )}
-      searchEntries={navigation.getSectionSearchEntries('agy-powertools')}
-    >
-      {view.isSectionMounted('agy-powertools') ? <AgyPowertoolsSettingsPane /> : null}
-    </SettingsSection>
-  )
-}
-
 export function renderMcpServersSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
@@ -127,6 +106,7 @@ export function renderAccountsSettingsSection(
         'Optional. Orca works with your existing provider logins; add accounts only if you want Orca to help switch between them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
+      hideHeader={model.accountsSubPage !== null}
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
@@ -145,6 +125,8 @@ export function renderAccountsSettingsSection(
           wslAvailable={terminal.localWindowsRuntimeCapabilities.wslAvailable}
           wslDistros={terminal.localWindowsRuntimeCapabilities.wslDistros}
           wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
+          subPage={model.accountsSubPage}
+          onSubPage={model.setAccountsSubPage}
         />
       ) : (
         <AccountsPane
@@ -160,6 +142,8 @@ export function renderAccountsSettingsSection(
           wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
           wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
           accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
+          subPage={model.accountsSubPage}
+          onSubPage={model.setAccountsSubPage}
         />
       )}
     </SettingsSection>

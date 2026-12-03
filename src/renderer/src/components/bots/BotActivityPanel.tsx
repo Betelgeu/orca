@@ -224,7 +224,7 @@ function BotActivityTab({ bot }: { bot: Bot }): React.JSX.Element {
         />
       </BotPanelStickyHeader>
       <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
-        <AgyBotLiveHudHost isWorking={now.working > 0} />
+        <AgyBotLiveHudHost mode="card" isWorking={now.working > 0} />
         {read ? <BotItemsFilterChips filter={filter} onFilter={setFilter} /> : null}
         {read && items.refreshFailed ? <BotItemsReadFailed stale onRetry={items.retry} /> : null}
         {/* Asks lead Needs you in every item-read state: loading, failed or empty. */}

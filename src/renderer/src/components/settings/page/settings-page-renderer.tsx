@@ -1,5 +1,6 @@
 import { SettingsHeader } from '../navigation/SettingsHeader'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
+import { getAccountsSubPageTitle } from '../accounts/accounts-sub-pages'
 import { ActiveSettingsSectionProvider } from '../section-layout/SettingsSection'
 import { SettingsContentScrollElementProvider } from './settings-content-scroll-element'
 import { SettingsSidebar } from '../navigation/SettingsSidebar'
@@ -11,7 +12,6 @@ import type { SettingsRenderContext } from './settings-render-context'
 import {
   renderAccountsSettingsSection,
   renderAgentsSettingsSection,
-  renderAgyPowertoolsSettingsSection,
   renderDesktopCapabilitySettingsSections,
   renderLinearSettingsSection,
   renderMcpServersSettingsSection,
@@ -123,14 +123,18 @@ export function renderSettingsPage(
               ? undefined
               : model.activeSectionId === 'general' && model.generalSubPage
                 ? getGeneralSubPageTitle(model.generalSubPage, t)
-                : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
-                  ? model.mcpServerSubPage.title
-                  : undefined
+                : model.activeSectionId === 'accounts' && model.accountsSubPage
+                  ? getAccountsSubPageTitle(model.accountsSubPage, t)
+                  : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
+                    ? model.mcpServerSubPage.title
+                    : undefined
           }
           onParent={() =>
             model.activeSectionId === 'mcp-servers'
               ? model.setMcpServerSubPage(null)
-              : void actions.scrollToSection('general')
+              : model.activeSectionId === 'accounts'
+                ? model.setAccountsSubPage(null)
+                : void actions.scrollToSection('general')
           }
           onClose={interactions.closeSettingsPageWithPromptGuard}
           hostPicker={
@@ -177,7 +181,6 @@ export function renderSettingsPage(
               <SettingsContentScrollElementProvider value={interactions.contentScrollElement}>
                 <ActiveSettingsSectionProvider value={model.activeSectionId}>
                   {renderAgentsSettingsSection(context, t)}
-                  {renderAgyPowertoolsSettingsSection(context, t)}
                   {renderMcpServersSettingsSection(context, t)}
                   {renderAccountsSettingsSection(context, t)}
                   {renderOrchestrationSettingsSection(context, t)}

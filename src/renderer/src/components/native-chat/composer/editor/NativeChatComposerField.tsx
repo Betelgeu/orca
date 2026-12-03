@@ -246,7 +246,13 @@ export function NativeChatComposerField({
             className="mb-1.5"
           />
           {joinedCard}
-          <div className={cn('agy-working-glow-frame', editSession ? 'rounded-lg' : 'rounded-xl')}>
+          <div
+            className={cn(
+              'agy-working-glow-frame',
+              editSession ? 'rounded-lg' : 'rounded-xl',
+              joinedCard !== null && 'rounded-t-none'
+            )}
+          >
             {!launch && !editSession ? (
               <AgyComposerCardDecorations agent={agent} isWorking={isWorking} disabled={disabled} />
             ) : null}

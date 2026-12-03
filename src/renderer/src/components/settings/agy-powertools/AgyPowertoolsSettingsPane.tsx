@@ -1,19 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
-import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import {
   DEFAULT_AGY_POWERTOOLS_CONFIG,
-  isAgyQuotaHaloTone,
-  isAgyQuotaWindowPreference,
   type AgyPowertoolsConfig
 } from '../../../../../shared/antigravity-powertools/agy-powertools-settings'
 import type { AgyWeeklyAnalyticsSnapshot } from '../../../../../shared/antigravity-powertools/agy-powertools-types'
@@ -93,10 +84,10 @@ export function AgyPowertoolsSettingsPane({
       />
 
       <SettingsGroup
-        title={t('agyPowertools.settings.composerTitle', 'Composer Telemetry & Quota')}
+        title={t('agyPowertools.settings.composerTitle', 'Composer Telemetry')}
         description={t(
           'agyPowertools.settings.composerDesc',
-          'Live context window breakdown, generation throughput sparkline, and concentric 5h / weekly quota rings for Antigravity sessions.'
+          'Live multi-color context window breakdown and generation throughput sparkline for Antigravity chats. Quota lives in the bottom-left Usage bar.'
         )}
         action={
           <Button
@@ -113,7 +104,7 @@ export function AgyPowertoolsSettingsPane({
           label={t('agyPowertools.settings.enableLabel', 'Enable AGY Powertools')}
           description={t(
             'agyPowertools.settings.enableDesc',
-            'Master switch for native Antigravity telemetry, HUD, and composer enhancements.'
+            'Master switch for native Antigravity telemetry, floating Task HUD, and composer enhancements.'
           )}
           checked={config.enabled}
           onChange={() => setPatch({ enabled: !config.enabled })}
@@ -122,7 +113,7 @@ export function AgyPowertoolsSettingsPane({
           label={t('agyPowertools.settings.contextLabel', 'Context breakdown popover')}
           description={t(
             'agyPowertools.settings.contextDesc',
-            'Show segmented context window ring next to the composer with system, tools, messages, attachments, and cache split.'
+            'Show segmented context window ring next to the composer with system, subagents, skills, rules, tools, messages, and cache split.'
           )}
           checked={config.composerContextBreakdown}
           disabled={!config.enabled}
@@ -140,108 +131,20 @@ export function AgyPowertoolsSettingsPane({
             setPatch({ composerThroughputSparkline: !config.composerThroughputSparkline })
           }
         />
-        <SettingsSwitchRow
-          label={t(
-            'agyPowertools.settings.dualRingLabel',
-            'Concentric dual-ring 5h & weekly quota'
-          )}
-          description={t(
-            'agyPowertools.settings.dualRingDesc',
-            'Display concentric 5-hour rolling and weekly quota rings with reset countdowns and pool breakdown.'
-          )}
-          checked={config.composerDualRingQuota}
-          disabled={!config.enabled}
-          onChange={() => setPatch({ composerDualRingQuota: !config.composerDualRingQuota })}
-        />
-        <SettingsRow
-          label={t('agyPowertools.settings.quotaWindowLabel', 'Quota window focus')}
-          description={t(
-            'agyPowertools.settings.quotaWindowDesc',
-            'Choose which quota window drives the composer ring and halo readout.'
-          )}
-          control={
-            <Select
-              value={config.composerQuotaWindow}
-              disabled={!config.enabled}
-              onValueChange={(v) => {
-                if (isAgyQuotaWindowPreference(v)) {
-                  setPatch({ composerQuotaWindow: v })
-                }
-              }}
-            >
-              <SelectTrigger size="sm" className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="both">
-                  {t('agyPowertools.settings.windowBoth', '5h + Weekly')}
-                </SelectItem>
-                <SelectItem value="5h">
-                  {t('agyPowertools.settings.window5h', '5-hour only')}
-                </SelectItem>
-                <SelectItem value="weekly">
-                  {t('agyPowertools.settings.windowWeekly', 'Weekly only')}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          }
-        />
-        <SettingsSwitchRow
-          label={t('agyPowertools.settings.haloLabel', 'Outer frame remaining-quota halo')}
-          description={t(
-            'agyPowertools.settings.haloDesc',
-            'Optional perimeter halo around the composer frame reflecting remaining Antigravity quota.'
-          )}
-          checked={config.composerQuotaHalo}
-          disabled={!config.enabled}
-          onChange={() => setPatch({ composerQuotaHalo: !config.composerQuotaHalo })}
-        />
-        {config.composerQuotaHalo ? (
-          <SettingsRow
-            label={t('agyPowertools.settings.haloToneLabel', 'Quota halo style')}
-            description={t(
-              'agyPowertools.settings.haloToneDesc',
-              'Use semantic green/amber/red tones or monochrome frame styling.'
-            )}
-            control={
-              <Select
-                value={config.composerQuotaHaloTone}
-                disabled={!config.enabled}
-                onValueChange={(v) => {
-                  if (isAgyQuotaHaloTone(v)) {
-                    setPatch({ composerQuotaHaloTone: v })
-                  }
-                }}
-              >
-                <SelectTrigger size="sm" className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="semantic">
-                    {t('agyPowertools.settings.toneSemantic', 'Semantic')}
-                  </SelectItem>
-                  <SelectItem value="monochrome">
-                    {t('agyPowertools.settings.toneMonochrome', 'Monochrome')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            }
-          />
-        ) : null}
       </SettingsGroup>
 
       <SettingsGroup
-        title={t('agyPowertools.settings.hudTitle', 'Bot Live HUD')}
+        title={t('agyPowertools.settings.hudTitle', 'Floating Task Progress HUD')}
         description={t(
           'agyPowertools.settings.hudDesc',
-          'Real-time step checklist parsing with 3D particle sphere, 20-dot matrix progress bar, quota, and subagent summary.'
+          'Compact animated floating badge above the composer while active. Hover or click to inspect live steps, 3D particle sphere, 20-dot progress bar, and subagents.'
         )}
       >
         <SettingsSwitchRow
-          label={t('agyPowertools.settings.hudEnableLabel', 'Enable Bot & AGY Live HUD')}
+          label={t('agyPowertools.settings.hudEnableLabel', 'Enable floating Task Progress badge')}
           description={t(
             'agyPowertools.settings.hudEnableDesc',
-            'Show live parsed step checklist, quota readout, and subagent activity in Bot panels and AGY chats.'
+            'Automatically appears above the composer during active steps or tool runs and stays hidden when idle.'
           )}
           checked={config.botHudEnabled}
           disabled={!config.enabled}
@@ -256,16 +159,6 @@ export function AgyPowertoolsSettingsPane({
           checked={config.botHudParticleSphere}
           disabled={!config.enabled || !config.botHudEnabled}
           onChange={() => setPatch({ botHudParticleSphere: !config.botHudParticleSphere })}
-        />
-        <SettingsSwitchRow
-          label={t('agyPowertools.settings.pinNarrowLabel', 'Pin HUD in narrow windows')}
-          description={t(
-            'agyPowertools.settings.pinNarrowDesc',
-            'Keep the Live HUD pinned at the top when split panes or narrow windows shrink.'
-          )}
-          checked={config.botHudPinnedNarrow}
-          disabled={!config.enabled || !config.botHudEnabled}
-          onChange={() => setPatch({ botHudPinnedNarrow: !config.botHudPinnedNarrow })}
         />
       </SettingsGroup>
 

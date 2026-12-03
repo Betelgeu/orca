@@ -19,6 +19,8 @@ export function useSettingsNavigationActions(
     | 'setHighlightedSettingsTarget'
     | 'generalSubPage'
     | 'setGeneralSubPage'
+    | 'accountsSubPage'
+    | 'setAccountsSubPage'
     | 'setMcpServerSubPage'
     | 'activeSectionId'
     | 'setActiveSectionId'
@@ -33,6 +35,7 @@ export function useSettingsNavigationActions(
     activeSectionId,
     setHighlightedSettingsTarget,
     setGeneralSubPage,
+    setAccountsSubPage,
     setMcpServerSubPage,
     setActiveSectionId,
     setPendingNavRequestTick,
@@ -70,6 +73,7 @@ export function useSettingsNavigationActions(
       cancelPendingSettingsTargetFocus({ pendingFocusTargetRef, pendingFocusWatchRef })
       setHighlightedSettingsTarget(null)
       setGeneralSubPage(null)
+      setAccountsSubPage(null)
       setMcpServerSubPage(null)
       releaseNativeAccounts()
       setActiveSectionId(sectionId)
@@ -86,6 +90,7 @@ export function useSettingsNavigationActions(
       pendingFocusWatchRef,
       setActiveSectionId,
       setGeneralSubPage,
+      setAccountsSubPage,
       setMcpServerSubPage,
       setHighlightedSettingsTarget,
       setSettingsSearchQuery,

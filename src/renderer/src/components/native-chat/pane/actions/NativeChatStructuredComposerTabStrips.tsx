@@ -5,33 +5,59 @@ import { NativeChatTextAttachments } from '../../media/text/NativeChatTextAttach
 import type { NativeChatStructuredComposerTransport } from '../../composer/submit/native-chat-structured-composer-transport'
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
+import type { NativeChatTurnActivity } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-activity'
+import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
+import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
-/** The strips on the composer's top edge: the thread goal, then `/mcp`'s tray. */
+type TabStripsControllerSlice = {
+  threadGoal: StructuredAgentSessionThreadGoal | null | undefined
+  isWorking: boolean
+  turnId: string | null
+  workingStartedAt: number | null | undefined
+  turnActivity: NativeChatTurnActivity | null
+  subagentRoster: StructuredAgentSubagentRoster
+}
+
+/** The strips on the composer's top edge: the floating AGY task badge, the thread goal, then `/mcp`'s tray. */
 export function NativeChatStructuredComposerTabStrips(props: {
   agent?: string
+  messages?: readonly NativeChatMessage[]
+  controller: TabStripsControllerSlice
   target: RuntimeClientTarget
   focusComposer: () => void
   runtimeContext: NativeChatImageRuntimeContext
-  threadGoal: StructuredAgentSessionThreadGoal | null | undefined
   transport: NativeChatStructuredComposerTransport
-  isWorking: boolean
   isVisible: boolean
-  turnId: string | null
-  workingStartedAt: number | null | undefined
 }): React.JSX.Element {
   const mcpPanel = props.transport.mcpPanel
+  const { controller } = props
   return (
     <>
       {props.agent === 'antigravity' ? (
-        <div className="mx-auto mb-1.5 w-full max-w-(--chat-content-max-width) px-4">
-          <AgyBotLiveHudHost
-            conversationId={props.transport.sessionId}
-            isWorking={props.isWorking}
-          />
+        <div className="pointer-events-none relative z-20 mx-auto h-0 w-full max-w-(--chat-content-max-width) overflow-visible px-4">
+          <div className="pointer-events-auto absolute bottom-1.5 left-4">
+            <AgyBotLiveHudHost
+              mode="floating"
+              conversationId={props.transport.sessionId}
+              messages={props.messages}
+              turnActivity={controller.turnActivity?.text}
+              subagentRoster={controller.subagentRoster}
+              isWorking={controller.isWorking}
+            />
+          </div>
         </div>
       ) : null}
-      <NativeChatStructuredGoalStrip {...props} sessionId={props.transport.sessionId} />
+      <NativeChatStructuredGoalStrip
+        sessionId={props.transport.sessionId}
+        runtimeContext={props.runtimeContext}
+        threadGoal={controller.threadGoal}
+        transport={props.transport}
+        isWorking={controller.isWorking}
+        isVisible={props.isVisible}
+        turnId={controller.turnId}
+        workingStartedAt={controller.workingStartedAt}
+      />
       {mcpPanel?.isOpen && !props.transport.sessionPending ? (
         <NativeChatMcpTray
           sessionId={props.transport.sessionId}

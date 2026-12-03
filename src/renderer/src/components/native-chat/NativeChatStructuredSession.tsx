@@ -339,13 +339,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               {prompt ? null : (
                 <NativeChatStructuredComposerTabStrips
                   agent={activeAgent}
+                  messages={session.messages}
+                  controller={controller}
                   runtimeContext={imageRuntimeContext}
-                  threadGoal={controller.threadGoal}
                   transport={transport}
-                  isWorking={controller.isWorking}
                   isVisible={props.isVisible}
-                  turnId={controller.turnId}
-                  workingStartedAt={controller.workingStartedAt}
                   target={props.target}
                   focusComposer={focusComposer}
                 />

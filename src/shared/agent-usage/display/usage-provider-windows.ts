@@ -50,11 +50,44 @@ export function hasUsageData(provider: ProviderUsageWindows): boolean {
   )
 }
 
+const SESSION_WINDOW_MINUTES = 300
+
 /** The usage windows a provider shows, in order; session and weekly stay as null placeholders. */
 export function getUsageWindowSections(p: ProviderUsageWindows): UsageWindowSection[] {
   if (p.buckets?.length) {
+    const { session, weekly } = p
+    if (p.provider === 'antigravity') {
+      const fiveHourBuckets = p.buckets.filter(
+        (bucket) => bucket.windowMinutes === SESSION_WINDOW_MINUTES
+      )
+      const weeklyBuckets = p.buckets.filter(
+        (bucket) => bucket.windowMinutes === WEEKLY_WINDOW_MINUTES
+      )
+      const sessionDuplicatesSingleBucket =
+        session !== null &&
+        fiveHourBuckets.length === 1 &&
+        fiveHourBuckets[0].usedPercent === session.usedPercent &&
+        fiveHourBuckets[0].resetsAt === session.resetsAt
+      const weeklyDuplicatesSingleBucket =
+        weekly !== null &&
+        weeklyBuckets.length === 1 &&
+        weeklyBuckets[0].usedPercent === weekly.usedPercent &&
+        weeklyBuckets[0].resetsAt === weekly.resetsAt
+      return [
+        ...(session && !sessionDuplicatesSingleBucket
+          ? [{ kind: 'session' as const, window: session }]
+          : []),
+        ...(weekly && !weeklyDuplicatesSingleBucket
+          ? [{ kind: 'weekly' as const, window: weekly }]
+          : []),
+        ...p.buckets.map((bucket) => ({
+          kind: 'bucket' as const,
+          name: bucket.name,
+          window: bucket
+        }))
+      ]
+    }
     // Drop the rollup only when it repeats a listed weekly pool.
-    const { weekly } = p
     const weeklyDuplicatesBucket =
       weekly !== null &&
       p.buckets.some(

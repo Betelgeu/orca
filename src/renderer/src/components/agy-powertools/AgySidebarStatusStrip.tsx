@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
+import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '@/components/settings/accounts/accounts-sub-pages'
 import { AgyDualRingSvg } from './AgyDualRingQuota'
 import {
   useAgyDualRingQuota,
@@ -120,9 +121,9 @@ export function AgySidebarStatusStrip({
                 return
               }
               openSettingsTarget({
-                pane: 'agy-powertools',
+                pane: 'accounts',
                 repoId: null,
-                sectionId: 'agy-powertools'
+                sectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID
               })
             }}
           >

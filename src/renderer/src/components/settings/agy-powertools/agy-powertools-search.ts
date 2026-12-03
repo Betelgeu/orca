@@ -1,10 +1,12 @@
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
+import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '../accounts/accounts-sub-pages'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 
 export const getAgyPowertoolsSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
   {
+    targetSectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID,
     title: translate(
       'agyPowertools.search.analyticsTitle',
       'AGY Powertools & Weekly Quota Analytics'
@@ -26,54 +28,54 @@ export const getAgyPowertoolsSearchEntries = createLocalizedCatalog((): Settings
     ]
   },
   {
+    targetSectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID,
     title: translate(
       'agyPowertools.search.composerTitle',
-      'Composer Context Breakdown, Sparkline & Quota Halo'
+      'Composer Context Breakdown & Throughput Sparkline'
     ),
     description: translate(
       'agyPowertools.search.composerDesc',
-      'Interactive context breakdown popover, throughput sparkline, dual-ring quota, and outer frame quota halo.'
+      'Interactive multi-color context breakdown popover and live throughput sparkline for Antigravity chats.'
     ),
     keywords: [
       ...translateSearchKeyword('agyPowertools.search.kwContext', 'context'),
       ...translateSearchKeyword('agyPowertools.search.kwSparkline', 'sparkline'),
       ...translateSearchKeyword('agyPowertools.search.kwThroughput', 'throughput'),
-      ...translateSearchKeyword('agyPowertools.search.kwDualRing', 'dual ring'),
-      ...translateSearchKeyword('agyPowertools.search.kwHalo', 'halo'),
       ...translateSearchKeyword('agyPowertools.search.kwComposer', 'composer')
     ]
   },
   {
+    targetSectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID,
     title: translate(
       'agyPowertools.search.hudTitle',
-      'Bot Live HUD, 3D Particle Sphere & 20-Dot Matrix'
+      'Floating Task Progress HUD, 3D Particle Sphere & 20-Dot Matrix'
     ),
     description: translate(
       'agyPowertools.search.hudDesc',
-      'Live step checklist HUD with 3D particle sphere, 20-dot matrix progress bar, subagents, and narrow-window pinning.'
+      'Compact floating hover task progress badge with 3D particle sphere, 20-dot matrix progress bar, and live step checklist.'
     ),
     keywords: [
       ...translateSearchKeyword('agyPowertools.search.kwBotHud', 'bot hud'),
       ...translateSearchKeyword('agyPowertools.search.kwParticleSphere', 'particle sphere'),
       ...translateSearchKeyword('agyPowertools.search.kwMatrix', 'matrix'),
-      ...translateSearchKeyword('agyPowertools.search.kwSubagent', 'subagent'),
-      ...translateSearchKeyword('agyPowertools.search.kwPin', 'pin')
+      ...translateSearchKeyword('agyPowertools.search.kwSubagent', 'subagent')
     ]
   },
   {
-    title: translate('agyPowertools.search.sidebarTitle', 'Working Input Glow & Sidebar Status'),
+    targetSectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID,
+    title: translate('agyPowertools.search.sidebarTitle', 'Working Input Flowing Glow'),
     description: translate(
       'agyPowertools.search.sidebarDesc',
-      'Sidebar AGY status strip and working-state flowing input glow (default off).'
+      'Flush working-state flowing shimmer along the composer border while AGY is active (default off).'
     ),
     keywords: [
       ...translateSearchKeyword('agyPowertools.search.kwGlow', 'glow'),
       ...translateSearchKeyword('agyPowertools.search.kwShimmer', 'shimmer'),
-      ...translateSearchKeyword('agyPowertools.search.kwSidebar', 'sidebar'),
       ...translateSearchKeyword('agyPowertools.search.kwWorking', 'working')
     ]
   },
   {
+    targetSectionId: ACCOUNTS_AGY_POWERTOOLS_SECTION_ID,
     title: translate(
       'agyPowertools.search.betaTitle',
       'Beta Thinking Translation & Intent Prediction'
