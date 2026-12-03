@@ -180,7 +180,6 @@
 1 src/main/claude-accounts/service.ts
 1 src/main/claude-accounts/sign-in/claude-account-folder.ts
 7 src/main/claude-accounts/sign-in/claude-command-process.ts
-2 src/main/claude-usage/store.ts
 2 src/main/claude-usage/transcript-file-discovery.ts
 11 src/main/claude/agent-view/agent-view-install.ts
 2 src/main/claude/agent-view/agent-view-plugin.ts
@@ -245,8 +244,6 @@
 1 src/main/codex-accounts/runtime-home/wsl/wsl-codex-auth-batch-reader.ts
 1 src/main/codex-accounts/service.ts
 9 src/main/codex-cli/command.ts
-1 src/main/codex-usage/codex-usage-provider.ts
-1 src/main/codex-usage/store.ts
 1 src/main/codex/app-server/codex-app-server-connection.ts
 2 src/main/codex/app-server/codex-app-server-session.ts
 1 src/main/codex/app-server/shared-servers/codex-shared-server-windows-job.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check)
@@ -1326,7 +1323,6 @@
 1 src/main/updater/update-install-exit-watchdog.ts
 3 src/main/updater/updater-events.ts
 2 src/main/updater/windows-bridge-onehop/startup.ts # one-shot Windows signing-bridge startup/shutdown reusing resolveWindowsUpdateInstallDirectory and armUpdateInstallExitWatchdog (#66318)
-6 src/main/usage/scan-worker/usage-scan-worker-spawn.ts
 1 src/main/warp-themes/auto-discovered-theme-files.ts
 6 src/main/warp-themes/discovery.ts
 1 src/main/warp-themes/index.ts

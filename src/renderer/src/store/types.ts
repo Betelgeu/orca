@@ -16,8 +16,10 @@ import type { StatsSlice } from './slices/process-stats/stats'
 import type { MemorySlice } from './slices/process-stats/memory'
 import type { WorkspaceSpaceSlice } from './slices/workspace-cleanup/workspace-space'
 import type {
+  AntigravityUsageSlice,
   ClaudeUsageSlice,
   CodexUsageSlice,
+  CursorUsageSlice,
   MuseUsageSlice,
   OpenCodeUsageSlice
 } from './slices/usage/usage-provider-slice-contract'
@@ -75,6 +77,8 @@ export type AppState = RepoSlice &
   CodexUsageSlice &
   OpenCodeUsageSlice &
   MuseUsageSlice &
+  AntigravityUsageSlice &
+  CursorUsageSlice &
   BrowserSlice &
   RateLimitSlice &
   SshSlice &

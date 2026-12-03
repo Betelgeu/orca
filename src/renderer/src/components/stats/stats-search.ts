@@ -6,7 +6,7 @@ export const getStatsPaneSearchEntries = createLocalizedCatalog(() => [
     title: translate('auto.components.stats.stats.search.cb2430ae6a', 'Stats & Usage'),
     description: translate(
       'auto.components.stats.stats.search.26bb901fcd',
-      'Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
+      'Orca stats plus Antigravity, Cursor, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.'
     ),
     keywords: [
       translate('auto.components.stats.stats.search.372debfac0', 'stats'),
@@ -17,6 +17,8 @@ export const getStatsPaneSearchEntries = createLocalizedCatalog(() => [
       translate('auto.components.stats.stats.search.5acbe1fdf2', 'time'),
       translate('auto.components.stats.stats.search.8efeae0b22', 'tracking'),
       translate('auto.components.stats.stats.search.e9dc37d889', 'claude'),
+      translate('auto.components.stats.stats.search.antigravityKeyword', 'antigravity'),
+      translate('auto.components.stats.stats.search.cursorKeyword', 'cursor'),
       translate('auto.components.stats.stats.search.b77826fca3', 'codex'),
       translate('auto.components.stats.stats.search.6953af58e6', 'opencode'),
       translate('auto.components.stats.stats.search.museKeyword', 'muse'),

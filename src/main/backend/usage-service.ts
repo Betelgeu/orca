@@ -8,6 +8,8 @@ import {
   getUsageRangeCutoff,
   type UsageCalendarRange
 } from '../usage/reporting/range-query/usage-calendar-range'
+import { AntigravityUsageStore } from '../antigravity-usage/store'
+import { CursorUsageStore } from '../cursor-usage/store'
 import type { UsageStoreHost } from '../usage/usage-store-host'
 import { stopUsageScanWorker } from '../usage/scan-worker/usage-scan-worker-spawn'
 import type { UsageProviderKey } from '../../shared/backend/backend-service-contract'
@@ -113,7 +115,9 @@ export function createUsageService(host: UsageStoreHost) {
     claudeUsage: new ClaudeUsageStore(host),
     codexUsage: new CodexUsageStore(host),
     openCodeUsage: new OpenCodeUsageStore(host),
-    museUsage: new MuseUsageStore(host)
+    museUsage: new MuseUsageStore(host),
+    antigravityUsage: new AntigravityUsageStore(host),
+    cursorUsage: new CursorUsageStore(host)
   }
   const all = Object.values(stores)
   const handlers = new Map<string, Handler>()
@@ -155,6 +159,8 @@ export function createUsageService(host: UsageStoreHost) {
     )
   })
   registerUsageQueries(handlers, 'museUsage', stores.museUsage)
+  registerUsageQueries(handlers, 'antigravityUsage', stores.antigravityUsage)
+  registerUsageQueries(handlers, 'cursorUsage', stores.cursorUsage)
   let accepting = true
   const active = new Set<Promise<unknown>>()
   const stop = async (): Promise<void> => {
