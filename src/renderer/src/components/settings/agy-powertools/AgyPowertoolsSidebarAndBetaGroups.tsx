@@ -21,13 +21,28 @@ type AgyPowertoolsSidebarAndBetaGroupsProps = {
   onPatch: (patch: Partial<AgyPowertoolsConfig>) => void
 }
 
+function paletteLabel(palette: string, t: ReturnType<typeof useTranslate>): string {
+  switch (palette) {
+    case 'gemini':
+      return t('agyPowertools.settings.paletteGemini', 'Gemini')
+    case 'aurora':
+      return t('agyPowertools.settings.paletteAurora', 'Aurora')
+    case 'accent':
+      return t('agyPowertools.settings.paletteAccent', 'Theme Accent')
+    case 'quota':
+      return t('agyPowertools.settings.paletteQuota', 'Quota Color')
+    default:
+      return palette
+  }
+}
+
 export function AgyPowertoolsSidebarAndBetaGroups({
   config,
   onPatch
 }: AgyPowertoolsSidebarAndBetaGroupsProps): React.JSX.Element {
   const t = useTranslate()
 
-  const targetLangOptions = [
+  const languageOptions = [
     { value: 'zh-CN', label: t('agyPowertools.settings.lang.zhCN', '简体中文 (zh-CN)') },
     { value: 'zh-TW', label: t('agyPowertools.settings.lang.zhTW', '繁體中文 (zh-TW)') },
     { value: 'en', label: t('agyPowertools.settings.lang.en', 'English (en)') },
@@ -90,7 +105,7 @@ export function AgyPowertoolsSidebarAndBetaGroups({
                   <SelectContent>
                     {AGY_WORKING_GLOW_PALETTES.map((palette) => (
                       <SelectItem key={palette} value={palette}>
-                        {palette}
+                        {paletteLabel(palette, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -196,7 +211,7 @@ export function AgyPowertoolsSidebarAndBetaGroups({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {targetLangOptions.map((opt) => (
+                    {languageOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
                         {opt.label}
                       </SelectItem>

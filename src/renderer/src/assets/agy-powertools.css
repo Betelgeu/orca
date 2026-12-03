@@ -1,3 +1,297 @@
+/* AGY Powertools semantic visual tokens (light + dark parity) */
+:root {
+  /* Context breakdown multi-hue palette */
+  --agy-ctx-messages: #2563eb;
+  --agy-ctx-system: #ea580c;
+  --agy-ctx-tools: #059669;
+  --agy-ctx-skills: #7c3aed;
+  --agy-ctx-attachments: #db2777;
+  --agy-ctx-free: #cbd5e1;
+
+  /* Quota health progression */
+  --agy-quota-ok: #16a34a;
+  --agy-quota-ok-bg: rgba(22, 163, 74, 0.1);
+  --agy-quota-ok-border: rgba(22, 163, 74, 0.24);
+  --agy-quota-weekly: #0284c7;
+  --agy-quota-warn: #d97706;
+  --agy-quota-warn-bg: rgba(217, 119, 6, 0.12);
+  --agy-quota-warn-border: rgba(217, 119, 6, 0.28);
+  --agy-quota-critical: #dc2626;
+  --agy-quota-critical-bg: rgba(220, 38, 38, 0.11);
+  --agy-quota-critical-border: rgba(220, 38, 38, 0.26);
+
+  /* Throughput sparkline gradient */
+  --agy-spark-start: #2563eb;
+  --agy-spark-mid: #0ea5e9;
+  --agy-spark-end: #10b981;
+  --agy-spark-surface: rgba(37, 99, 235, 0.05);
+
+  /* Model distribution donut & legend palette */
+  --agy-model-0: #3b82f6;
+  --agy-model-1: #f59e0b;
+  --agy-model-2: #10b981;
+  --agy-model-3: #8b5cf6;
+  --agy-model-4: #ec4899;
+
+  /* Model health timeline */
+  --agy-health-ok: #22c55e;
+  --agy-health-warn: #f59e0b;
+  --agy-health-err: #ef4444;
+  --agy-health-empty: rgba(100, 116, 139, 0.16);
+
+  /* 53-week heatmap 5-level blue scale */
+  --agy-heat-0: #eef2f7;
+  --agy-heat-1: #dbeafe;
+  --agy-heat-2: #93c5fd;
+  --agy-heat-3: #3b82f6;
+  --agy-heat-4: #1d4ed8;
+
+  /* 3D particle sphere dual-hue colors */
+  --agy-sphere-thinking-a: #3b82f6;
+  --agy-sphere-thinking-b: #8b5cf6;
+  --agy-sphere-tool-a: #0ea5e9;
+  --agy-sphere-tool-b: #10b981;
+  --agy-sphere-streaming-a: #10b981;
+  --agy-sphere-streaming-b: #06b6d4;
+  --agy-sphere-waiting-a: #f59e0b;
+  --agy-sphere-waiting-b: #fb923c;
+  --agy-sphere-error-a: #ef4444;
+  --agy-sphere-error-b: #f97316;
+  --agy-sphere-idle-a: #64748b;
+  --agy-sphere-idle-b: #94a3b8;
+
+  /* Layered surface highlights */
+  --agy-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --agy-badge-info-bg: rgba(37, 99, 235, 0.1);
+  --agy-badge-info-fg: #1d4ed8;
+  --agy-badge-info-border: rgba(37, 99, 235, 0.22);
+}
+
+.dark {
+  --agy-ctx-messages: #60a5fa;
+  --agy-ctx-system: #fb923c;
+  --agy-ctx-tools: #34d399;
+  --agy-ctx-skills: #a78bfa;
+  --agy-ctx-attachments: #f472b6;
+  --agy-ctx-free: #334155;
+
+  --agy-quota-ok: #22c55e;
+  --agy-quota-ok-bg: rgba(34, 197, 94, 0.14);
+  --agy-quota-ok-border: rgba(34, 197, 94, 0.3);
+  --agy-quota-weekly: #38bdf8;
+  --agy-quota-warn: #fbbf24;
+  --agy-quota-warn-bg: rgba(251, 191, 36, 0.14);
+  --agy-quota-warn-border: rgba(251, 191, 36, 0.32);
+  --agy-quota-critical: #fb7185;
+  --agy-quota-critical-bg: rgba(251, 113, 133, 0.14);
+  --agy-quota-critical-border: rgba(251, 113, 133, 0.32);
+
+  --agy-spark-start: #60a5fa;
+  --agy-spark-mid: #38bdf8;
+  --agy-spark-end: #34d399;
+  --agy-spark-surface: rgba(56, 189, 248, 0.08);
+
+  --agy-model-0: #60a5fa;
+  --agy-model-1: #fbbf24;
+  --agy-model-2: #34d399;
+  --agy-model-3: #a78bfa;
+  --agy-model-4: #f472b6;
+
+  --agy-health-ok: #4ade80;
+  --agy-health-warn: #fbbf24;
+  --agy-health-err: #f87171;
+  --agy-health-empty: rgba(148, 163, 184, 0.14);
+
+  --agy-heat-0: rgba(148, 163, 184, 0.11);
+  --agy-heat-1: rgba(56, 189, 248, 0.24);
+  --agy-heat-2: rgba(59, 130, 246, 0.48);
+  --agy-heat-3: rgba(96, 165, 250, 0.78);
+  --agy-heat-4: #38bdf8;
+
+  --agy-sphere-thinking-a: #60a5fa;
+  --agy-sphere-thinking-b: #a78bfa;
+  --agy-sphere-tool-a: #38bdf8;
+  --agy-sphere-tool-b: #34d399;
+  --agy-sphere-streaming-a: #34d399;
+  --agy-sphere-streaming-b: #22d3ee;
+  --agy-sphere-waiting-a: #fbbf24;
+  --agy-sphere-waiting-b: #fb923c;
+  --agy-sphere-error-a: #f87171;
+  --agy-sphere-error-b: #fb923c;
+  --agy-sphere-idle-a: #94a3b8;
+  --agy-sphere-idle-b: #64748b;
+
+  --agy-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --agy-badge-info-bg: rgba(96, 165, 250, 0.15);
+  --agy-badge-info-fg: #93c5fd;
+  --agy-badge-info-border: rgba(96, 165, 250, 0.28);
+}
+
+/* Semantic helper classes */
+.agy-surface-card {
+  box-shadow:
+    var(--agy-card-highlight),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.agy-info-pill {
+  background-color: var(--agy-badge-info-bg);
+  color: var(--agy-badge-info-fg);
+  border: 1px solid var(--agy-badge-info-border);
+}
+
+.agy-tone-ok {
+  color: var(--agy-quota-ok);
+}
+
+.agy-tone-weekly {
+  color: var(--agy-quota-weekly);
+}
+
+.agy-tone-warn {
+  color: var(--agy-quota-warn);
+}
+
+.agy-tone-critical {
+  color: var(--agy-quota-critical);
+}
+
+.agy-pill-ok {
+  background-color: var(--agy-quota-ok-bg);
+  color: var(--agy-quota-ok);
+  border: 1px solid var(--agy-quota-ok-border);
+}
+
+.agy-pill-warn {
+  background-color: var(--agy-quota-warn-bg);
+  color: var(--agy-quota-warn);
+  border: 1px solid var(--agy-quota-warn-border);
+}
+
+.agy-pill-critical {
+  background-color: var(--agy-quota-critical-bg);
+  color: var(--agy-quota-critical);
+  border: 1px solid var(--agy-quota-critical-border);
+}
+
+.agy-bar-ok {
+  background-color: var(--agy-quota-ok);
+}
+
+.agy-bar-weekly {
+  background-color: var(--agy-quota-weekly);
+}
+
+.agy-bar-warn {
+  background-color: var(--agy-quota-warn);
+}
+
+.agy-bar-critical {
+  background-color: var(--agy-quota-critical);
+}
+
+/* Context breakdown multi-hue swatches & segments */
+.agy-ctx-messages {
+  background-color: var(--agy-ctx-messages);
+}
+.agy-ctx-system {
+  background-color: var(--agy-ctx-system);
+}
+.agy-ctx-tools {
+  background-color: var(--agy-ctx-tools);
+}
+.agy-ctx-skills {
+  background-color: var(--agy-ctx-skills);
+}
+.agy-ctx-attachments {
+  background-color: var(--agy-ctx-attachments);
+}
+.agy-ctx-free {
+  background-color: transparent;
+  border: 1px solid var(--agy-ctx-free);
+}
+.agy-ctx-messages-text {
+  color: var(--agy-ctx-messages);
+}
+.agy-ctx-system-text {
+  color: var(--agy-ctx-system);
+}
+.agy-ctx-tools-text {
+  color: var(--agy-ctx-tools);
+}
+
+/* Sparkline inset surface */
+.agy-sparkline-box {
+  background: linear-gradient(180deg, var(--agy-spark-surface) 0%, transparent 100%);
+}
+
+/* Model distribution palette */
+.agy-model-dot-0 {
+  background-color: var(--agy-model-0);
+}
+.agy-model-dot-1 {
+  background-color: var(--agy-model-1);
+}
+.agy-model-dot-2 {
+  background-color: var(--agy-model-2);
+}
+.agy-model-dot-3 {
+  background-color: var(--agy-model-3);
+}
+.agy-model-dot-4 {
+  background-color: var(--agy-model-4);
+}
+
+/* Model health timeline slots */
+.agy-health-slot-ok {
+  background-color: var(--agy-health-ok);
+}
+.agy-health-slot-warn {
+  background-color: var(--agy-health-warn);
+}
+.agy-health-slot-err {
+  background-color: var(--agy-health-err);
+}
+.agy-health-slot-empty {
+  background-color: var(--agy-health-empty);
+}
+
+/* 53-week heatmap cells */
+.agy-heat-0 {
+  background-color: var(--agy-heat-0);
+}
+.agy-heat-1 {
+  background-color: var(--agy-heat-1);
+}
+.agy-heat-2 {
+  background-color: var(--agy-heat-2);
+}
+.agy-heat-3 {
+  background-color: var(--agy-heat-3);
+}
+.agy-heat-4 {
+  background-color: var(--agy-heat-4);
+}
+
+/* 20-dot matrix capsule states */
+.agy-matrix-dot-complete {
+  background-color: var(--agy-quota-ok);
+}
+.agy-matrix-dot-running {
+  background-color: var(--agy-spark-mid);
+  box-shadow: 0 0 6px var(--agy-spark-mid);
+}
+.agy-matrix-dot-failed {
+  background-color: var(--agy-health-err);
+}
+.agy-matrix-dot-skipped {
+  background-color: var(--agy-ctx-free);
+}
+.agy-matrix-dot-pending {
+  background-color: var(--agy-health-empty);
+}
+
+/* Flowing multi-stop working composer border beam */
 @property --agy-beam-angle {
   syntax: '<angle>';
   inherits: false;
@@ -15,10 +309,10 @@
 
 @keyframes agy-sidebar-sweep {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-110%);
   }
   100% {
-    transform: translateX(220%);
+    transform: translateX(240%);
   }
 }
 
@@ -28,18 +322,20 @@
 
 .agy-working-glow-border {
   position: absolute;
-  inset: -1.5px;
+  inset: -2px;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 2px;
   pointer-events: none;
   z-index: 2;
   background: conic-gradient(
     from var(--agy-beam-angle),
     transparent 0deg,
-    transparent 200deg,
-    var(--agy-beam-c1, var(--chart-1)) 265deg,
-    var(--agy-beam-c2, var(--chart-2)) 315deg,
-    var(--agy-beam-c3, var(--chart-3)) 348deg,
+    transparent 150deg,
+    var(--agy-beam-c1, #4285f4) 210deg,
+    var(--agy-beam-c2, #a855f7) 255deg,
+    var(--agy-beam-c3, #ec4899) 295deg,
+    var(--agy-beam-c4, #f59e0b) 325deg,
+    var(--agy-beam-c5, #22c55e) 348deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -55,19 +351,21 @@
 
 .agy-working-glow-aura {
   position: absolute;
-  inset: -4px;
+  inset: -6px;
   border-radius: inherit;
-  padding: 5px;
+  padding: 7px;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.34;
-  filter: blur(6px);
+  opacity: 0.42;
+  filter: blur(8px);
   background: conic-gradient(
     from var(--agy-beam-angle),
     transparent 0deg,
-    transparent 210deg,
-    var(--agy-beam-c1, var(--chart-1)) 275deg,
-    var(--agy-beam-c2, var(--chart-2)) 325deg,
+    transparent 160deg,
+    var(--agy-beam-c1, #4285f4) 215deg,
+    var(--agy-beam-c2, #a855f7) 265deg,
+    var(--agy-beam-c3, #ec4899) 305deg,
+    var(--agy-beam-c4, #f59e0b) 335deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -82,42 +380,50 @@
 }
 
 .dark .agy-working-glow-aura {
-  opacity: 0.42;
+  opacity: 0.52;
 }
 
 .agy-working-glow-border[data-palette='gemini'],
 .agy-working-glow-aura[data-palette='gemini'] {
-  --agy-beam-c1: var(--chart-1);
-  --agy-beam-c2: var(--chart-2);
-  --agy-beam-c3: var(--chart-4);
+  --agy-beam-c1: #4285f4;
+  --agy-beam-c2: #9b72cb;
+  --agy-beam-c3: #d96570;
+  --agy-beam-c4: #fbbc04;
+  --agy-beam-c5: #34a853;
 }
 
 .agy-working-glow-border[data-palette='aurora'],
 .agy-working-glow-aura[data-palette='aurora'] {
-  --agy-beam-c1: var(--chart-2);
-  --agy-beam-c2: var(--chart-3);
-  --agy-beam-c3: var(--chart-5);
+  --agy-beam-c1: #06b6d4;
+  --agy-beam-c2: #10b981;
+  --agy-beam-c3: #6366f1;
+  --agy-beam-c4: #a855f7;
+  --agy-beam-c5: #ec4899;
 }
 
 .agy-working-glow-border[data-palette='accent'],
 .agy-working-glow-aura[data-palette='accent'] {
-  --agy-beam-c1: var(--ring);
-  --agy-beam-c2: var(--foreground);
-  --agy-beam-c3: var(--ring);
+  --agy-beam-c1: var(--agy-spark-start);
+  --agy-beam-c2: var(--agy-spark-mid);
+  --agy-beam-c3: var(--agy-spark-end);
+  --agy-beam-c4: var(--agy-spark-mid);
+  --agy-beam-c5: var(--agy-spark-start);
 }
 
 .agy-working-glow-border[data-palette='quota'],
 .agy-working-glow-aura[data-palette='quota'] {
-  --agy-beam-c1: var(--chart-2);
-  --agy-beam-c2: var(--chart-4);
-  --agy-beam-c3: var(--chart-1);
+  --agy-beam-c1: var(--agy-quota-ok);
+  --agy-beam-c2: var(--agy-quota-weekly);
+  --agy-beam-c3: var(--agy-quota-warn);
+  --agy-beam-c4: var(--agy-quota-weekly);
+  --agy-beam-c5: var(--agy-quota-ok);
 }
 
 .agy-sidebar-glow-sweep {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 2px;
+  height: 2.5px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -125,16 +431,28 @@
 .agy-sidebar-glow-sweep::after {
   content: '';
   display: block;
-  width: 45%;
+  width: 52%;
   height: 100%;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--chart-1) 45%,
-    var(--chart-2) 70%,
+    #4285f4 25%,
+    #a855f7 50%,
+    #34d399 78%,
     transparent 100%
   );
   animation: agy-sidebar-sweep var(--agy-beam-duration, 2.8s) linear infinite;
+}
+
+.agy-sidebar-glow-sweep[data-state='waiting']::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #f59e0b 35%,
+    #fbbf24 60%,
+    #fb923c 80%,
+    transparent 100%
+  );
 }
 
 .agy-quota-halo-svg {
