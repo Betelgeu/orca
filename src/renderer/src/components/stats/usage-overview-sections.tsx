@@ -1,14 +1,25 @@
 import { AlertCircle } from 'lucide-react'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { formatUsageCost, formatUsageTokens } from './usage-overview-model'
 import type {
   UsageOverviewDailyPoint,
   UsageOverviewModel,
+  UsageProviderId,
   UsageProviderOverview
 } from './usage-overview-types'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+
+const PROVIDER_BAR_CLASS: Record<UsageProviderId, string> = {
+  claude: 'bg-amber-500/80',
+  codex: 'bg-emerald-500/80',
+  opencode: 'bg-cyan-500/80',
+  muse: 'bg-fuchsia-500/75',
+  antigravity: 'bg-sky-500/80',
+  cursor: 'bg-violet-500/80'
+}
 
 const INTENSITY_CLASS: Record<UsageOverviewDailyPoint['intensity'], string> = {
   0: 'border-border/60 bg-muted/40',
@@ -187,7 +198,7 @@ export function DailyIntensityGrid({
           <p className="text-xs text-muted-foreground">
             {t(
               'auto.components.stats.usage.overview.sections.recentCombinedActivity',
-              'Recent combined Claude, Codex, OpenCode, and Muse token activity.'
+              'Recent combined token activity across enabled providers.'
             )}
           </p>
         </div>
@@ -241,11 +252,13 @@ export function ProviderUsageRow({
   provider,
   totalTokens,
   onEnable,
+  onSelect,
   stateKnown = true
 }: {
   provider: UsageProviderOverview
   totalTokens: number
   onEnable: () => void
+  onSelect?: () => void
   stateKnown?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -257,13 +270,28 @@ export function ProviderUsageRow({
       : t('auto.components.stats.usage.overview.sections.statusEnabled', 'Enabled')
     : t('auto.components.stats.usage.overview.sections.statusOff', 'Off')
   const statusVariant = provider.enabled ? 'secondary' : 'outline'
+  const barClass = PROVIDER_BAR_CLASS[provider.id]
 
   return (
-    <div className="rounded-lg border border-border/60 bg-card/40 p-3">
+    <div
+      className="rounded-lg border border-border/60 bg-card/40 p-3 transition-colors hover:border-border"
+      data-testid={`usage-provider-row-${provider.id}`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
-            <h5 className="truncate text-sm font-semibold text-foreground">{provider.label}</h5>
+            <AgentIcon agent={provider.id} size={15} className="shrink-0" />
+            {onSelect ? (
+              <button
+                type="button"
+                onClick={onSelect}
+                className="truncate text-left text-sm font-semibold text-foreground hover:underline"
+              >
+                {provider.label}
+              </button>
+            ) : (
+              <h5 className="truncate text-sm font-semibold text-foreground">{provider.label}</h5>
+            )}
             <Badge variant={statusVariant}>{stateKnown ? status : '—'}</Badge>
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -275,6 +303,10 @@ export function ProviderUsageRow({
         {!provider.enabled ? (
           <Button variant="outline" size="xs" onClick={onEnable} disabled={!stateKnown}>
             {t('auto.components.stats.usage.overview.sections.57d1448ef8', 'Enable')}
+          </Button>
+        ) : onSelect ? (
+          <Button variant="ghost" size="xs" onClick={onSelect}>
+            {t('auto.components.stats.usage.overview.sections.viewDetails', 'Details')}
           </Button>
         ) : null}
       </div>
@@ -290,7 +322,7 @@ export function ProviderUsageRow({
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-foreground/75"
+          className={`h-full rounded-full ${barClass}`}
           style={{
             width: `${Math.max(share * 100, provider.totalTokens > 0 ? 2 : 0)}%`
           }}

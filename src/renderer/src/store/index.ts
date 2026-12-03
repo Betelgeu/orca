@@ -26,8 +26,10 @@ import { createStatsSlice } from './slices/process-stats/stats'
 import { createMemorySlice } from './slices/process-stats/memory'
 import { createWorkspaceSpaceSlice } from './slices/workspace-cleanup/workspace-space'
 import {
+  createAntigravityUsageSlice,
   createClaudeUsageSlice,
   createCodexUsageSlice,
+  createCursorUsageSlice,
   createMuseUsageSlice,
   createOpenCodeUsageSlice
 } from './slices/usage/usage-provider-slices'
@@ -134,6 +136,8 @@ export const useAppStore = create<AppState>()(
               ...createCodexUsageSlice(...a),
               ...createOpenCodeUsageSlice(...a),
               ...createMuseUsageSlice(...a),
+              ...createAntigravityUsageSlice(...a),
+              ...createCursorUsageSlice(...a),
               ...createBrowserSlice(...a),
               ...createRateLimitSlice(...a),
               ...createSshSlice(...a),

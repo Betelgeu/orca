@@ -18,8 +18,18 @@ import type {
   MuseUsageScanState,
   MuseUsageSummary
 } from '../../../../shared/agent-usage/analytics/muse-usage-types'
+import type {
+  AntigravityUsageDailyPoint,
+  AntigravityUsageScanState,
+  AntigravityUsageSummary
+} from '../../../../shared/agent-usage/analytics/antigravity-usage-types'
+import type {
+  CursorUsageDailyPoint,
+  CursorUsageScanState,
+  CursorUsageSummary
+} from '../../../../shared/agent-usage/analytics/cursor-usage-types'
 
-export type UsageProviderId = 'claude' | 'codex' | 'opencode' | 'muse'
+export type UsageProviderId = 'claude' | 'codex' | 'opencode' | 'muse' | 'antigravity' | 'cursor'
 
 export type UsageProviderOverview = {
   id: UsageProviderId
@@ -38,6 +48,7 @@ export type UsageProviderOverview = {
   cacheTokens: number
   reasoningTokens: number
   estimatedCostUsd: number | null
+  estimatedCacheSavingsUsd: number
   /** The provider priced some of its tokens but not all, so `estimatedCostUsd` understates the bill. */
   hasPartialCost: boolean
   topModel: string | null
@@ -52,6 +63,8 @@ export type UsageOverviewDailyPoint = {
   codexTokens: number
   openCodeTokens: number
   museTokens: number
+  antigravityTokens: number
+  cursorTokens: number
   intensity: 0 | 1 | 2 | 3 | 4
 }
 
@@ -70,6 +83,7 @@ export type UsageOverviewModel = {
   activityCount: number
   activeDays: number
   estimatedCostUsd: number | null
+  estimatedCacheSavingsUsd: number
   hasPartialCost: boolean
   cacheShare: number | null
   daily: UsageOverviewDailyPoint[]
@@ -97,5 +111,15 @@ export type UsageOverviewInput = {
     scanState: MuseUsageScanState | null
     summary: MuseUsageSummary | null
     daily: MuseUsageDailyPoint[]
+  }
+  antigravity: {
+    scanState: AntigravityUsageScanState | null
+    summary: AntigravityUsageSummary | null
+    daily: AntigravityUsageDailyPoint[]
+  }
+  cursor: {
+    scanState: CursorUsageScanState | null
+    summary: CursorUsageSummary | null
+    daily: CursorUsageDailyPoint[]
   }
 }

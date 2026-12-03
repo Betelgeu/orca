@@ -3867,7 +3867,7 @@
         "94a5afe910": "SSH Hosts",
         "40d80bad8a": "Beta",
         "de0c2907a1": "Remote Orca Servers",
-        "b351014180": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+        "b351014180": "Orca stats plus Antigravity, Cursor, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
         "d72a58b5b9": "Stats & Usage",
         "dcd0d9b74f": "Keyboard shortcuts for common actions.",
         "94295ebfb3": "Shortcuts",
@@ -7121,7 +7121,9 @@
           "85457c02fe": "Claude",
           "b2cf4310ce": "Overview",
           "grokUsageTab": "Grok",
-          "trackingSince": "Tracking since {{value0}}"
+          "trackingSince": "Tracking since {{value0}}",
+          "antigravityUsageTab": "Antigravity",
+          "cursorUsageTab": "Cursor"
         },
         "UsageOverviewPane": {
           "33f7b043d2": "Providers",
@@ -7139,10 +7141,13 @@
           "c760c481c5": "Usage Overview",
           "55c910f4f1": "- some model prices are unavailable",
           "enableMuse": "Enable Muse",
-          "noLocalUsageYet": "No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.",
+          "noLocalUsageYet": "No local usage found yet across enabled providers. The overview will populate after an agent session records local logs.",
           "providersEnabledWithData": "{{enabled}} enabled - {{withData}} with data",
           "sessionCount_one": "{{formatted}} session",
-          "sessionCount_other": "{{formatted}} sessions"
+          "sessionCount_other": "{{formatted}} sessions",
+          "enableAntigravity": "Enable Antigravity",
+          "enableCursor": "Enable Cursor",
+          "cacheSavingsInline": " • Est. cache savings: {{savings}}"
         },
         "share": {
           "card": {
@@ -7173,14 +7178,16 @@
             "0bba8ca244": "statistics",
             "0e2a0b6431": "usage",
             "372debfac0": "stats",
-            "26bb901fcd": "Orca stats plus Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
+            "26bb901fcd": "Orca stats plus Antigravity, Cursor, Claude, Codex, OpenCode, Muse token analytics and Grok subscription usage.",
             "cb2430ae6a": "Stats & Usage",
             "f8a1b2c3d4": "grok",
             "e7f0a1b2c3": "subscription",
             "d6e9f0a1b2": "credits",
             "a3b6c7d8e9": "grok usage",
             "9f2a3b4c5d": "xai",
-            "museKeyword": "muse"
+            "museKeyword": "muse",
+            "antigravityKeyword": "antigravity",
+            "cursorKeyword": "cursor"
           }
         },
         "usage": {
@@ -7188,7 +7195,9 @@
             "model": {
               "bc474051e5": "OpenCode",
               "eb220d193b": "Codex",
-              "544d6d4c16": "Claude"
+              "544d6d4c16": "Claude",
+              "antigravityLabel": "Antigravity",
+              "cursorLabel": "Cursor"
             },
             "sections": {
               "32330a6e66": "{{value0}}: {{value1}} tokens",
@@ -7209,7 +7218,7 @@
               "statusScanning": "Scanning",
               "statusEnabled": "Enabled",
               "statusOff": "Off",
-              "recentCombinedActivity": "Recent combined Claude, Codex, OpenCode, and Muse token activity.",
+              "recentCombinedActivity": "Recent combined token activity across enabled providers.",
               "sessionCount_one": "{{formatted}} session",
               "sessionCount_other": "{{formatted}} sessions",
               "turnCount_one": "{{formatted}} turn",
@@ -7217,7 +7226,8 @@
               "eventCount_one": "{{formatted}} event",
               "eventCount_other": "{{formatted}} events",
               "sessionsAndActivity": "{{sessions}} - {{activity}}",
-              "tokenTotal": "{{tokens}} tokens"
+              "tokenTotal": "{{tokens}} tokens",
+              "viewDetails": "Details"
             }
           }
         },
@@ -7256,6 +7266,35 @@
           "remoteCaption": "Stats and usage recorded on {{value0}}. Enable and Refresh act on {{value0}}.",
           "tooOldTitle": "{{value0}} can't report usage yet",
           "tooOldBody": "It runs an older version of Orca. Update Orca on {{value0}} to see its token usage here."
+        },
+        "AntigravityUsagePane": {
+          "title": "Antigravity Usage Tracking",
+          "enableLabel": "Enable Antigravity usage analytics",
+          "disabledDescription": "Reads local Antigravity conversation databases in read-only mode to show token, cache, cost, model, and session stats.",
+          "scopeAll": "All local Antigravity usage",
+          "optionsLabel": "Antigravity usage options",
+          "refreshAriaLabel": "Refresh Antigravity usage",
+          "emptyMessage": "No local Antigravity usage found yet for this scope.",
+          "cacheSavingsNote": "Estimated cache savings: {{savings}}. Reasoning tokens are included in output totals; costs reflect standard model rates.",
+          "costNote": "Reasoning tokens are included in output totals; costs are estimated from standard Antigravity model rates.",
+          "recentSessionsDescription": "Most recent local Antigravity sessions in this scope."
+        },
+        "CursorUsagePane": {
+          "title": "Cursor Usage Tracking",
+          "enableLabel": "Enable Cursor usage analytics",
+          "disabledDescription": "Reads local Cursor IDE state and CLI/ACP session history in read-only mode to show token, model, project, and session stats.",
+          "scopeAll": "All local Cursor usage",
+          "optionsLabel": "Cursor usage options",
+          "refreshAriaLabel": "Refresh Cursor usage",
+          "emptyMessage": "No local Cursor usage found yet for this scope.",
+          "contextTokensLabel": "Context tokens",
+          "contextColumn": "Context",
+          "contextOnlyNote": "Cursor Desktop stores context-window token totals per session without separate output or cost breakdown, so no cost estimate is shown.",
+          "mixedSourceNote": "Combines exact token counts with Cursor Desktop context-window snapshots where per-turn splits are not stored locally.",
+          "noTokensNote": "Local Cursor transcripts in this scope record session and turn activity without local token counts.",
+          "noCostNote": "Cursor local logs record tokens without cost data, so no cost estimate is shown.",
+          "topModelCard": "Top model",
+          "recentSessionsDescription": "Most recent local Cursor sessions in this scope."
         }
       },
       "sparse": {

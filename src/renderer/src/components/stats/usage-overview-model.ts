@@ -5,8 +5,10 @@ import type {
   UsageOverviewModel
 } from './usage-overview-types'
 import {
+  createAntigravityProvider,
   createClaudeProvider,
   createCodexProvider,
+  createCursorProvider,
   createMuseProvider,
   createOpenCodeProvider
 } from './usage-provider-normalization'
@@ -15,11 +17,21 @@ import type { Translate } from '@/i18n/use-translate'
 
 export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): UsageOverviewModel {
   const providers = [
+    createAntigravityProvider(input.antigravity, t),
+    createCursorProvider(input.cursor, t),
     createClaudeProvider(input.claude, t),
     createCodexProvider(input.codex, t),
     createOpenCodeProvider(input.opencode, t),
     createMuseProvider(input.muse, t)
-  ]
+  ].sort((left, right) => {
+    if (left.enabled !== right.enabled) {
+      return left.enabled ? -1 : 1
+    }
+    if (left.hasData !== right.hasData) {
+      return left.hasData ? -1 : 1
+    }
+    return right.totalTokens - left.totalTokens
+  })
   const daily = buildDailyOverview(input)
   const bestDay =
     daily.length === 0
@@ -36,6 +48,10 @@ export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): Us
   const sessions = providers.reduce((sum, provider) => sum + provider.sessions, 0)
   const activityCount = providers.reduce((sum, provider) => sum + provider.activityCount, 0)
   const knownCost = providers.reduce((sum, provider) => sum + (provider.estimatedCostUsd ?? 0), 0)
+  const estimatedCacheSavingsUsd = providers.reduce(
+    (sum, provider) => sum + provider.estimatedCacheSavingsUsd,
+    0
+  )
   const hasKnownCost = providers.some((provider) => provider.estimatedCostUsd !== null)
   // Why: with no priced provider the total already reads n/a; "some prices unavailable" would mislead.
   const hasPartialCost =
@@ -70,6 +86,7 @@ export function buildUsageOverview(input: UsageOverviewInput, t?: Translate): Us
       daily.filter((entry) => entry.totalTokens > 0).map((entry) => entry.day)
     ),
     estimatedCostUsd: hasKnownCost ? knownCost : null,
+    estimatedCacheSavingsUsd,
     hasPartialCost,
     cacheShare:
       newInputTokens + cacheTokens > 0 ? cacheTokens / (newInputTokens + cacheTokens) : null,

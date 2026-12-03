@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { BarChart3, Bot, Check, ChevronDown, Clock, GitPullRequest } from 'lucide-react'
 import { useAppStore } from '../../store'
 import { StatCard } from './StatCard'
+import { AntigravityUsagePane } from './AntigravityUsagePane'
 import { ClaudeUsagePane } from './ClaudeUsagePane'
 import { CodexUsagePane } from './CodexUsagePane'
+import { CursorUsagePane } from './CursorUsagePane'
 import { GrokUsagePane } from './GrokUsagePane'
 import { OpenCodeUsagePane } from './OpenCodeUsagePane'
 import { MuseUsagePane } from './MuseUsagePane'
@@ -67,13 +69,33 @@ function formatTrackingSince(
   })
 }
 
-type UsageTab = 'overview' | 'claude' | 'codex' | 'opencode' | 'muse' | 'grok'
+type UsageTab =
+  | 'overview'
+  | 'antigravity'
+  | 'cursor'
+  | 'claude'
+  | 'codex'
+  | 'opencode'
+  | 'muse'
+  | 'grok'
 
 const USAGE_ANALYTICS_OPTIONS = [
   {
     id: 'overview',
     get label() {
       return translate('auto.components.stats.StatsPane.b2cf4310ce', 'Overview')
+    }
+  },
+  {
+    id: 'antigravity',
+    get label() {
+      return translate('auto.components.stats.StatsPane.antigravityUsageTab', 'Antigravity')
+    }
+  },
+  {
+    id: 'cursor',
+    get label() {
+      return translate('auto.components.stats.StatsPane.cursorUsageTab', 'Cursor')
     }
   },
   {
@@ -250,6 +272,27 @@ function StatsPaneContent({
           </DropdownMenu>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+          {usageOptions.map((option) => {
+            const selected = activeUsageTab === option.id
+            return (
+              <Button
+                key={option.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                data-testid={`usage-provider-pill-${option.id}`}
+                variant={selected ? 'secondary-pill' : 'ghost-muted'}
+                size="pill"
+                onClick={() => setActiveUsageTab(option.id)}
+              >
+                <UsageAnalyticsOptionIcon tab={option.id} />
+                <span>{option.label}</span>
+              </Button>
+            )
+          })}
+        </div>
+
         {/* Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page. */}
         <div key={view}>
           {usageSupport === 'checking' ? (
@@ -258,7 +301,11 @@ function StatsPaneContent({
           ) : usageSupport === 'unsupported' && hostName ? (
             <StatsHostTooOldNotice name={hostName} />
           ) : activeUsageTab === 'overview' ? (
-            <UsageOverviewPane />
+            <UsageOverviewPane onSelectProvider={setActiveUsageTab} />
+          ) : activeUsageTab === 'antigravity' ? (
+            <AntigravityUsagePane />
+          ) : activeUsageTab === 'cursor' ? (
+            <CursorUsagePane />
           ) : activeUsageTab === 'claude' ? (
             <ClaudeUsagePane />
           ) : activeUsageTab === 'codex' ? (

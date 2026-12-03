@@ -1,15 +1,14 @@
-import { usageFailureMessage } from './usage-failure-message'
-import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { useMemo } from 'react'
 import { Activity, CalendarDays, Coins, DatabaseZap, RefreshCw, Sparkles } from 'lucide-react'
-import { useAppStore } from '../../store'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { StatCard } from './StatCard'
 import { getRecentUsageDays } from './usage-overview-daily-series'
-import { buildUsageOverview, formatUsageCost, formatUsageTokens } from './usage-overview-model'
+import { formatUsageCost, formatUsageTokens } from './usage-overview-model'
 import { DailyIntensityGrid, ProviderUsageRow, TokenMixBar } from './usage-overview-sections'
+import type { UsageProviderId } from './usage-overview-types'
+import { useUsageOverviewState } from './use-usage-overview-state'
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 
@@ -35,129 +34,65 @@ function formatUpdatedAt(
   })
 }
 
-export function UsageOverviewPane(): React.JSX.Element {
+export function UsageOverviewPane({
+  onSelectProvider
+}: {
+  onSelectProvider?: (provider: UsageProviderId) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const claudeFailure = useAppStore((state) => state.claudeUsageFailure)
-  const claudeScanState = useAppStore((state) => state.claudeUsageScanState)
-  const claudeSummary = useAppStore((state) => state.claudeUsageSummary)
-  const claudeDaily = useAppStore((state) => state.claudeUsageDaily)
-  const codexFailure = useAppStore((state) => state.codexUsageFailure)
-  const codexScanState = useAppStore((state) => state.codexUsageScanState)
-  const codexSummary = useAppStore((state) => state.codexUsageSummary)
-  const codexDaily = useAppStore((state) => state.codexUsageDaily)
-  const openCodeFailure = useAppStore((state) => state.openCodeUsageFailure)
-  const openCodeScanState = useAppStore((state) => state.openCodeUsageScanState)
-  const openCodeSummary = useAppStore((state) => state.openCodeUsageSummary)
-  const openCodeDaily = useAppStore((state) => state.openCodeUsageDaily)
-  const museFailure = useAppStore((state) => state.museUsageFailure)
-  const museScanState = useAppStore((state) => state.museUsageScanState)
-  const museSummary = useAppStore((state) => state.museUsageSummary)
-  const museDaily = useAppStore((state) => state.museUsageDaily)
-  const observeClaudeUsage = useAppStore((state) => state.observeClaudeUsage)
-  const observeCodexUsage = useAppStore((state) => state.observeCodexUsage)
-  const observeOpenCodeUsage = useAppStore((state) => state.observeOpenCodeUsage)
-  const observeMuseUsage = useAppStore((state) => state.observeMuseUsage)
-  const refreshClaudeUsage = useAppStore((state) => state.refreshClaudeUsage)
-  const refreshCodexUsage = useAppStore((state) => state.refreshCodexUsage)
-  const refreshOpenCodeUsage = useAppStore((state) => state.refreshOpenCodeUsage)
-  const refreshMuseUsage = useAppStore((state) => state.refreshMuseUsage)
-  const enableClaudeUsage = useAppStore((state) => state.enableClaudeUsage)
-  const enableCodexUsage = useAppStore((state) => state.enableCodexUsage)
-  const enableOpenCodeUsage = useAppStore((state) => state.enableOpenCodeUsage)
-  const enableMuseUsage = useAppStore((state) => state.enableMuseUsage)
-  const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
+  const {
+    overview,
+    failureGroups,
+    knownProviders,
+    allProvidersKnown,
+    canRefresh,
+    handleRefresh,
+    handleEnableProvider
+  } = useUsageOverviewState()
 
-  useUsageObservation(observeClaudeUsage)
-  useUsageObservation(observeCodexUsage)
-  useUsageObservation(observeOpenCodeUsage)
-  useUsageObservation(observeMuseUsage)
-
-  const overview = useMemo(
-    () =>
-      buildUsageOverview({
-        claude: {
-          scanState: claudeScanState,
-          summary: claudeSummary,
-          daily: claudeDaily
-        },
-        codex: {
-          scanState: codexScanState,
-          summary: codexSummary,
-          daily: codexDaily
-        },
-        opencode: {
-          scanState: openCodeScanState,
-          summary: openCodeSummary,
-          daily: openCodeDaily
-        },
-        muse: {
-          scanState: museScanState,
-          summary: museSummary,
-          daily: museDaily
-        }
-      }),
-    [
-      claudeDaily,
-      claudeScanState,
-      claudeSummary,
-      codexDaily,
-      codexScanState,
-      codexSummary,
-      museDaily,
-      museScanState,
-      museSummary,
-      openCodeDaily,
-      openCodeScanState,
-      openCodeSummary
-    ]
-  )
   const recentDays = useMemo(
     () => getRecentUsageDays(overview.daily, RECENT_DAY_COUNT),
     [overview.daily]
   )
   const isScanning = overview.providers.some((provider) => provider.isScanning)
 
-  const failures = [
-    { name: 'Claude', message: usageFailureMessage(claudeFailure, t) },
-    { name: 'Codex', message: usageFailureMessage(codexFailure, t) },
-    { name: 'OpenCode', message: usageFailureMessage(openCodeFailure, t) },
-    { name: 'Muse', message: usageFailureMessage(museFailure, t) }
-  ]
-  const failureGroups = new Map<string, string[]>()
-  for (const { name, message } of failures) {
-    if (message) {
-      failureGroups.set(message, [...(failureGroups.get(message) ?? []), name])
+  const enableButtons: {
+    id: UsageProviderId
+    label: string
+    variant?: 'default' | 'secondary' | 'outline'
+  }[] = [
+    {
+      id: 'claude',
+      label: t('auto.components.stats.UsageOverviewPane.0ea0cae435', 'Enable Claude'),
+      variant: 'default'
+    },
+    {
+      id: 'codex',
+      label: t('auto.components.stats.UsageOverviewPane.2f1ee2878b', 'Enable Codex'),
+      variant: 'secondary'
+    },
+    {
+      id: 'antigravity',
+      label: t('auto.components.stats.UsageOverviewPane.enableAntigravity', 'Enable Antigravity'),
+      variant: 'outline'
+    },
+    {
+      id: 'cursor',
+      label: t('auto.components.stats.UsageOverviewPane.enableCursor', 'Enable Cursor'),
+      variant: 'outline'
+    },
+    {
+      id: 'opencode',
+      label: t('auto.components.stats.UsageOverviewPane.2d13e57f72', 'Enable OpenCode'),
+      variant: 'outline'
+    },
+    {
+      id: 'muse',
+      label: t('auto.components.stats.UsageOverviewPane.enableMuse', 'Enable Muse'),
+      variant: 'outline'
     }
-  }
-  const knownProviders = {
-    claude: claudeScanState,
-    codex: codexScanState,
-    opencode: openCodeScanState,
-    muse: museScanState
-  }
-  const allProvidersKnown = Object.values(knownProviders).every(Boolean)
-  const canRefresh =
-    overview.hasAnyEnabledProvider ||
-    failureGroups.size > 0 ||
-    Object.values(knownProviders).some((state) => !state)
-
-  const handleRefresh = (): void => {
-    void Promise.all([
-      claudeScanState?.enabled || claudeFailure || !claudeScanState
-        ? refreshClaudeUsage()
-        : Promise.resolve(),
-      codexScanState?.enabled || codexFailure || !codexScanState
-        ? refreshCodexUsage()
-        : Promise.resolve(),
-      openCodeScanState?.enabled || openCodeFailure || !openCodeScanState
-        ? refreshOpenCodeUsage()
-        : Promise.resolve(),
-      museScanState?.enabled || museFailure || !museScanState
-        ? refreshMuseUsage()
-        : Promise.resolve()
-    ])
-  }
+  ]
 
   return (
     <div className="space-y-4" data-testid="usage-overview-pane">
@@ -173,6 +108,13 @@ export function UsageOverviewPane(): React.JSX.Element {
                 ? t(
                     'auto.components.stats.UsageOverviewPane.55c910f4f1',
                     '- some model prices are unavailable'
+                  )
+                : ''}
+              {overview.estimatedCacheSavingsUsd > 0
+                ? t(
+                    'auto.components.stats.UsageOverviewPane.cacheSavingsInline',
+                    ' • Est. cache savings: {{savings}}',
+                    { savings: formatUsageCost(overview.estimatedCacheSavingsUsd) }
                   )
                 : ''}
             </p>
@@ -218,49 +160,17 @@ export function UsageOverviewPane(): React.JSX.Element {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableClaudeUsage()
-                  }}
-                  disabled={!claudeScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.0ea0cae435', 'Enable Claude')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableCodexUsage()
-                  }}
-                  disabled={!codexScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.2f1ee2878b', 'Enable Codex')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableOpenCodeUsage()
-                  }}
-                  disabled={!openCodeScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.2d13e57f72', 'Enable OpenCode')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    recordFeatureInteraction('usage-tracking')
-                    void enableMuseUsage()
-                  }}
-                  disabled={!museScanState}
-                >
-                  {t('auto.components.stats.UsageOverviewPane.enableMuse', 'Enable Muse')}
-                </Button>
+                {enableButtons.map((button) => (
+                  <Button
+                    key={button.id}
+                    variant={button.variant}
+                    size="sm"
+                    onClick={() => handleEnableProvider(button.id)}
+                    disabled={!knownProviders[button.id]}
+                  >
+                    {button.label}
+                  </Button>
+                ))}
               </div>
             </div>
           </div>
@@ -293,7 +203,7 @@ export function UsageOverviewPane(): React.JSX.Element {
               <div className="mt-4 rounded-lg border border-dashed border-border/60 bg-card/30 px-4 py-5 text-sm text-muted-foreground">
                 {t(
                   'auto.components.stats.UsageOverviewPane.noLocalUsageYet',
-                  'No local Claude, Codex, OpenCode, or Muse usage found yet. The overview will populate after the next agent session writes token logs.'
+                  'No local usage found yet across enabled providers. The overview will populate after an agent session records local logs.'
                 )}
               </div>
             ) : overview.hasAnyData ? (
@@ -337,19 +247,9 @@ export function UsageOverviewPane(): React.JSX.Element {
               key={provider.id}
               provider={provider}
               totalTokens={overview.totalTokens}
-              stateKnown={!!knownProviders[provider.id]}
-              onEnable={() => {
-                recordFeatureInteraction('usage-tracking')
-                if (provider.id === 'claude') {
-                  void enableClaudeUsage()
-                } else if (provider.id === 'codex') {
-                  void enableCodexUsage()
-                } else if (provider.id === 'opencode') {
-                  void enableOpenCodeUsage()
-                } else {
-                  void enableMuseUsage()
-                }
-              }}
+              stateKnown={knownProviders[provider.id]}
+              onEnable={() => handleEnableProvider(provider.id)}
+              onSelect={onSelectProvider ? () => onSelectProvider(provider.id) : undefined}
             />
           ))}
         </div>
