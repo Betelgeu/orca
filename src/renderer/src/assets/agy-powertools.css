@@ -5,7 +5,10 @@
   --agy-ctx-system: #ea580c;
   --agy-ctx-tools: #059669;
   --agy-ctx-skills: #7c3aed;
-  --agy-ctx-attachments: #db2777;
+  --agy-ctx-subagents: #0891b2;
+  --agy-ctx-rules: #e11d48;
+  --agy-ctx-attachments: #4f46e5;
+  --agy-ctx-unspecified: #64748b;
   --agy-ctx-free: #cbd5e1;
 
   /* Quota health progression */
@@ -72,7 +75,10 @@
   --agy-ctx-system: #fb923c;
   --agy-ctx-tools: #34d399;
   --agy-ctx-skills: #a78bfa;
-  --agy-ctx-attachments: #f472b6;
+  --agy-ctx-subagents: #22d3ee;
+  --agy-ctx-rules: #fb7185;
+  --agy-ctx-attachments: #818cf8;
+  --agy-ctx-unspecified: #94a3b8;
   --agy-ctx-free: #334155;
 
   --agy-quota-ok: #22c55e;
@@ -203,8 +209,17 @@
 .agy-ctx-skills {
   background-color: var(--agy-ctx-skills);
 }
+.agy-ctx-subagents {
+  background-color: var(--agy-ctx-subagents);
+}
+.agy-ctx-rules {
+  background-color: var(--agy-ctx-rules);
+}
 .agy-ctx-attachments {
   background-color: var(--agy-ctx-attachments);
+}
+.agy-ctx-unspecified {
+  background-color: var(--agy-ctx-unspecified);
 }
 .agy-ctx-free {
   background-color: transparent;
@@ -322,19 +337,19 @@
 
 .agy-working-glow-border {
   position: absolute;
-  inset: -2px;
+  inset: 0;
   border-radius: inherit;
-  padding: 2px;
+  padding: 1.5px;
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
   background: conic-gradient(
     from var(--agy-beam-angle),
     transparent 0deg,
-    transparent 150deg,
-    var(--agy-beam-c1, #4285f4) 210deg,
-    var(--agy-beam-c2, #a855f7) 255deg,
-    var(--agy-beam-c3, #ec4899) 295deg,
-    var(--agy-beam-c4, #f59e0b) 325deg,
+    transparent 165deg,
+    var(--agy-beam-c1, #4285f4) 220deg,
+    var(--agy-beam-c2, #a855f7) 262deg,
+    var(--agy-beam-c3, #ec4899) 298deg,
+    var(--agy-beam-c4, #f59e0b) 328deg,
     var(--agy-beam-c5, #22c55e) 348deg,
     transparent 360deg
   );
@@ -351,21 +366,21 @@
 
 .agy-working-glow-aura {
   position: absolute;
-  inset: -6px;
+  inset: -1px;
   border-radius: inherit;
-  padding: 7px;
+  padding: 2px;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.42;
-  filter: blur(8px);
+  opacity: 0.28;
+  filter: blur(4px);
   background: conic-gradient(
     from var(--agy-beam-angle),
     transparent 0deg,
-    transparent 160deg,
-    var(--agy-beam-c1, #4285f4) 215deg,
-    var(--agy-beam-c2, #a855f7) 265deg,
-    var(--agy-beam-c3, #ec4899) 305deg,
-    var(--agy-beam-c4, #f59e0b) 335deg,
+    transparent 170deg,
+    var(--agy-beam-c1, #4285f4) 225deg,
+    var(--agy-beam-c2, #a855f7) 268deg,
+    var(--agy-beam-c3, #ec4899) 304deg,
+    var(--agy-beam-c4, #f59e0b) 334deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -380,7 +395,7 @@
 }
 
 .dark .agy-working-glow-aura {
-  opacity: 0.52;
+  opacity: 0.34;
 }
 
 .agy-working-glow-border[data-palette='gemini'],

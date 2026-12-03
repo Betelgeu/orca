@@ -15,6 +15,7 @@ import {
 import { projectGroupHookOwner } from '../../../../../shared/workspace-setup/hooks/workspace-hook-owner'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { getProjectSubPageTitle } from '../repository/project/ProjectSettingsHub'
+import { getAccountsSubPageTitle } from '../accounts/accounts-sub-pages'
 import {
   ActiveSettingsPageSectionsProvider,
   ActiveSettingsSectionProvider
@@ -275,6 +276,8 @@ export function renderSettingsPage(
               ? undefined
               : model.activeSectionId === 'general' && model.generalSubPage
                 ? getGeneralSubPageTitle(model.generalSubPage, t)
+                : model.activeSectionId === 'accounts' && model.accountsSubPage
+                  ? getAccountsSubPageTitle(model.accountsSubPage, t)
                 : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
                   ? model.mcpServerSubPage.title
                   : model.activeSectionId.startsWith('repo-') && model.projectSubPage
@@ -289,6 +292,8 @@ export function renderSettingsPage(
           onParent={() =>
             model.activeSectionId === 'mcp-servers'
               ? model.setMcpServerSubPage(null)
+              : model.activeSectionId === 'accounts'
+                ? model.setAccountsSubPage(null)
               : model.activeSectionId.startsWith('repo-')
                 ? model.setProjectSubPage(null)
                 : void actions.scrollToSection('general')

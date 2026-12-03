@@ -2,6 +2,7 @@ import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll
 import { resolveProjectSubPage } from '../repository/project/ProjectSettingsHub'
 import { resolveGeneralSubPage } from '../general/general-sub-pages'
 import { mcpServerSubPageFromNavigation } from '../mcp-servers/mcp-server-sub-page'
+import { resolveAccountsSubPage } from '../accounts/accounts-sub-pages'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useEffect } from 'react'
 import { useSettingsKeyboardNavigation } from '../navigation/use-settings-keyboard-navigation'
@@ -29,6 +30,7 @@ export function useSettingsPageEffects(
   const {
     activeSectionId,
     setGeneralSubPage,
+    setAccountsSubPage,
     setMcpServerSubPage,
     setProjectSubPage,
     settingsHostScope,
@@ -66,7 +68,10 @@ export function useSettingsPageEffects(
     if (activeSectionId !== 'general') {
       setGeneralSubPage(null)
     }
-  }, [activeSectionId, setGeneralSubPage])
+    if (activeSectionId !== 'accounts') {
+      setAccountsSubPage(null)
+    }
+  }, [activeSectionId, setAccountsSubPage, setGeneralSubPage])
 
   // A server's page is one host's; another host or section goes back to the list.
   const settingsHostKey = runtimeTargetEnvironmentId(settingsHostScope.target)
@@ -165,6 +170,8 @@ export function useSettingsPageEffects(
       setProjectSubPage(resolveProjectSubPage(settingsNavigationTarget.sectionId))
     } else if (settingsNavigationTarget.pane === 'general') {
       setGeneralSubPage(resolveGeneralSubPage(settingsNavigationTarget.sectionId))
+    } else if (settingsNavigationTarget.pane === 'accounts') {
+      setAccountsSubPage(resolveAccountsSubPage(settingsNavigationTarget.sectionId))
     } else if (settingsNavigationTarget.pane === 'mcp-servers') {
       setMcpServerSubPage(
         mcpServerSubPageFromNavigation(settingsNavigationTarget, settingsHostScope.target)
@@ -231,6 +238,7 @@ export function useSettingsPageEffects(
     setRemoteServerAddIntentSignal,
     consumeSettingsNavigation,
     setGeneralSubPage,
+    setAccountsSubPage,
     setMcpServerSubPage,
     setProjectSubPage,
     settingsHostScope.target,

@@ -50,6 +50,7 @@ import { useAccountsPaneCodexStatus } from './use-accounts-pane-codex-status'
 import { CodexResetConfirmation } from '../../status-bar/accounts/CodexResetCredits'
 import { useAutomaticAccountSwitching } from './providers/AutomaticAccountSwitchingSetting'
 import { appStoreActions } from '@/store/actions'
+import { AntigravityPowertoolsSubPage } from './providers/AntigravityPowertoolsSubPage'
 
 export function AccountsPane({
   settings,
@@ -63,7 +64,9 @@ export function AccountsPane({
   wslDistros = EMPTY_WSL_DISTROS,
   wslCapabilitiesLoading = false,
   accountOwnerPlatform = null,
-  wslHostDistro = null
+  wslHostDistro = null,
+  subPage = null,
+  onSubPage
 }: AccountsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -134,7 +137,10 @@ export function AccountsPane({
     updateSettingsOrThrow
   })
   const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
+  const codexSectionShown = matchesSettingsSearch(
+    searchQuery,
+    getAccountsCodexSearchEntries()
+  )
   const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
     isRemoteAccountScope,
     ownerUsage: remoteRateLimits,
@@ -187,7 +193,6 @@ export function AccountsPane({
   })
   const accountRuntimeUnavailable =
     accountRuntime.runtime === 'wsl' && !wslAvailable && !wslCapabilitiesLoading
-
   const recordOpenCodeSettingEdit = (field: 'cookie' | 'workspaceId' | 'apiKey'): void => {
     if (!recordedOpenCodeSettingEditsRef.current.has(field)) {
       recordedOpenCodeSettingEditsRef.current.add(field)
@@ -335,6 +340,7 @@ export function AccountsPane({
           renameHostLabel={usageCredentialHostNamed ? remoteServerLabel : null}
           {...usage.antigravity}
           ownerPlatform={accountOwnerPlatform}
+          onOpenPowertools={onSubPage ? () => onSubPage('antigravity-powertools') : undefined}
         />
       </SettingsSearchScope>
     ) : null,
@@ -393,6 +399,10 @@ export function AccountsPane({
       recordFeatureInteraction
     })
   ]
+
+  if (searchQuery.trim() === '' && subPage === 'antigravity-powertools') {
+    return <AntigravityPowertoolsSubPage onBack={onSubPage ? () => onSubPage(null) : undefined} />
+  }
 
   return (
     <div className="space-y-6">

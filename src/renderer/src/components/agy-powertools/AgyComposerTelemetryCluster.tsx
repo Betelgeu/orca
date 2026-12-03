@@ -2,13 +2,8 @@ import { useMemo } from 'react'
 import { buildContextBreakdownSnapshot } from '../../../../shared/antigravity-powertools/agy-context-breakdown'
 import type { NativeChatContextUsageSummary } from '../../../../shared/native-chat/native-chat-context-usage-summary'
 import { AgyContextBreakdownPopover } from './AgyContextBreakdownPopover'
-import { AgyDualRingQuota } from './AgyDualRingQuota'
 import { AgyThroughputSparkline } from './AgyThroughputSparkline'
-import {
-  useAgyDualRingQuota,
-  useAgyPowertoolsConfig,
-  useAgySessionTelemetry
-} from './use-agy-powertools-config'
+import { useAgyPowertoolsConfig, useAgySessionTelemetry } from './use-agy-powertools-config'
 
 export function AgyComposerTelemetryCluster({
   agent,
@@ -24,11 +19,8 @@ export function AgyComposerTelemetryCluster({
   const showCluster =
     isAntigravity &&
     config.enabled &&
-    (config.composerContextBreakdown ||
-      config.composerThroughputSparkline ||
-      config.composerDualRingQuota)
+    (config.composerContextBreakdown || config.composerThroughputSparkline)
 
-  const { quota, refresh } = useAgyDualRingQuota()
   const telemetry = useAgySessionTelemetry({
     conversationId,
     enabled: showCluster
@@ -51,7 +43,10 @@ export function AgyComposerTelemetryCluster({
     })
   }, [fallbackContextUsage, telemetry?.context])
 
-  if (!showCluster) {
+  const showContext = config.composerContextBreakdown && Boolean(contextSnapshot)
+  const showThroughput = config.composerThroughputSparkline && Boolean(telemetry?.throughput)
+
+  if (!showCluster || (!showContext && !showThroughput)) {
     return null
   }
 
@@ -60,13 +55,12 @@ export function AgyComposerTelemetryCluster({
       data-testid="agy-composer-telemetry-cluster"
       className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-muted/30 px-1 py-0.5"
     >
-      {config.composerContextBreakdown && contextSnapshot ? (
+      {showContext && contextSnapshot ? (
         <AgyContextBreakdownPopover snapshot={contextSnapshot} />
       ) : null}
-      {config.composerThroughputSparkline && telemetry?.throughput ? (
+      {showThroughput && telemetry?.throughput ? (
         <AgyThroughputSparkline summary={telemetry.throughput} />
       ) : null}
-      {config.composerDualRingQuota ? <AgyDualRingQuota quota={quota} onRefresh={refresh} /> : null}
     </div>
   )
 }

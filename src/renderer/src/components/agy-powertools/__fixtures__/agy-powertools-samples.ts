@@ -1,5 +1,4 @@
 import { i18n, loadRendererUiLanguage } from '@/i18n/i18n'
-import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { aggregateAgyWeeklyAnalytics } from '../../../../../shared/antigravity-powertools/agy-analytics-aggregator'
 import {
   buildContextBreakdownSnapshot,
@@ -17,50 +16,52 @@ export async function ensureChineseLocale(): Promise<void> {
   await new Promise((resolve) => window.setTimeout(resolve, 60))
 }
 
-export function zhFixtureSettings(overrides: Record<string, unknown> = {}) {
-  return {
-    ...getDefaultSettings('/Users/dev'),
-    uiLanguage: 'zh' as const,
-    ...overrides
-  }
-}
-
 export const SAMPLE_LIMITS = {
   provider: 'antigravity' as const,
+  planType: 'Pro',
   session: {
-    usedPercent: 6,
+    usedPercent: 18,
     windowMinutes: 300,
     resetsAt: NOW + 3.1 * 3_600_000,
     resetDescription: null
   },
   weekly: {
-    usedPercent: 23,
+    usedPercent: 24,
     windowMinutes: 10_080,
     resetsAt: NOW + 4.2 * DAY,
     resetDescription: null
   },
   buckets: [
     {
-      name: 'Gemini · 5h',
-      group: 'Gemini',
+      name: 'Gemini models · 5h',
+      group: 'Gemini models',
       windowName: '5h',
-      usedPercent: 6,
+      usedPercent: 18,
       windowMinutes: 300,
       resetsAt: NOW + 3.1 * 3_600_000,
       resetDescription: null
     },
     {
-      name: 'Gemini · Weekly',
-      group: 'Gemini',
+      name: 'Claude models · 5h',
+      group: 'Claude models',
+      windowName: '5h',
+      usedPercent: 9,
+      windowMinutes: 300,
+      resetsAt: NOW + 3.1 * 3_600_000,
+      resetDescription: null
+    },
+    {
+      name: 'Gemini models · Weekly',
+      group: 'Gemini models',
       windowName: 'Weekly',
-      usedPercent: 23,
+      usedPercent: 24,
       windowMinutes: 10_080,
       resetsAt: NOW + 4.2 * DAY,
       resetDescription: null
     },
     {
-      name: 'Claude / GPT · Weekly',
-      group: 'Claude / GPT',
+      name: 'Claude models · Weekly',
+      group: 'Claude models',
       windowName: 'Weekly',
       usedPercent: 12,
       windowMinutes: 10_080,
@@ -68,7 +69,7 @@ export const SAMPLE_LIMITS = {
       resetDescription: null
     }
   ],
-  updatedAt: NOW,
+  updatedAt: NOW - 4 * 60_000,
   error: null,
   status: 'ok' as const
 }
@@ -76,25 +77,51 @@ export const SAMPLE_LIMITS = {
 export const SAMPLE_QUOTA = buildDualRingQuotaSnapshot(SAMPLE_LIMITS)
 
 export const SAMPLE_CONTEXT = buildContextBreakdownSnapshot({
-  usedTokens: 286_700,
-  maxTokens: 983_000,
-  cachedInputTokens: 266_200,
-  uncachedInputTokens: 20_500,
-  compactions: 1,
+  usedTokens: 257_400,
+  maxTokens: 512_000,
+  cachedInputTokens: 254_700,
+  uncachedInputTokens: 2_700,
+  compactions: 0,
   modelName: 'Gemini 4 Neon (High)',
   source: 'native-db',
   rawCategories: [
-    { label: 'Conversation Messages', tokens: 213_000 },
     {
+      key: 'group-0',
       label: 'System Prompt',
-      tokens: 32_800,
+      tokens: 3_000,
       children: [
-        { label: '核心系统指令', tokens: 21_200 },
-        { label: '工作区规则 (AGENTS.md)', tokens: 11_600 }
+        { label: 'artifacts', tokens: 1_100 },
+        { label: 'slash_commands', tokens: 494 },
+        { label: 'guidelines', tokens: 353 },
+        { label: 'messaging', tokens: 284 }
       ]
     },
-    { label: 'Tool Calls & Outputs', tokens: 24_600 },
-    { label: 'Skills', tokens: 16_300 }
+    { key: 'group-1', label: 'Subagents', tokens: 579 },
+    { key: 'group-2', label: 'Skills', tokens: 2_900 },
+    { key: 'group-3', label: 'Rules', tokens: 282 },
+    { key: 'group-4', label: 'Unspecified', tokens: 10_500 },
+    {
+      key: 'group-5',
+      label: 'Tools',
+      tokens: 7_900,
+      children: [
+        { label: 'swarm', tokens: 1_700 },
+        { label: 'edit_file', tokens: 919 },
+        { label: 'update_steps', tokens: 754 },
+        { label: 'run_command', tokens: 669 }
+      ]
+    },
+    {
+      key: 'group-6',
+      label: 'Chat Messages',
+      tokens: 232_200,
+      children: [
+        { label: '56: PLANNER_RESPONSE', tokens: 24_500 },
+        { label: '98: PLANNER_RESPONSE', tokens: 22_300 },
+        { label: '38: GENERIC', tokens: 11_500 },
+        { label: '33: GENERIC', tokens: 11_400 }
+      ]
+    }
   ]
 })
 

@@ -23,7 +23,6 @@ type SettingsSectionGroupId =
 
 const CAPABILITY_SECTIONS = new Set([
   'agents',
-  'agy-powertools',
   'mcp-servers',
   'accounts',
   'orchestration',
@@ -73,7 +72,6 @@ const LazyCapabilityGroup = lazyWithPreload(() =>
       return (
         <>
           {m.renderAgentsSettingsSection(context, t)}
-          {m.renderAgyPowertoolsSettingsSection(context, t)}
           {m.renderMcpServersSettingsSection(context, t)}
           {m.renderAccountsSettingsSection(context, t)}
           {m.renderOrchestrationSettingsSection(context, t)}

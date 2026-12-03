@@ -67,7 +67,7 @@ export const DEFAULT_AGY_POWERTOOLS_CONFIG: Readonly<AgyPowertoolsConfig> = Obje
   enabled: true,
   composerContextBreakdown: true,
   composerThroughputSparkline: true,
-  composerDualRingQuota: true,
+  composerDualRingQuota: false,
   composerQuotaWindow: 'both',
   composerQuotaHalo: false,
   composerQuotaHaloTone: 'semantic',
@@ -81,7 +81,7 @@ export const DEFAULT_AGY_POWERTOOLS_CONFIG: Readonly<AgyPowertoolsConfig> = Obje
   betaThinkingDisplayMode: 'bilingual',
   betaThinkingTargetLang: 'zh-CN',
   betaInputIntentPrediction: false,
-  sidebarPowertoolsCard: true,
+  sidebarPowertoolsCard: false,
   workingInputGlow: false,
   workingInputGlowPalette: 'gemini',
   workingInputGlowSpeed: 100

@@ -1,5 +1,6 @@
 import { ArrowUp, Brain, ChevronDown, GitBranch, MessageSquarePlus, Terminal } from 'lucide-react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { createEmptyRateLimitState } from '../../../../shared/agent-usage/rate-limits/rate-limit-state-factory'
 import { structuredSessionSlashCommands } from '../../../../shared/agent-session/view/structured-agent-session-slash-menu'
 import { withNativeChatOrcaCommands } from '../../../../shared/native-chat/input/commands/native-chat-orca-commands'
@@ -16,9 +17,14 @@ import {
   ensureChineseLocale,
   SAMPLE_LIMITS,
   SAMPLE_QUOTA,
-  SAMPLE_THROUGHPUT,
-  zhFixtureSettings
+  SAMPLE_THROUGHPUT
 } from './__fixtures__/agy-powertools-samples'
+
+const zhFixtureSettings = (overrides: Record<string, unknown> = {}) => ({
+  ...getDefaultSettings('/Users/dev'),
+  uiLanguage: 'zh' as const,
+  ...overrides
+})
 
 export const betaThinkingIntent = defineFixture({
   width: 740,

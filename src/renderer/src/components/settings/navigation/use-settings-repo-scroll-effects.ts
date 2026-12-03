@@ -3,7 +3,7 @@ import {
   watchAgentsSettingsDeepLinkTarget
 } from './watch-agents-settings-target'
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
-import { resolveGeneralSubPage } from '../general/general-sub-pages'
+import { needsSettingsSubPageActivation } from './settings-sub-page-routing'
 import { useEffect, useRef, useState } from 'react'
 import type { OrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -55,12 +55,14 @@ export function useSettingsRepoScrollEffects(
 ): void {
   const {
     activeSectionId,
+    accountsSubPage,
     generalSubPage,
-    setGeneralSubPage,
     setHighlightedSettingsTarget,
     pendingNavRequestTick,
     repos,
     setActiveSectionId,
+    setAccountsSubPage,
+    setGeneralSubPage,
     setPendingNavRequestTick,
     setRepoHooksMap,
     setSettingsSearchQuery,
@@ -206,15 +208,13 @@ export function useSettingsRepoScrollEffects(
 
     if (scrollTargetId && pendingNavSectionId && visibleSectionIds.has(pendingNavSectionId)) {
       // Inactive panes have no DOM; activate before locating the subsection next render.
-      const requestedGeneralSubPage = resolveGeneralSubPage(scrollTargetId)
       if (
-        activeSectionId !== pendingNavSectionId ||
-        (pendingNavSectionId === 'general' && generalSubPage !== requestedGeneralSubPage)
+        needsSettingsSubPageActivation(
+          { activeSectionId, accountsSubPage, generalSubPage, setActiveSectionId, setAccountsSubPage, setGeneralSubPage },
+          pendingNavSectionId,
+          scrollTargetId
+        )
       ) {
-        if (pendingNavSectionId === 'general') {
-          setGeneralSubPage(requestedGeneralSubPage)
-        }
-        setActiveSectionId(pendingNavSectionId)
         return
       }
       cancelSettingsListReveal()
@@ -280,7 +280,9 @@ export function useSettingsRepoScrollEffects(
     activePageSectionIds,
     activeSectionId,
     showingMcpDetail,
+    accountsSubPage,
     generalSubPage,
+    setAccountsSubPage,
     setGeneralSubPage,
     setHighlightedSettingsTarget,
     contentScrollRef,
