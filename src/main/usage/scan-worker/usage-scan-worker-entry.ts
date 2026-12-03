@@ -3,6 +3,10 @@ import { scanClaudeUsageFiles } from '../../claude-usage/scanner'
 import { scanCodexUsageFiles } from '../../codex-usage/scanner'
 import { scanOpenCodeUsageDatabases } from '../../opencode-usage/scanner'
 import { scanMuseUsageFiles } from '../../muse-usage/scanner'
+import { scanAntigravityUsageDatabases } from '../../antigravity-usage/scanner'
+import { scanCursorUsageSources } from '../../cursor-usage/scanner'
+import { normalizeAntigravityUsagePersistedDatabases } from '../../antigravity-usage/persisted-database-normalization'
+import { normalizeCursorUsagePersistedSources } from '../../cursor-usage/persisted-source-normalization'
 import { normalizeMuseUsagePersistedFiles } from '../../muse-usage/persisted-file-normalization'
 import { normalizeOpenCodeUsagePersistedDatabases } from '../../opencode-usage/persisted-database-normalization'
 import {
@@ -14,6 +18,8 @@ import {
 import type { CodexUsagePersistedFile } from '../../codex-usage/types'
 import type { OpenCodeUsagePersistedDatabase } from '../../opencode-usage/types'
 import type { MuseUsagePersistedFile } from '../../muse-usage/types'
+import type { AntigravityUsagePersistedDatabase } from '../../antigravity-usage/types'
+import type { CursorUsagePersistedSource } from '../../cursor-usage/types'
 import type {
   UsageScanWorkerProgress,
   UsageScanWorkerRequest,
@@ -145,6 +151,38 @@ async function runScan(
       return {
         operation: 'scan',
         providerId: 'muse',
+        sessions: result.sessions,
+        dailyAggregates: result.dailyAggregates
+      }
+    }
+    case 'antigravity': {
+      const result = await scanAntigravityUsageDatabases(
+        request.worktrees,
+        normalizeAntigravityUsagePersistedDatabases(
+          await readUsageSourceCache<AntigravityUsagePersistedDatabase>(request.sourceCache)
+        ),
+        onFilesScanned
+      )
+      await persistSourceCache(request.sourceCache, result.processedDatabases)
+      return {
+        operation: 'scan',
+        providerId: 'antigravity',
+        sessions: result.sessions,
+        dailyAggregates: result.dailyAggregates
+      }
+    }
+    case 'cursor': {
+      const result = await scanCursorUsageSources(
+        request.worktrees,
+        normalizeCursorUsagePersistedSources(
+          await readUsageSourceCache<CursorUsagePersistedSource>(request.sourceCache)
+        ),
+        onFilesScanned
+      )
+      await persistSourceCache(request.sourceCache, result.processedSources)
+      return {
+        operation: 'scan',
+        providerId: 'cursor',
         sessions: result.sessions,
         dailyAggregates: result.dailyAggregates
       }
