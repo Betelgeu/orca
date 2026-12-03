@@ -342,6 +342,7 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
     assertCurrent: () => void
   }): Promise<{
     args: readonly string[]
+    slotDir?: string
     finalize: (copiedSessionId: string) => Promise<void>
     cleanup: () => Promise<void>
   }>
