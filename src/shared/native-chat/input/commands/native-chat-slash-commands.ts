@@ -163,6 +163,27 @@ const OPENCODE_COMMANDS: readonly SlashCommandSuggestion[] = [
   { name: 'export', description: 'Export the session in Terminal', opensInTerminal: true }
 ]
 
+const ANTIGRAVITY_COMMANDS: readonly SlashCommandSuggestion[] = [
+  { name: 'btw', description: 'Ask a side question in a fork beside this chat' },
+  { name: 'side', description: 'Ask a side question in a fork beside this chat' },
+  { name: 'fork', description: 'Fork this chat from its latest response' },
+  { name: 'compact', description: 'Compact conversation context' },
+  { name: 'clear', description: 'Clear conversation context' },
+  { name: 'new', description: 'Start a new chat' },
+  { name: 'status', description: 'Show session configuration and usage' },
+  { name: 'model', description: 'Choose the model' },
+  { name: 'plan', description: 'Switch to Plan mode' },
+  { name: 'goal', description: 'Run a long-running autonomous goal until completed' },
+  { name: 'schedule', description: 'Schedule a recurring cron job or one-time timer' },
+  { name: 'grill-me', description: 'Stress-test a plan through an interactive design interview' },
+  { name: 'boost', description: 'Deep thinking, strategic planning, and rigorous verification' },
+  { name: 'learn', description: 'Persist a correction or setup workflow for future tasks' },
+  { name: 'teamwork', description: 'Collaborate with a team of autonomous agents' },
+  { name: 'browser', description: 'Search the web or interact with web applications' },
+  { name: 'artifact', description: 'Review or manage conversation artifacts' },
+  { name: 'help', description: 'Show available commands' }
+]
+
 const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggestion[]>> = {
   claude: [
     ...CLAUDE_COMMANDS,
@@ -170,6 +191,7 @@ const COMMANDS_BY_AGENT: Partial<Record<AgentType, readonly SlashCommandSuggesti
   ],
   openclaude: OPENCLAUDE_COMMANDS,
   codex: CODEX_COMMANDS,
+  antigravity: ANTIGRAVITY_COMMANDS,
   omp: OMP_COMMANDS,
   opencode: OPENCODE_COMMANDS,
   opencode2: OPENCODE_COMMANDS

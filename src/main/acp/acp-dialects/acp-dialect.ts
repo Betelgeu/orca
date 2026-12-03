@@ -352,6 +352,8 @@ export type AcpDialect = {
   thinkingConfigId?: string
   /** This agent's mode values, mapped to Orca's Build/Plan interaction mode. */
   interactionModes?: Readonly<Record<AgentSessionInteractionMode, string>>
+  /** Orca can fork this agent's conversation store locally even when ACP omits session/fork. */
+  nativeStoreFork?: true
 }
 
 export type AcpChildStops = { subagents: boolean; backgroundTasks: boolean }

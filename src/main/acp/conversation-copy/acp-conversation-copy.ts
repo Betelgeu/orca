@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { forkAntigravityConversationStore } from '../../antigravity/antigravity-conversation-fork'
 import { agentConversationCopyRefusal } from '../../native-chat/conversation-adoption/agent-conversation-copy-error'
 import type { StructuredAgentSessionConversationCopyInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-conversation-copy-input'
 import { readOpenCodeForkCoverageViaWorker } from '../../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
@@ -6,6 +8,7 @@ import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import { normalizeAgentProviderSession } from '../../../shared/agent-session/lifecycle/agent-session-resume'
 import { OpenCodeCopyServerRouteError } from '../../../shared/agent-launch/startup/opencode-launch-command'
 import {
+  agentSessionAccountHomePath,
   agentSessionAccountHomesEqual,
   type AgentSessionAccountHome
 } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
@@ -40,7 +43,7 @@ export async function copyAcpConversation(
   input: Pick<
     StructuredAgentSessionConversationCopyInput,
     'identity' | 'providerSessionId' | 'accountHome' | 'checkpoint'
-  >,
+  > & { title?: string },
   options: {
     timeoutMs?: number
     signal?: AbortSignal
@@ -96,7 +99,33 @@ export async function copyAcpConversation(
       )
       options.track(connection)
       const sessionId = await waitForPromiseWithSignal(
-        forkAdvertised(connection, input.providerSessionId, launch.cwd, deps.spec.agent),
+        forkAdvertised(
+          connection,
+          input.providerSessionId,
+          launch.cwd,
+          deps.spec.agent,
+          deps.spec.agent === 'antigravity'
+            ? () => {
+                const store =
+                  deps.spec.transcriptImport?.conversationStore({
+                    accountHome: input.accountHome,
+                    launchEnv
+                  }) ??
+                  (() => {
+                    const homePath = agentSessionAccountHomePath(input.accountHome)
+                    return homePath ? join(homePath, 'antigravity-cli') : null
+                  })()
+                if (!store) {
+                  throw new AcpRpcError(-32601, 'Antigravity conversation store is unavailable')
+                }
+                return forkAntigravityConversationStore({
+                  conversationStore: store,
+                  sourceSessionId: input.providerSessionId,
+                  title: input.title
+                }).then((forked) => forked.sessionId)
+              }
+            : undefined
+        ),
         signal
       )
       await assertCopyAccountSelected(deps, input.accountHome, launch.env, signal)
@@ -189,12 +218,16 @@ async function forkAdvertised(
   connection: AcpStructuredConnection,
   sessionId: string,
   cwd: string,
-  agent: string
+  agent: string,
+  fallbackStoreFork?: () => Promise<string>
 ): Promise<string> {
   const initialized = await connection.initialize()
   observeAcpForkSupport(agent, initialized)
   const { agentCapabilities } = initialized
   if (agentCapabilities?.sessionCapabilities?.fork == null) {
+    if (fallbackStoreFork) {
+      return fallbackStoreFork()
+    }
     throw new AcpRpcError(-32601, 'session/fork is not advertised')
   }
   return connection.forkSession(sessionId, cwd)

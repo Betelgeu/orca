@@ -27,6 +27,17 @@ import {
   type OpenCodePromptFailureQuery,
   type OpenCodePromptFailureResult
 } from './opencode-prompt-failure-result'
+import {
+  agyConversationDbReadFailure,
+  agyForkRewriteFailure,
+  parseAgyConversationDbResult,
+  parseAgyForkRewriteResult
+} from './agy-conversation-db-result'
+import type {
+  AgyConversationDbQuery,
+  AgyConversationDbReadResult,
+  AgyForkRewriteQuery
+} from './readers/agy-conversation-db'
 
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
 
@@ -36,7 +47,9 @@ const READ_TIMEOUT_MS: Record<ForeignSqliteReaderKind, number> = {
   openCodeBinderSessions: 60_000,
   openCodePromptFailure: 2_000,
   // Same WAL-rebuild margin as Cursor; the usage poll waits on this read.
-  openCodeGoCredential: 10_000
+  openCodeGoCredential: 10_000,
+  agyConversationDb: 10_000,
+  agyForkRewrite: 10_000
 }
 // Keep workers alive across nearby reads without pinning an idle isolate permanently.
 const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
@@ -44,7 +57,9 @@ const DEFAULT_IDLE_TEARDOWN_MS: Record<ForeignSqliteReaderKind, number> = {
   // Unchanged binder polls skip the worker via file stats, so 30s covers active bursts.
   openCodeBinderSessions: 30_000,
   openCodePromptFailure: 30_000,
-  openCodeGoCredential: 30_000
+  openCodeGoCredential: 30_000,
+  agyConversationDb: 30_000,
+  agyForkRewrite: 15_000
 }
 const MAX_CONSECUTIVE_DEATHS = 2
 const MAX_QUEUED_READS = 8
@@ -149,6 +164,8 @@ export class ForeignSqliteReaderClient {
   private readonly openCodeBinderSessions: ForeignSqliteReaderLane<BinderSessionRow[]>
   private readonly openCodePromptFailure: ForeignSqliteReaderLane<OpenCodePromptFailureResult>
   private readonly openCodeGoCredential: ForeignSqliteReaderLane<OpenCodeGoStoredCredentialRead>
+  private readonly agyConversationDb: ForeignSqliteReaderLane<AgyConversationDbReadResult | null>
+  private readonly agyForkRewrite: ForeignSqliteReaderLane<boolean>
 
   constructor(options: {
     workerFactory: WorkerThreadFactory
@@ -187,6 +204,18 @@ export class ForeignSqliteReaderClient {
       openCodeGoStoredCredentialUnreadable,
       settings('openCodeGoCredential')
     )
+    this.agyConversationDb = new ForeignSqliteReaderLane(
+      'agyConversationDb',
+      parseAgyConversationDbResult,
+      agyConversationDbReadFailure,
+      settings('agyConversationDb')
+    )
+    this.agyForkRewrite = new ForeignSqliteReaderLane(
+      'agyForkRewrite',
+      parseAgyForkRewriteResult,
+      agyForkRewriteFailure,
+      settings('agyForkRewrite')
+    )
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -220,6 +249,8 @@ export class ForeignSqliteReaderClient {
     this.openCodeBinderSessions.dispose()
     this.openCodePromptFailure.dispose()
     this.openCodeGoCredential.dispose()
+    this.agyConversationDb.dispose()
+    this.agyForkRewrite.dispose()
   }
 
   readOpenCodeGoCredential(dbPath: string): Promise<OpenCodeGoStoredCredentialRead> {
@@ -237,6 +268,26 @@ export class ForeignSqliteReaderClient {
     return this.openCodePromptFailure.read(key, (id) => ({
       id,
       kind: 'openCodePromptFailure',
+      ...query
+    }))
+  }
+
+  readAgyConversationDb(
+    query: AgyConversationDbQuery
+  ): Promise<AgyConversationDbReadResult | null> {
+    const key = `${query.dbPath}:${query.fallbackMtimeMs}`
+    return this.agyConversationDb.read(key, (id) => ({
+      id,
+      kind: 'agyConversationDb',
+      ...query
+    }))
+  }
+
+  rewriteAgyForkedDb(query: AgyForkRewriteQuery): Promise<boolean> {
+    const key = `${query.targetDbPath}:${query.newSessionId}`
+    return this.agyForkRewrite.read(key, (id) => ({
+      id,
+      kind: 'agyForkRewrite',
       ...query
     }))
   }

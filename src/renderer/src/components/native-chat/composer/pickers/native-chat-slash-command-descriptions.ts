@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-antigravity-slash-command-descriptions'
 import { CODEX_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-codex-slash-command-descriptions'
 import { OMP_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-omp-slash-command-descriptions'
 import { OPENCODE_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-opencode-slash-command-descriptions'
@@ -74,6 +75,7 @@ const SHARED_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
 
 const SLASH_COMMAND_DESCRIPTION_TABLES = [
   SHARED_SLASH_COMMAND_DESCRIPTIONS,
+  ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS,
   CODEX_SLASH_COMMAND_DESCRIPTIONS,
   OMP_SLASH_COMMAND_DESCRIPTIONS,
   OPENCODE_SLASH_COMMAND_DESCRIPTIONS

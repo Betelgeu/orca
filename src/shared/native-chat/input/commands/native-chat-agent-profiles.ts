@@ -74,7 +74,20 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
   antigravity: {
     skillPrefix: '/',
     skillSourceOwner: 'antigravity',
-    keepsScannedSkills: true
+    keepsScannedSkills: true,
+    textDrivenCommands: [
+      'status',
+      'plan',
+      'goal',
+      'schedule',
+      'grill-me',
+      'boost',
+      'learn',
+      'teamwork',
+      'browser',
+      'artifact',
+      'help'
+    ]
   },
   grok: {
     skillPrefix: '/',

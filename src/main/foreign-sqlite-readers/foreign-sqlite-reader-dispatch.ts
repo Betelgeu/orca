@@ -6,6 +6,7 @@ import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
 import { readOpenCodeGoStoredCredential } from './readers/opencode-go-credential'
+import { readAgyConversationDbSync, rewriteAgyForkedDbSync } from './readers/agy-conversation-db'
 
 /** Structured-clone requests may carry unknown kinds despite the static type. */
 export function handleForeignSqliteReaderRequest(
@@ -23,6 +24,10 @@ export function handleForeignSqliteReaderRequest(
         return { id, ok: true, value: readOpenCodePromptFailure(request) }
       case 'openCodeGoCredential':
         return { id, ok: true, value: readOpenCodeGoStoredCredential(request.dbPath) }
+      case 'agyConversationDb':
+        return { id, ok: true, value: readAgyConversationDbSync(request) }
+      case 'agyForkRewrite':
+        return { id, ok: true, value: rewriteAgyForkedDbSync(request) }
     }
     return unknownKind(id, kind)
   } catch (err) {

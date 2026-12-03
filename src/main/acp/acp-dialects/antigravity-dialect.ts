@@ -296,7 +296,8 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
   compactionUsageIsStale: true,
   familyEfforts: antigravityFamilyEfforts,
   modelVariantFamilies: ANTIGRAVITY_MODEL_VARIANT_FAMILIES,
-  listedSelection: antigravityListedFamilySelection
+  listedSelection: antigravityListedFamilySelection,
+  nativeStoreFork: true
 }
 
 // agy answers "Authentication required" alone; on Orca's home it couldn't use the saved method

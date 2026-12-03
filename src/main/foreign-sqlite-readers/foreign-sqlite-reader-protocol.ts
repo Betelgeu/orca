@@ -2,6 +2,7 @@
 
 import type { OpenCodeSessionCursor } from './opencode-binder-sessions-result'
 import type { OpenCodePromptFailureQuery } from './opencode-prompt-failure-result'
+import type { AgyConversationDbQuery, AgyForkRewriteQuery } from './readers/agy-conversation-db'
 
 type CursorProfileRequest = {
   id: number
@@ -27,11 +28,23 @@ type OpenCodeGoCredentialRequest = {
   dbPath: string
 }
 
+type AgyConversationDbRequest = AgyConversationDbQuery & {
+  id: number
+  kind: 'agyConversationDb'
+}
+
+type AgyForkRewriteRequest = AgyForkRewriteQuery & {
+  id: number
+  kind: 'agyForkRewrite'
+}
+
 export type ForeignSqliteReaderRequest =
   | CursorProfileRequest
   | OpenCodeBinderSessionsRequest
   | OpenCodePromptFailureRequest
   | OpenCodeGoCredentialRequest
+  | AgyConversationDbRequest
+  | AgyForkRewriteRequest
 
 export type ForeignSqliteReaderKind = ForeignSqliteReaderRequest['kind']
 
