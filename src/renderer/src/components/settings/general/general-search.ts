@@ -210,7 +210,24 @@ export const getGeneralUpdateSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('settings.updateDelay.keywordCooldown', 'cooldown'),
       ...translateSearchKeyword('settings.updateDelay.keywordSecurity', 'security')
     ]
-  }
+  },
+  ...(isWebClientLocation()
+    ? []
+    : [
+        {
+          title: translate('settings.forkUpdate.title', 'Update from Fork Repository'),
+          description: translate(
+            'settings.forkUpdate.description',
+            'Check and install Orca updates from your custom GitHub fork releases or branch.'
+          ),
+          keywords: [
+            ...translateSearchKeyword('settings.forkUpdate.keywordFork', 'fork'),
+            ...translateSearchKeyword('settings.forkUpdate.keywordGithub', 'github'),
+            ...translateSearchKeyword('settings.forkUpdate.keywordBranch', 'branch'),
+            ...translateSearchKeyword('settings.forkUpdate.keywordRelease', 'release')
+          ]
+        }
+      ])
 ])
 
 type GeneralPaneSearchOptions = {

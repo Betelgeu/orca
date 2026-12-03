@@ -5,6 +5,17 @@ import type {
   UpdateCheckOptions
 } from '../../../shared/updater/update-status-types'
 import { RELEASE_CHANNELS, type ReleaseChannel } from '../../../shared/updater/release-channel'
+import type {
+  ForkUpdateAsset,
+  ForkUpdateCheckResult,
+  ForkUpdateDownloadResult,
+  ForkUpdateGlobalSettings
+} from '../../../shared/updater/fork-update-settings'
+import { resolveForkUpdateSettings } from '../../../shared/updater/fork-update-settings'
+import {
+  checkForkRepositoryUpdate,
+  downloadAndOpenForkReleaseAsset
+} from '../fork/fork-repo-updater'
 import { isTrustedUIRenderer } from '../../ipc/ui'
 import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
@@ -22,7 +33,9 @@ const UPDATER_IPC_CHANNELS = [
   'updater:snoozeRequiredUpdate',
   'updater:getLinuxPackageInstallInstructions',
   'updater:showLinuxPackage',
-  'updater:listBuilds'
+  'updater:listBuilds',
+  'updater:checkForkUpdate',
+  'updater:downloadForkAsset'
 ] as const
 
 export function registerUpdaterHandlers(): void {
@@ -79,6 +92,25 @@ export function registerUpdaterHandlers(): void {
         // Return expected network/rate-limit failures as data for the build picker.
         return { ok: false, channel, ...updaterErrorMessage(error) }
       }
+    }
+  )
+  ipcMain.handle(
+    'updater:checkForkUpdate',
+    async (_event, settings?: ForkUpdateGlobalSettings): Promise<ForkUpdateCheckResult> => {
+      const resolved = resolveForkUpdateSettings(settings)
+      if (resolved.updateSource === 'official') {
+        await ensureAutoUpdaterConfigured()
+        ;(await loadUpdaterService()).checkForUpdatesFromMenu()
+        return { ok: true, source: 'official', delegatedToOfficial: true }
+      }
+      return checkForkRepositoryUpdate(resolved, { currentVersion: app.getVersion() })
+    }
+  )
+  ipcMain.handle(
+    'updater:downloadForkAsset',
+    async (event, asset: ForkUpdateAsset, repoSlug: string): Promise<ForkUpdateDownloadResult> => {
+      assertTrustedUpdaterRecoverySender(event)
+      return downloadAndOpenForkReleaseAsset(asset, repoSlug)
     }
   )
 }

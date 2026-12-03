@@ -16,6 +16,9 @@ export const updaterApi = {
     ipcRenderer.invoke('updater:getLinuxPackageInstallInstructions'),
   showLinuxPackage: () => ipcRenderer.invoke('updater:showLinuxPackage'),
   listBuilds: (channel, options) => ipcRenderer.invoke('updater:listBuilds', channel, options),
+  checkForkUpdate: (settings) => ipcRenderer.invoke('updater:checkForkUpdate', settings),
+  downloadForkAsset: (asset, repoSlug) =>
+    ipcRenderer.invoke('updater:downloadForkAsset', asset, repoSlug),
   quitAndInstall: (): Promise<void> =>
     prepareAndInvokeUpdaterInstall(
       window,

@@ -4,6 +4,12 @@ import type {
   UpdateCheckOptions,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
+import type {
+  ForkUpdateAsset,
+  ForkUpdateCheckResult,
+  ForkUpdateDownloadResult,
+  ForkUpdateGlobalSettings
+} from '../../../shared/updater/fork-update-settings'
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 
 export type UpdaterApi = {
@@ -24,6 +30,8 @@ export type UpdaterApi = {
     channel: ReleaseChannel,
     options?: { force?: boolean }
   ) => Promise<ReleaseBuildListResult>
+  checkForkUpdate: (settings?: ForkUpdateGlobalSettings) => Promise<ForkUpdateCheckResult>
+  downloadForkAsset: (asset: ForkUpdateAsset, repoSlug: string) => Promise<ForkUpdateDownloadResult>
 
   onStatus: (callback: (status: UpdateStatus) => void) => () => void
   onClearDismissal: (callback: () => void) => () => void

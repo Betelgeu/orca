@@ -1,8 +1,10 @@
+import type { ForkUpdateGlobalSettings } from './fork-update-settings'
+
 export const AUTOMATIC_UPDATE_MODES = ['off', 'notify', 'auto'] as const
 
 export type AutomaticUpdateMode = (typeof AUTOMATIC_UPDATE_MODES)[number]
 
-export type UpdateGlobalSettings = {
+export type UpdateGlobalSettings = ForkUpdateGlobalSettings & {
   /** Days a release must be public before Orca offers it; absent/0 offers releases immediately. */
   updateDelayDays?: number
   automaticUpdateMode?: AutomaticUpdateMode

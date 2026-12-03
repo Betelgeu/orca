@@ -27,6 +27,24 @@ export function createUpdaterApi(): NonNullable<Partial<PreloadApi>['updater']> 
           'Switching builds is only available in the desktop app.'
         )
       }),
+    checkForkUpdate: () =>
+      Promise.resolve({
+        ok: false,
+        source: 'fork',
+        repo: 'Betelgeu/orca',
+        error: translate(
+          'settings.forkUpdate.webUnavailable',
+          'Fork repository updates are only available in the desktop app.'
+        )
+      }),
+    downloadForkAsset: () =>
+      Promise.resolve({
+        ok: false,
+        error: translate(
+          'settings.forkUpdate.webUnavailable',
+          'Fork repository updates are only available in the desktop app.'
+        )
+      }),
     onStatus: () => noopUnsubscribe,
     onClearDismissal: () => noopUnsubscribe
   }
