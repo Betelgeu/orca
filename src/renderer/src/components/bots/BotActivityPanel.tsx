@@ -64,6 +64,7 @@ import {
   useBotItemsShownRead
 } from './items/use-bot-items-shown-list'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
 
 /** Focus after the panel shows Activity again: the gear that opened settings. */
 function focusGearAfterClose(panel: HTMLElement | null): void {
@@ -296,6 +297,7 @@ function BotActivityTab({
       </BotPanelStickyHeader>
       {/* Items act for a teammate as for the owner; only the agent's settings stay the owner's. */}
       <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
+        {!readOnly && !bot.hostId ? <AgyBotLiveHudHost isWorking={now.working > 0} /> : null}
         {list.read ? (
           <BotItemsFilterChips filter={filter} onFilter={setFilter} people={personPick} />
         ) : null}
