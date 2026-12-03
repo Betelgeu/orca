@@ -24,6 +24,9 @@ import {
 import { NativeChatPromptSuggestionBadge } from './NativeChatPromptSuggestionBadge'
 import { useNativeChatDockJoinedCard } from '../../pane/dock/native-chat-dock-joined-card'
 
+import { AgyComposerCardDecorations } from '@/components/agy-powertools/AgyComposerCardDecorations'
+import { useAgyFieldIntent } from '@/components/agy-powertools/use-agy-intent-prediction'
+
 function noop(): void {}
 
 export type { NativeChatComposerFieldProps } from '../../native-chat-composer-field-props'
@@ -127,7 +130,16 @@ export function NativeChatComposerField({
   })
   const editorSelect = useLatestHandler(onTextareaSelect)
   // An open picker takes Tab first; another mode's hint outranks the suggestion.
-  const suggestion = autocomplete.mode === 'none' ? promptSuggestion : undefined
+  const agyIntent = useAgyFieldIntent(
+    agent,
+    draftScopeKey,
+    draft,
+    isWorking,
+    disabled,
+    Boolean(editSession || launchPrompt || promptSuggestion || goalMode?.active || placeholderHint)
+  )
+  const suggestion =
+    autocomplete.mode === 'none' ? (promptSuggestion ?? agyIntent.suggestion) : undefined
   const placeholderSuggestion =
     !launchPrompt && !editSession && !goalMode?.active && placeholderHint == null && !disabled
       ? suggestion
@@ -142,6 +154,11 @@ export function NativeChatComposerField({
     placeholderHint == null &&
     suggestion == null
   const editorKeyDownCapture = useLatestHandler((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && !promptSuggestion && placeholderSuggestion && agyIntent.suggestion) {
+      event.preventDefault()
+      agyIntent.dismiss()
+      return
+    }
     if (
       !imeEnterGesture.ownsKeyDown(event) &&
       !acceptNativeChatPromptSuggestion(
@@ -260,12 +277,16 @@ export function NativeChatComposerField({
             className="mb-1.5"
           />
           {joinedCard}
+          <div className={cn('agy-working-glow-frame', editSession ? 'rounded-lg' : 'rounded-xl')}>
+            {!launch && !editSession ? (
+              <AgyComposerCardDecorations agent={agent} isWorking={isWorking} disabled={disabled} />
+            ) : null}
           <div
             ref={card}
             data-native-chat-dock-pinned={launch ? undefined : ''}
             className={cn(
               // Use a constant container border so focus changes cannot flash it.
-              'group/composer border p-1.5 shadow-xs',
+              'group/composer relative z-[3] border p-1.5 shadow-xs',
               // Inside the queue card, no rounder than the card around it.
               editSession ? 'rounded-lg' : 'rounded-xl',
               // A joined card above makes the two one shape.
@@ -423,6 +444,7 @@ export function NativeChatComposerField({
                 {...(agent ? { agent } : {})}
               />
             </div>
+          </div>
           </div>
           {workspaceFooter}
         </div>

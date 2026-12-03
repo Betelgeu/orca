@@ -6,12 +6,14 @@ import type { NativeChatStructuredComposerTransport } from '../../composer/submi
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 type QueuedMessagesProps = Parameters<typeof NativeChatQueuedMessageList>[0]
 
 /** The structured chat's unified composer tray stack: Tasks slot, Goal, MCP, and Queue. */
 export function NativeChatStructuredComposerTrayStack(props: {
+  agent: string
   hideTabStrips: boolean
   runtimeContext: NativeChatImageRuntimeContext
   controller: Pick<
@@ -27,6 +29,7 @@ export function NativeChatStructuredComposerTrayStack(props: {
     <NativeChatComposerTrayStack>
       {props.hideTabStrips ? null : (
         <NativeChatStructuredComposerTabStrips
+          agent={props.agent}
           runtimeContext={props.runtimeContext}
           threadGoal={props.controller.threadGoal}
           transport={props.transport}
@@ -45,6 +48,7 @@ export function NativeChatStructuredComposerTrayStack(props: {
 
 /** The strips on the composer's top edge: the thread goal, then `/mcp`'s tray. */
 export function NativeChatStructuredComposerTabStrips(props: {
+  agent?: string
   target: RuntimeClientTarget
   focusComposer: () => void
   runtimeContext: NativeChatImageRuntimeContext
@@ -58,6 +62,14 @@ export function NativeChatStructuredComposerTabStrips(props: {
   const mcpPanel = props.transport.mcpPanel
   return (
     <>
+      {props.agent === 'antigravity' ? (
+        <div className="mx-auto mb-1.5 w-full max-w-(--chat-content-max-width) px-4">
+          <AgyBotLiveHudHost
+            conversationId={props.transport.sessionId}
+            isWorking={props.isWorking}
+          />
+        </div>
+      ) : null}
       <NativeChatStructuredGoalStrip {...props} sessionId={props.transport.sessionId} />
       {mcpPanel?.isOpen && !props.transport.sessionPending ? (
         <NativeChatMcpTray

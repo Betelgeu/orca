@@ -44,6 +44,7 @@ const SETTINGS_NAV_TARGETS = [
   'experimental',
   'plugins',
   'agents',
+  'agy-powertools',
   'mcp-servers',
   'orchestration',
   'artifacts',

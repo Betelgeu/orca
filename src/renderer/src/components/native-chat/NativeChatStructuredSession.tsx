@@ -363,6 +363,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 submits
               )}
               <NativeChatStructuredComposerTrayStack
+                agent={activeAgent}
                 hideTabStrips={prompt !== null}
                 runtimeContext={imageRuntimeContext}
                 {...{ controller, pane: activeProps, transport, focusComposer }}
