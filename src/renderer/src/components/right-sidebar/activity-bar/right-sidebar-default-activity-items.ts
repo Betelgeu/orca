@@ -1,6 +1,7 @@
 import {
   Activity,
   Files,
+  FileCode2,
   GitBranch,
   House,
   ListChecks,
@@ -43,6 +44,13 @@ export function getDefaultRightSidebarActivityItems({
       shortcut: explorerShortcut === 'Unassigned' ? '' : explorerShortcut,
       onBotPage: true,
       labeledTab: isBot
+    },
+    {
+      id: 'html-library',
+      icon: FileCode2,
+      title: t('htmlLibrary.title', 'HTML Library'),
+      shortcut: '',
+      onBotPage: true
     },
     {
       id: 'bot-activity',

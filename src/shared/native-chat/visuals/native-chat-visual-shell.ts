@@ -224,6 +224,7 @@ export function buildNativeChatVisualDocument(args: {
   html: string
   channel: string
   theme: NativeChatVisualTheme
+  fixedViewport?: boolean
 }): string {
   const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   return `<!doctype html>
@@ -234,7 +235,7 @@ ${INERT_BASE}
 <meta http-equiv="Content-Security-Policy" content="${NATIVE_CHAT_VISUAL_CSP}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
-<style>${BASE_CSS}</style>
+<style>${args.fixedViewport ? visualBaseCss(false) : BASE_CSS}</style>
 <script>${bootstrapScript(args.channel)}</script>
 </head>
 ${args.html}`

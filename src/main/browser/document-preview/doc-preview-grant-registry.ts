@@ -10,7 +10,7 @@ export type DocPreviewOwner = {
   /** File reads are scoped to this root on the runtime host. */
   worktreeRoot: string
   /** Outside-workspace documents use the host's file grants instead of workspace reads. */
-  fileAccess?: 'terminal-artifact'
+  fileAccess?: 'terminal-artifact' | 'html-library-snapshot'
 }
 
 export type DocPreviewGrant = {
@@ -207,7 +207,7 @@ export function resolveDocPreviewTargetPath(
 
 export function authorizeDocPreviewDirectory(grantId: string, relativePath: string): boolean {
   const grant = grantsById.get(grantId)
-  if (!grant) {
+  if (!grant || grant.owner.fileAccess === 'html-library-snapshot') {
     return false
   }
   const candidate = resolveDocPreviewCandidatePath(grant, relativePath)

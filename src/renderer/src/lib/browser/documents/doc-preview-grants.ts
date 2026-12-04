@@ -4,6 +4,7 @@ import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { chatScratchFileAddress } from '@/runtime/files/addressing/runtime-chat-scratch-file-address'
 import type { AppState } from '@/store/types'
+import { htmlLibrarySnapshotHash } from '../../../../../shared/html-library/html-library'
 
 /** `location` is what the grant was minted for, so its readers and its share key stay on that host. */
 export type DocPreviewGrantHandle = {
@@ -23,6 +24,22 @@ export function buildDocPreviewGrantRequest(
   worktreeId: string,
   filePath: string
 ): DocPreviewGrantLocation | null {
+  const snapshotHash = htmlLibrarySnapshotHash(filePath)
+  if (snapshotHash && window.api.htmlLibrary) {
+    const root = '/.orca-html-library'
+    return {
+      owner: {
+        kind: 'runtime',
+        environmentId: 'local',
+        worktreeSelector: 'html-library',
+        worktreeRoot: root,
+        fileAccess: 'html-library-snapshot'
+      },
+      root,
+      requestBase: root,
+      entryRelativePath: `${snapshotHash}.html`
+    }
+  }
   const worktreeRoot = state.getKnownWorktreeById(worktreeId)?.path ?? null
   const worktreeRelativePath = getRelativePathInsideRoot(filePath, worktreeRoot)
   const root = dirname(filePath)

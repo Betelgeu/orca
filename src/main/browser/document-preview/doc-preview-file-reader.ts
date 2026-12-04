@@ -33,6 +33,8 @@ import {
 } from './doc-preview-ranged-read'
 import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-contract'
 import { REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE } from '../../media/remote-file-preview-reader'
+import { htmlLibrarySnapshotHash } from '../../../shared/html-library/html-library'
+import { getHtmlLibrary } from '../../html-library/html-library-profile'
 
 const DOC_PREVIEW_READ_TIMEOUT_MS = 15_000
 // Why: under files.readDocPreviewChunk's 512 KiB cap, and a multiple of 3 so its base64 has no padding.
@@ -233,6 +235,18 @@ export async function readDocPreviewFile(
     signal: new AbortController().signal
   }
 ): Promise<DocPreviewReadOutcome> {
+  if (grant.owner.fileAccess === 'html-library-snapshot') {
+    const hash = htmlLibrarySnapshotHash(`${grant.root}/${relativePath}`)
+    if (!hash || grant.entryRelativePath !== relativePath) {
+      return notFoundOutcome()
+    }
+    try {
+      const { html } = await getHtmlLibrary().read(hash)
+      return { ok: true, bytes: Buffer.from(html, 'utf8'), contentType: 'text/html; charset=utf-8' }
+    } catch {
+      return notFoundOutcome()
+    }
+  }
   const candidatePath = resolveDocPreviewCandidatePath(grant, relativePath)
   if (!candidatePath) {
     return notFoundOutcome()
