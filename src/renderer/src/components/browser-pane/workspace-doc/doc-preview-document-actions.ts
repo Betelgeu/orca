@@ -11,6 +11,7 @@ import {
 } from '@/runtime/files/workspace-file-host-routing'
 import { useAppStore } from '@/store'
 import { downloadAndOpenRemoteTerminalFile } from '@/components/terminal-pane/links/files/terminal-remote-file-download-open'
+import { htmlLibrarySnapshotHash } from '../../../../../shared/html-library/html-library'
 
 export type DocPreviewDocument = {
   filePath: string
@@ -23,6 +24,21 @@ export type DocPreviewDocument = {
 
 /** Open a separate source tab so the rendered preview stays in place. */
 export function openDocPreviewSource(document: DocPreviewDocument): void {
+  const hash = htmlLibrarySnapshotHash(document.filePath)
+  const library = window.api.htmlLibrary
+  if (hash && library) {
+    void library
+      .list()
+      .then(({ entries }) => {
+        const entry = entries.find((e) => e.revisions.some((r) => r.hash === hash))
+        if (entry) {
+          return library.openSource(entry.id, hash)
+        }
+        return undefined
+      })
+      .catch(() => {})
+    return
+  }
   useAppStore.getState().openFile({
     filePath: document.filePath,
     relativePath: document.relativePath,
@@ -37,6 +53,11 @@ export function openDocPreviewSource(document: DocPreviewDocument): void {
 
 /** Download remote documents before asking the client OS to open them. */
 export function openDocPreviewExternally(document: DocPreviewDocument): void {
+  const hash = htmlLibrarySnapshotHash(document.filePath)
+  if (hash && window.api.htmlLibrary) {
+    void window.api.htmlLibrary.openExternal(hash).catch(() => {})
+    return
+  }
   const state = useAppStore.getState()
   const worktreeRoot = state.getKnownWorktreeById(document.worktreeId)?.path ?? null
   // Resolve per-file ownership: folder workspaces may span hosts, and unresolved workspace ownership could open a same-named local file.

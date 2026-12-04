@@ -41,7 +41,8 @@ export function NativeChatVisualFrame({
   title,
   themeScope,
   onRetired,
-  onReaderGesture
+  onReaderGesture,
+  fixedViewport = false
 }: {
   document: NativeChatVisualDocument
   title: string
@@ -50,6 +51,7 @@ export function NativeChatVisualFrame({
   onRetired: () => void
   /** Uncancelled input; the transcript owner checks whether the conversation moved. */
   onReaderGesture?: (gesture: ReaderGesture) => void
+  fixedViewport?: boolean
 }): React.JSX.Element {
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const theme = useNativeChatVisualTheme(themeScope)
@@ -89,10 +91,11 @@ export function NativeChatVisualFrame({
         html: visual.html,
         channel,
         theme: themeRef.current,
-        allowExternalOrigins
+        allowExternalOrigins,
+        fixedViewport
       })
     }
-  }, [allowExternalOrigins, visual.html])
+  }, [allowExternalOrigins, visual.html, fixedViewport])
 
   // Attach before paint so an early postMessage from srcDoc cannot land before the listener exists.
   useLayoutEffect(() => {
@@ -136,6 +139,9 @@ export function NativeChatVisualFrame({
         return
       }
       if (message.kind === 'size') {
+        if (fixedViewport) {
+          return
+        }
         latestReported = message.height
         if (!deferred) {
           applyHeight()
@@ -176,7 +182,7 @@ export function NativeChatVisualFrame({
         clearTimeout(deferred)
       }
     }
-  }, [built.channel])
+  }, [built.channel, fixedViewport])
 
   // A frame rebuilt for a new revision, hidden, or unmounted owes no answer.
   useEffect(
@@ -199,7 +205,10 @@ export function NativeChatVisualFrame({
   }, [built.channel, theme])
 
   return (
-    <div className="w-full" style={{ height }}>
+    <div
+      className={fixedViewport ? 'size-full min-h-0' : 'w-full'}
+      style={fixedViewport ? undefined : { height }}
+    >
       <iframe
         key={built.channel}
         ref={frameRef}
