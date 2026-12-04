@@ -45,6 +45,7 @@ import {
 } from './antigravity-usage-host-program'
 import {
   parseAntigravityUsageStdout,
+  readAntigravityErrorEnvelope,
   projectAntigravityUsageLimits,
   stdoutShowsModelTurn
 } from './antigravity-usage-response'
@@ -53,8 +54,14 @@ import {
   ANTIGRAVITY_UNSUPPORTED_USAGE_COMMAND_REASON,
   antigravitySpawnFailureMessage,
   buildMissingAntigravityReadingResult,
+  classifyAntigravityUsageFailure,
+  isAntigravityLocationIneligibleError,
   stderrShowsInteractiveSignIn
 } from './antigravity-usage-error'
+import {
+  fetchAntigravityCloudCodeQuota,
+  mapCloudCodeQuotaFallbackToRateLimits
+} from './antigravity-cloudcode-quota'
 
 // Unsupported /usage spends quota; latch each runtime for the process lifetime.
 const unsupportedUsageRuntimes = new Set<string>()
@@ -75,6 +82,7 @@ export type AntigravityUsageDependencies = {
   checkCredentialPresence?: AntigravityCredentialPresenceCheck
   runWslCommand?: WslAntigravityRunner
   isWslDistroRunning?: typeof isWslDistroRunningForBackgroundWork
+  fetchCloudCodeQuota?: typeof fetchAntigravityCloudCodeQuota
   platform?: NodeJS.Platform
   now?: () => number
 }
@@ -150,6 +158,9 @@ async function readAntigravityUsage(
 
   let run: AgyRun
   let verifyVersion: HostAntigravityRunner['verifyVersion'] | null = null
+  let hostProgram: string | null = null
+  let hostEnv: NodeJS.ProcessEnv | undefined
+  let hostPlatform: NodeJS.Platform = options.platform ?? process.platform
   const wslDistro = wsl?.wslDistro
   if (wsl) {
     const checkWslDistroRunning = options.isWslDistroRunning ?? isWslDistroRunningForBackgroundWork
@@ -204,6 +215,9 @@ async function readAntigravityUsage(
     }
     run = hostRunner.run
     verifyVersion = hostRunner.verifyVersion
+    hostProgram = hostRunner.program
+    hostEnv = hostRunner.env
+    hostPlatform = hostRunner.platform
   }
   if (options.signal?.aborted) {
     return cancelled(now())
@@ -299,6 +313,24 @@ async function readAntigravityUsage(
     return timedOut(now())
   }
   if (!reading) {
+    const combinedOutput = `${result.stdout}\n${result.stderr}`
+    const failure = classifyAntigravityUsageFailure(combinedOutput)
+    const rawAgyError = readAntigravityErrorEnvelope(result.stdout) ?? ''
+    if (!failure && isAntigravityLocationIneligibleError(rawAgyError || combinedOutput)) {
+      const fetchCloudCode = options.fetchCloudCodeQuota ?? fetchAntigravityCloudCodeQuota
+      const fallback = await fetchCloudCode({
+        target,
+        cliVersion: detectedVersion,
+        platform: hostPlatform,
+        program: hostProgram,
+        env: hostEnv,
+        networkProxySettings: options.networkProxySettings,
+        runCommand: options.runCommand,
+        signal: options.signal,
+        now
+      })
+      return mapCloudCodeQuotaFallbackToRateLimits(fallback, now())
+    }
     return buildMissingAntigravityReadingResult(result, now())
   }
 

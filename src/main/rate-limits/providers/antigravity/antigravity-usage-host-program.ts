@@ -208,6 +208,7 @@ export async function verifyHostAntigravityVersion(
 export type HostAntigravityRunOptions = { env?: NodeJS.ProcessEnv; cwd?: string }
 
 export type HostAntigravityRunner = {
+  program: string
   homePath: string
   env: NodeJS.ProcessEnv
   platform: NodeJS.Platform
@@ -321,5 +322,5 @@ export async function prepareHostAntigravityRunner(
     verifyHostAntigravityVersion(program, runCommand, () =>
       runWithEnv(ANTIGRAVITY_VERSION_ARGS, ANTIGRAVITY_VERSION_TIMEOUT_MS, env)
     )
-  return { homePath: resolveAntigravityHostHome(env, platform), env, platform, run, verifyVersion }
+  return { program, homePath: resolveAntigravityHostHome(env, platform), env, platform, run, verifyVersion }
 }

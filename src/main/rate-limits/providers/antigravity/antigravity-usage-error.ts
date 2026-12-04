@@ -25,6 +25,13 @@ export const ANTIGRAVITY_USAGE_FAILURE_REASONS: Partial<Record<UsageRateLimitFai
 export const ANTIGRAVITY_UNSUPPORTED_USAGE_COMMAND_REASON =
   'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Orca stopped asking rather than spend quota on it. Update `agy` and restart Orca.'
 
+export const ANTIGRAVITY_VAULT_ACCOUNT_REQUIRED_REASON =
+  'Antigravity CLI blocked /usage due to region eligibility, and no saved Antigravity account was found in Orca’s vault for direct quota fallback. Open Settings → AI Provider Accounts → Antigravity and click Refresh/Save Account once.'
+
+export function isAntigravityLocationIneligibleError(text: string): boolean {
+  return /eligibility check failed|not currently available in your location/i.test(text)
+}
+
 export function antigravitySpawnFailureMessage(error: unknown): string {
   return `Antigravity usage is not available. The Antigravity CLI could not be started: ${error instanceof Error ? error.message : 'unknown error'}.`
 }
