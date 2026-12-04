@@ -15,6 +15,9 @@ const {
   ORCAD_TEMPLATE_MANIFEST_FILENAME,
   ORCAD_TEMPLATE_TARGETS_DIR
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+const {
+  ORCAD_TEMPLATE_TARGETS
+} = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
 const { verifyPackagedOrcadTemplate } = require('./verify-packaged-orcad-template.cjs')
 const {
   compactPackagedOrcadRipgrep,
@@ -120,6 +123,24 @@ function resealOrcadTemplateManifest(templateDir, signedPaths) {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
+/** Release builds require the full target matrix; local builds may package a host-target subset. */
+function expectedPackagedOrcadTemplateTargets(templateDir, env = process.env) {
+  if (isOrcadTemplateRequired(env)) {
+    return ORCAD_TEMPLATE_TARGETS
+  }
+  try {
+    const manifest = JSON.parse(
+      readFileSync(join(templateDir, ORCAD_TEMPLATE_MANIFEST_FILENAME), 'utf8')
+    )
+    const present = ORCAD_TEMPLATE_TARGETS.filter((target) =>
+      Object.hasOwn(manifest.targets ?? {}, target)
+    )
+    return present.length > 0 ? present : ORCAD_TEMPLATE_TARGETS
+  } catch {
+    return ORCAD_TEMPLATE_TARGETS
+  }
+}
+
 // Notarization requires Developer ID on nested Mach-O: afterPack signs, reseals and verifies exact shipped bytes.
 async function finalizePackagedOrcadTemplate(resourcesDir, options) {
   const { platform, env = process.env, signMacBinary } = options
@@ -131,8 +152,9 @@ async function finalizePackagedOrcadTemplate(resourcesDir, options) {
     console.log('[packaged-orcad-template] skipped: this build ships no orcad template')
     return { signedDarwinRipgrep: false }
   }
+  const expectedTargets = expectedPackagedOrcadTemplateTargets(templateDir, env)
   // Deduplicate byte-identical ripgrep (including darwin-*) before macOS signing rewrites Mach-O bytes.
-  compactPackagedOrcadRipgrep(resourcesDir)
+  compactPackagedOrcadRipgrep(resourcesDir, expectedTargets)
   let signedDarwinRipgrep = false
   if (platform === 'darwin') {
     for (const rgArch of ['darwin-x64', 'darwin-arm64']) {
@@ -149,8 +171,8 @@ async function finalizePackagedOrcadTemplate(resourcesDir, options) {
     }
     resealOrcadTemplateManifest(templateDir, machO)
   }
-  referencePackagedOrcadBrowser(resourcesDir)
-  compactPackagedOrcadTemplate(resourcesDir)
+  referencePackagedOrcadBrowser(resourcesDir, expectedTargets)
+  compactPackagedOrcadTemplate(resourcesDir, expectedTargets)
   return { signedDarwinRipgrep }
 }
 
@@ -184,6 +206,7 @@ function resealSignedWindowsApp(appDir, signedListFile) {
 module.exports = {
   ORCAD_TEMPLATE_RESOURCE_DIR,
   assertOrcadTemplateBuilt,
+  expectedPackagedOrcadTemplateTargets,
   finalizePackagedOrcadTemplate,
   findOrcadTemplateMachOFiles,
   isOrcadTemplateRequired,
