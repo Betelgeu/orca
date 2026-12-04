@@ -158,6 +158,17 @@ export function applyLibraryAction(
       }
       break
     }
+    case 'updateMany': {
+      for (const id of new Set(action.ids)) {
+        const target = entry(id)
+        for (const key of ['pinned', 'favorite', 'hidden'] as const) {
+          if (typeof action.metadata[key] === 'boolean') {
+            target[key] = action.metadata[key]
+          }
+        }
+      }
+      break
+    }
     case 'merge': {
       if (action.first === action.second) {
         throw new Error('Cannot merge an entry with itself')

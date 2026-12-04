@@ -59,6 +59,11 @@ export type HtmlMetadata = Pick<
 
 export type HtmlLibraryAction =
   | { kind: 'update'; id: string; metadata: Partial<HtmlMetadata> }
+  | {
+      kind: 'updateMany'
+      ids: string[]
+      metadata: Partial<Pick<HtmlMetadata, 'pinned' | 'favorite' | 'hidden'>>
+    }
   | { kind: 'merge'; first: string; second: string }
   | { kind: 'split'; id: string; hash: string }
   | { kind: 'ignore'; first: string; second: string }
@@ -67,6 +72,7 @@ export type HtmlLibraryAction =
   | { kind: 'undo' }
 
 export type HtmlLibraryContext = Pick<HtmlSource, 'workspaceId' | 'sessionId'>
+export type HtmlThumbnailTheme = 'light' | 'dark'
 
 export function htmlLibrarySnapshotPath(hash: string): string {
   return `/.orca-html-library/${hash}.html`
@@ -82,6 +88,8 @@ export type HtmlLibraryApi = {
   addDirectory: () => Promise<HtmlLibrarySnapshot>
   action: (action: HtmlLibraryAction) => Promise<HtmlLibrarySnapshot>
   read: (hash: string) => Promise<{ html: string; path: string; revision: string }>
+  readThumbnail: (hash: string, theme?: HtmlThumbnailTheme) => Promise<string | null>
+  onChanged: (listener: () => void) => () => void
   openSource: (id: string, hash: string, sourceIndex?: number) => Promise<void>
   openExternal: (hash: string) => Promise<void>
   organize: () => Promise<HtmlLibrarySnapshot>
