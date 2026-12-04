@@ -29,11 +29,40 @@ export function getLocalBuildIdentity() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  const extraArgs = process.argv.slice(2)
+  const macTargetArgs =
+    extraArgs.length === 0 && (process.arch === 'arm64' || process.arch === 'x64')
+      ? [`dmg:${process.arch}`, `zip:${process.arch}`]
+      : extraArgs
   const identity = getLocalBuildIdentity()
   console.log(`[build:mac] local update version ${identity.version}`)
+  if (
+    process.env.ORCA_SKIP_LOCAL_ORCAD_TEMPLATE !== '1' &&
+    process.env.ORCA_REQUIRE_ORCAD_TEMPLATE !== '1'
+  ) {
+    const hostTarget = `darwin-${process.arch}`
+    console.log(`[build:mac] building local orcad-template for ${hostTarget}`)
+    execFileSync(
+      process.execPath,
+      [
+        '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
+        resolve('config/scripts/orcad-distribution/template/build-orcad-template.mjs'),
+        '--targets',
+        hostTarget
+      ],
+      { stdio: 'inherit' }
+    )
+  }
   execFileSync(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    ['exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', '--mac'],
+    [
+      'exec',
+      'electron-builder',
+      '--config',
+      'config/electron-builder.config.cjs',
+      '--mac',
+      ...macTargetArgs
+    ],
     {
       env: {
         ...process.env,
