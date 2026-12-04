@@ -436,3 +436,135 @@ it('parses macOS scutil --proxy output and injects system proxy env into agy whe
   expect(usageEnv?.NO_PROXY).toContain('127.0.0.0/8')
   expect(usageEnv?.NO_PROXY).toContain('.local')
 })
+
+it('falls back to direct Cloud Code quota when agy -p /usage fails with location ineligibility', async () => {
+  const eligibilityEnvelope = JSON.stringify({
+    conversation_id: '',
+    status: 'ERROR',
+    response: '',
+    error:
+      'Eligibility check failed: Your current account is not eligible for Antigravity, because it is not currently available in your location.'
+  })
+  const fallbackCalls: { cliVersion?: string | null; program?: string | null }[] = []
+
+  const limits = await fetchAntigravityRateLimits({
+    ...hostProbe,
+    resolveCommand: async () => '/usr/local/bin/agy',
+    runCommand: async (spec) => {
+      if (spec.args?.[0] === '--version') {
+        return { code: 0, signal: null, stdout: '1.5.22\n', stderr: '', timedOut: false }
+      }
+      return {
+        code: 1,
+        signal: null,
+        stdout: `${eligibilityEnvelope}\n`,
+        stderr:
+          'error: Eligibility check failed: Your current account is not eligible for Antigravity, because it is not currently available in your location.\n',
+        timedOut: false
+      }
+    },
+    fetchCloudCodeQuota: async (opts) => {
+      fallbackCalls.push({ cliVersion: opts.cliVersion, program: opts.program })
+      return {
+        kind: 'ok',
+        credentialSource: 'antigravity-vault',
+        account: { id: 'acct-1', email: 'user@example.com' },
+        reading: {
+          session: {
+            usedPercent: 10,
+            windowMinutes: 300,
+            resetsAt: Date.parse('2026-12-04T06:02:00Z'),
+            resetDescription: null
+          },
+          weekly: {
+            usedPercent: 23,
+            windowMinutes: 10_080,
+            resetsAt: Date.parse('2026-12-09T10:55:18Z'),
+            resetDescription: null
+          },
+          buckets: [
+            {
+              id: 'gemini-weekly',
+              name: 'Gemini Models · Weekly',
+              group: 'Gemini Models',
+              windowName: 'Weekly Limit Remaining',
+              usedPercent: 23,
+              windowMinutes: 10_080,
+              resetsAt: Date.parse('2026-12-09T10:55:18Z'),
+              resetDescription: null
+            }
+          ],
+          description: null
+        }
+      }
+    }
+  })
+
+  expect(fallbackCalls).toEqual([{ cliVersion: '1.5.22', program: '/usr/local/bin/agy' }])
+  expect(limits.status).toBe('ok')
+  expect(limits.error).toBeNull()
+  expect(limits.session?.usedPercent).toBe(10)
+  expect(limits.weekly?.usedPercent).toBe(23)
+  expect(limits.usageMetadata).toMatchObject({
+    source: 'oauth',
+    attemptedSources: ['cli', 'oauth'],
+    lastSuccessfulSource: 'oauth',
+    credentialSource: 'antigravity-vault',
+    account: { id: 'acct-1', email: 'user@example.com' }
+  })
+})
+
+it('surfaces vault-account-required hint when fallback cannot read a token without prompting and never masks unrelated errors', async () => {
+  const eligibilityEnvelope = JSON.stringify({
+    status: 'ERROR',
+    error: 'Eligibility check failed: not currently available in your location.'
+  })
+  const vaultMissing = await fetchAntigravityRateLimits({
+    ...hostProbe,
+    resolveCommand: async () => '/usr/local/bin/agy',
+    runCommand: async (spec) =>
+      spec.args?.[0] === '--version'
+        ? { code: 0, signal: null, stdout: '1.5.22\n', stderr: '', timedOut: false }
+        : {
+            code: 1,
+            signal: null,
+            stdout: `${eligibilityEnvelope}\n`,
+            stderr: '',
+            timedOut: false
+          },
+    fetchCloudCodeQuota: async () => ({ kind: 'vault-account-required' })
+  })
+
+  expect(vaultMissing.status).toBe('unavailable')
+  expect(vaultMissing.usageMetadata).toMatchObject({
+    source: 'oauth',
+    attemptedSources: ['cli', 'oauth'],
+    failureKind: 'keychain-unavailable',
+    credentialSource: 'antigravity-vault-missing'
+  })
+
+  let unrelatedFallbackCalled = false
+  const unrelatedError = await fetchAntigravityRateLimits({
+    ...hostProbe,
+    resolveCommand: async () => '/usr/local/bin/agy',
+    runCommand: async (spec) =>
+      spec.args?.[0] === '--version'
+        ? { code: 0, signal: null, stdout: '1.5.22\n', stderr: '', timedOut: false }
+        : {
+            code: 1,
+            signal: null,
+            stdout: `${JSON.stringify({ status: 'ERROR', error: 'unexpected backend failure' })}\n`,
+            stderr: '',
+            timedOut: false
+          },
+    fetchCloudCodeQuota: async () => {
+      unrelatedFallbackCalled = true
+      return { kind: 'vault-account-required' }
+    }
+  })
+
+  expect(unrelatedFallbackCalled).toBe(false)
+  expect(unrelatedError.status).toBe('error')
+  expect(unrelatedError.usageMetadata?.attemptedSources).toEqual(['cli'])
+  expect(unrelatedError.error).toContain('unexpected backend failure')
+})

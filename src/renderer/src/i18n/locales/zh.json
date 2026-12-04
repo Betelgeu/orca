@@ -31359,7 +31359,9 @@
       "fiveHourTitle": "5 小时限额",
       "weeklyTitle": "周限额",
       "regionUnavailableLabel": "地区不可用",
-      "regionUnavailableMessage": "Google daily-cloudcode-pa.googleapis.com 返回当前账号或代理出口地区暂不支持 Antigravity，请检查 googleapis.com 的代理规则节点或 Google 账号归属地区。"
+      "regionUnavailableMessage": "Google daily-cloudcode-pa.googleapis.com 返回当前账号或代理出口地区暂不支持 Antigravity，请检查 googleapis.com 的代理规则节点或 Google 账号归属地区。",
+      "vaultRequiredLabel": "需保存账号以读取额度",
+      "vaultRequiredMessage": "Antigravity CLI 因地区资格检查拦截了 /usage，且 Orca 本地凭证库中尚未保存 Antigravity 账号，无法静默直连读取额度。请前往「设置 → AI 提供商账户 → Antigravity」点击一次刷新/保存账号。"
     },
     "throughput": {
       "title": "近期吞吐",

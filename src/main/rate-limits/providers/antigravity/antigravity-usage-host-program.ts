@@ -206,6 +206,7 @@ export async function verifyHostAntigravityVersion(
 }
 
 export type HostAntigravityRunner = {
+  program: string
   homePath: string
   env: NodeJS.ProcessEnv
   platform: NodeJS.Platform
@@ -257,6 +258,7 @@ export async function prepareHostAntigravityRunner(
       signal: options.signal
     })
   return {
+    program,
     homePath,
     env: probeEnv,
     platform,

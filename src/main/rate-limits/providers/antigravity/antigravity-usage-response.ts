@@ -9,6 +9,7 @@ import { deriveMostConstrainedWindow } from '../../rate-limit-bucket-summary'
 
 // agy names windows; Orca maps them to minutes.
 const WEEKLY_WINDOW_MINUTES = 10_080
+const DAILY_WINDOW_MINUTES = 1_440
 const SESSION_WINDOW_MINUTES = 300
 
 export type AntigravityUsageBucket = RateLimitBucket & {
@@ -21,6 +22,15 @@ export type AntigravityUsageReading = {
   weekly: RateLimitWindow | null
   buckets: AntigravityUsageBucket[]
   description: string | null
+}
+
+export type NormalizedAntigravityRawBucket = {
+  id: unknown
+  name: unknown
+  window: unknown
+  remainingFraction: unknown
+  resetTime: unknown
+  disabled: unknown
 }
 
 type RawBucket = {
@@ -44,6 +54,9 @@ function readString(value: unknown): string | null {
 function windowMinutesFor(window: string | null): number | null {
   if (window === 'weekly') {
     return WEEKLY_WINDOW_MINUTES
+  }
+  if (window === 'daily') {
+    return DAILY_WINDOW_MINUTES
   }
   if (window === '5h') {
     return SESSION_WINDOW_MINUTES
@@ -69,13 +82,13 @@ function formatBucketName(groupName: string, bucketName: string | null, siblings
   return `${groupName} · ${label}`
 }
 
-function parseBucket(
-  raw: RawBucket,
+export function normalizeAntigravityUsageBucket(
+  raw: NormalizedAntigravityRawBucket,
   groupName: string,
   siblings: number
 ): AntigravityUsageBucket | null {
   const id = readString(raw.id)
-  const fraction = raw.remaining_fraction
+  const fraction = raw.remainingFraction
   if (!id || typeof fraction !== 'number' || !Number.isFinite(fraction)) {
     return null
   }
@@ -94,9 +107,42 @@ function parseBucket(
     usedPercent,
     // Preserve unknown-window quota as a named bucket; RateLimitWindow requires numeric duration.
     windowMinutes: windowMinutesFor(readString(raw.window)) ?? 0,
-    resetsAt: parseResetsAt(raw.reset_time),
+    resetsAt: parseResetsAt(raw.resetTime),
     resetDescription: null
   }
+}
+
+export function buildAntigravityUsageReading(
+  buckets: AntigravityUsageBucket[],
+  description: string | null
+): AntigravityUsageReading {
+  const windowsOf = (minutes: number): AntigravityUsageBucket[] =>
+    buckets.filter((bucket) => bucket.windowMinutes === minutes)
+  return {
+    session: deriveMostConstrainedWindow(windowsOf(SESSION_WINDOW_MINUTES)),
+    weekly: deriveMostConstrainedWindow(windowsOf(WEEKLY_WINDOW_MINUTES)),
+    buckets,
+    description
+  }
+}
+
+function parseBucket(
+  raw: RawBucket,
+  groupName: string,
+  siblings: number
+): AntigravityUsageBucket | null {
+  return normalizeAntigravityUsageBucket(
+    {
+      id: raw.id,
+      name: raw.name,
+      window: raw.window,
+      remainingFraction: raw.remaining_fraction,
+      resetTime: raw.reset_time,
+      disabled: raw.disabled
+    },
+    groupName,
+    siblings
+  )
 }
 
 function parseGroups(groups: unknown[]): AntigravityUsageBucket[] {
@@ -147,14 +193,7 @@ export function parseAntigravityUsageEnvelope(value: unknown): AntigravityUsageR
   if (data.groups.length > 0 && buckets.length === 0) {
     return null
   }
-  const windowsOf = (minutes: number): AntigravityUsageBucket[] =>
-    buckets.filter((bucket) => bucket.windowMinutes === minutes)
-  return {
-    session: deriveMostConstrainedWindow(windowsOf(SESSION_WINDOW_MINUTES)),
-    weekly: deriveMostConstrainedWindow(windowsOf(WEEKLY_WINDOW_MINUTES)),
-    buckets,
-    description: readString(data.description)
-  }
+  return buildAntigravityUsageReading(buckets, readString(data.description))
 }
 
 /** Allow CLI log noise around the JSON envelope. */

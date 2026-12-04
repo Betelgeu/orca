@@ -32398,7 +32398,9 @@
       "fiveHourTitle": "5h limit",
       "weeklyTitle": "Weekly limit",
       "regionUnavailableLabel": "Unavailable in region",
-      "regionUnavailableMessage": "Antigravity reported that this account or current proxy egress region is not supported by daily-cloudcode-pa.googleapis.com. Route googleapis.com through a supported region or check your Google account region."
+      "regionUnavailableMessage": "Antigravity reported that this account or current proxy egress region is not supported by daily-cloudcode-pa.googleapis.com. Route googleapis.com through a supported region or check your Google account region.",
+      "vaultRequiredLabel": "Save account to read quota",
+      "vaultRequiredMessage": "Antigravity CLI blocked /usage due to region eligibility, and Orca has no saved Antigravity account in its vault for direct quota fallback. Open Settings → AI Provider Accounts → Antigravity and click Refresh/Save Account once."
     },
     "brand": "AGY Powertools",
     "sidebar": {

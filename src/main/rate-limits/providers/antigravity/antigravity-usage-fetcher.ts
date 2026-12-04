@@ -20,7 +20,6 @@ import type { NetworkProxySettings } from '../../../../shared/network/network-pr
 import {
   ANTIGRAVITY_MIN_USAGE_VERSION,
   ANTIGRAVITY_PROBE_ENV,
-  ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS,
   ANTIGRAVITY_USAGE_ARGS,
   ANTIGRAVITY_USAGE_MAX_OUTPUT_BYTES,
   ANTIGRAVITY_USAGE_TIMEOUT_MS,
@@ -29,7 +28,6 @@ import {
   antigravityCommandName
 } from './antigravity-usage-command'
 import {
-  ANTIGRAVITY_SIGNED_OUT_REASON,
   antigravityUsageCancelled as cancelled,
   antigravityUsageFailed as failed,
   antigravityUsageUnavailable as unavailable,
@@ -50,12 +48,17 @@ import {
 } from './antigravity-usage-response'
 import {
   ANTIGRAVITY_UNSUPPORTED_USAGE_COMMAND_REASON,
-  ANTIGRAVITY_USAGE_FAILURE_REASONS,
+  antigravityInteractiveSignInHoldResult,
   antigravitySpawnFailureMessage,
   classifyAntigravityUsageFailure,
-  formatAgyErrorForDisplay,
+  isAntigravityLocationIneligibleError,
+  mapAntigravityCliFailureToRateLimits,
   stderrShowsInteractiveSignIn
 } from './antigravity-usage-error'
+import {
+  fetchAntigravityCloudCodeQuota,
+  mapCloudCodeQuotaFallbackToRateLimits
+} from './antigravity-cloudcode-quota'
 
 // Unsupported /usage spends quota; latch each runtime for the process lifetime.
 const unsupportedUsageRuntimes = new Set<string>()
@@ -69,6 +72,7 @@ export type AntigravityUsageDependencies = {
   checkCredentialPresence?: AntigravityCredentialPresenceCheck
   runWslCommand?: WslAntigravityRunner
   isWslDistroRunning?: typeof isWslDistroRunningForBackgroundWork
+  fetchCloudCodeQuota?: typeof fetchAntigravityCloudCodeQuota
   platform?: NodeJS.Platform
   now?: () => number
 }
@@ -140,6 +144,9 @@ async function readAntigravityUsage(
 
   let run: AgyRun
   let verifyVersion: HostAntigravityRunner['verifyVersion'] | null = null
+  let hostProgram: string | null = null
+  let hostEnv: NodeJS.ProcessEnv | undefined
+  let hostPlatform: NodeJS.Platform = options.platform ?? process.platform
   const wslDistro = wsl?.wslDistro
   if (wsl) {
     const checkWslDistroRunning = options.isWslDistroRunning ?? isWslDistroRunningForBackgroundWork
@@ -194,6 +201,9 @@ async function readAntigravityUsage(
     }
     run = hostRunner.run
     verifyVersion = hostRunner.verifyVersion
+    hostProgram = hostRunner.program
+    hostEnv = hostRunner.env
+    hostPlatform = hostRunner.platform
   }
   if (options.signal?.aborted) {
     return cancelled(now())
@@ -245,19 +255,7 @@ async function readAntigravityUsage(
     (result.timedOut || result.code !== 0) &&
     stderrShowsInteractiveSignIn(result.stderr)
   ) {
-    return {
-      ...unavailable(
-        'Antigravity usage is not available. Sign in with `agy`, then refresh usage.',
-        'missing-credentials',
-        now()
-      ),
-      usageMetadata: {
-        source: 'cli',
-        attemptedSources: ['cli'],
-        failureKind: 'missing-credentials',
-        retryAtMs: ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS
-      }
-    }
+    return antigravityInteractiveSignInHoldResult(now())
   }
   // Check valid reading before model-turn evidence (even on timeout) so a billed turn latches unsupported immediately.
   if (!reading && stdoutShowsModelTurn(result.stdout)) {
@@ -272,29 +270,30 @@ async function readAntigravityUsage(
     )
   }
   if (!reading) {
-    const failure = classifyAntigravityUsageFailure(`${result.stdout}\n${result.stderr}`)
-    if (failure?.signedOut) {
-      return unavailable(ANTIGRAVITY_SIGNED_OUT_REASON, failure.failureKind, now())
+    const combinedOutput = `${result.stdout}\n${result.stderr}`
+    const failure = classifyAntigravityUsageFailure(combinedOutput)
+    const rawAgyError = readAntigravityErrorEnvelope(result.stdout) ?? ''
+    if (!failure && isAntigravityLocationIneligibleError(rawAgyError || combinedOutput)) {
+      const fetchCloudCode = options.fetchCloudCodeQuota ?? fetchAntigravityCloudCodeQuota
+      const fallback = await fetchCloudCode({
+        target,
+        cliVersion: detectedVersion,
+        platform: hostPlatform,
+        program: hostProgram,
+        env: hostEnv,
+        networkProxySettings: options.networkProxySettings,
+        runCommand: options.runCommand,
+        signal: options.signal,
+        now
+      })
+      return mapCloudCodeQuotaFallbackToRateLimits(fallback, now())
     }
-    if (failure) {
-      return failed(
-        ANTIGRAVITY_USAGE_FAILURE_REASONS[failure.failureKind] ??
-          'Antigravity usage is not available. The CLI could not read this account’s quota.',
-        failure.failureKind,
-        now()
-      )
-    }
-    const agyError = formatAgyErrorForDisplay(readAntigravityErrorEnvelope(result.stdout) ?? '')
-    if (agyError) {
-      return failed(`Antigravity usage is not available. agy reported: ${agyError}`, 'parse', now())
-    }
-    // runProcess returns nonzero exit as data; classify signed-out first and add exit detail only when payload is missing.
-    const exitDetail = result.code === 0 || result.code === null ? '' : ` (exit ${result.code})`
-    return failed(
-      `Antigravity usage is not available. The Antigravity CLI did not report a quota${exitDetail}.`,
-      'parse',
-      now()
-    )
+    return mapAntigravityCliFailureToRateLimits({
+      failure,
+      rawAgyError,
+      exitCode: result.code,
+      nowMs: now()
+    })
   }
 
   if (reading.buckets.length === 0) {

@@ -1,6 +1,15 @@
-import type { UsageRateLimitFailureKind } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  ProviderRateLimits,
+  UsageRateLimitFailureKind
+} from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { stripTerminalControl } from '../../../../shared/terminal/protocol/escape/terminal-control-stripping'
 import { redactString } from '../../../../shared/observability/redactor'
+import { ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS } from './antigravity-usage-command'
+import {
+  ANTIGRAVITY_SIGNED_OUT_REASON,
+  antigravityUsageFailed,
+  antigravityUsageUnavailable
+} from './antigravity-usage-credential-gate'
 
 export const ANTIGRAVITY_USAGE_FAILURE_REASONS: Partial<Record<UsageRateLimitFailureKind, string>> =
   {
@@ -14,6 +23,13 @@ export const ANTIGRAVITY_USAGE_FAILURE_REASONS: Partial<Record<UsageRateLimitFai
 
 export const ANTIGRAVITY_UNSUPPORTED_USAGE_COMMAND_REASON =
   'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Orca stopped asking rather than spend quota on it. Update `agy` and restart Orca.'
+
+export const ANTIGRAVITY_VAULT_ACCOUNT_REQUIRED_REASON =
+  'Antigravity CLI blocked /usage due to region eligibility, and no saved Antigravity account was found in Orca’s vault for direct quota fallback. Open Settings → AI Provider Accounts → Antigravity and click Refresh/Save Account once.'
+
+export function isAntigravityLocationIneligibleError(text: string): boolean {
+  return /eligibility check failed|not currently available in your location/i.test(text)
+}
 
 export function antigravitySpawnFailureMessage(error: unknown): string {
   return `Antigravity usage is not available. The Antigravity CLI could not be started: ${error instanceof Error ? error.message : 'unknown error'}.`
@@ -126,4 +142,58 @@ export function formatAgyErrorForDisplay(text: string): string | null {
   }
   const kept = chars.slice(0, AGY_MESSAGE_MAX_LENGTH - 1).join('')
   return `${kept.trimEnd()}…`
+}
+
+export function antigravityInteractiveSignInHoldResult(nowMs: number): ProviderRateLimits {
+  return {
+    ...antigravityUsageUnavailable(
+      'Antigravity usage is not available. Sign in with `agy`, then refresh usage.',
+      'missing-credentials',
+      nowMs
+    ),
+    usageMetadata: {
+      source: 'cli',
+      attemptedSources: ['cli'],
+      failureKind: 'missing-credentials',
+      retryAtMs: ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS
+    }
+  }
+}
+
+export function mapAntigravityCliFailureToRateLimits(options: {
+  failure: AntigravityUsageFailure | null
+  rawAgyError: string
+  exitCode: number | null
+  nowMs: number
+}): ProviderRateLimits {
+  if (options.failure?.signedOut) {
+    return antigravityUsageUnavailable(
+      ANTIGRAVITY_SIGNED_OUT_REASON,
+      options.failure.failureKind,
+      options.nowMs
+    )
+  }
+  if (options.failure) {
+    return antigravityUsageFailed(
+      ANTIGRAVITY_USAGE_FAILURE_REASONS[options.failure.failureKind] ??
+        'Antigravity usage is not available. The CLI could not read this account’s quota.',
+      options.failure.failureKind,
+      options.nowMs
+    )
+  }
+  const agyError = formatAgyErrorForDisplay(options.rawAgyError)
+  if (agyError) {
+    return antigravityUsageFailed(
+      `Antigravity usage is not available. agy reported: ${agyError}`,
+      'parse',
+      options.nowMs
+    )
+  }
+  const exitDetail =
+    options.exitCode === 0 || options.exitCode === null ? '' : ` (exit ${options.exitCode})`
+  return antigravityUsageFailed(
+    `Antigravity usage is not available. The Antigravity CLI did not report a quota${exitDetail}.`,
+    'parse',
+    options.nowMs
+  )
 }

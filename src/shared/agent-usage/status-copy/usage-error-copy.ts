@@ -12,6 +12,10 @@ import {
   isCodexUsageWaitingForCodex,
   isUsageWaitingForCli
 } from './usage-waiting-for-cli'
+import {
+  getAntigravityUsageErrorMessage,
+  getAntigravityUsageStatusLabel
+} from './antigravity-usage-error-copy'
 
 /** The fields the copy reads; strings stay open so a phone can pass a newer host's kind, which gets the generic copy. */
 export type UsageStatusCopySource = {
@@ -93,13 +97,6 @@ export function formatKimiSessionExpired(
 
 export { isClaudeUsageWaitingForClaude, isCodexUsageWaitingForCodex, isUsageWaitingForCli }
 
-function isAntigravityLocationIneligibleError(p: UsageStatusCopySource): boolean {
-  if (p.provider !== 'antigravity' || !p.error) {
-    return false
-  }
-  return /eligibility check failed|not currently available in your location/i.test(p.error)
-}
-
 export function getProviderUsageStatusLabel(
   p: UsageStatusCopySource,
   t: UsageCopyTranslate
@@ -173,8 +170,9 @@ export function getProviderUsageStatusLabel(
   if (p.usageMetadata?.failureKind === 'no-subscription') {
     return t('auto.components.status.bar.tooltip.usage.noSubscription.label', 'No subscription')
   }
-  if (isAntigravityLocationIneligibleError(p)) {
-    return t('agyPowertools.quota.regionUnavailableLabel', 'Unavailable in region')
+  const antigravityStatusLabel = getAntigravityUsageStatusLabel(p, t)
+  if (antigravityStatusLabel) {
+    return antigravityStatusLabel
   }
   if (isUsageRateLimitError(p)) {
     return t('auto.components.status.bar.tooltip.7ad719c4bf', 'Limited')
@@ -309,11 +307,9 @@ export function getProviderUsageErrorMessage(
           'MiniMax session cookie expired. Replace it in Settings.'
         )
   }
-  if (isAntigravityLocationIneligibleError(p)) {
-    return t(
-      'agyPowertools.quota.regionUnavailableMessage',
-      'Antigravity reported that this account or current proxy egress region is not supported by daily-cloudcode-pa.googleapis.com. Route googleapis.com through a supported region or check your Google account region.'
-    )
+  const antigravityErrorMessage = getAntigravityUsageErrorMessage(p, t)
+  if (antigravityErrorMessage) {
+    return antigravityErrorMessage
   }
   // The entitlement verdict names the account state; generic auth copy would bury it.
   if (p.usageMetadata?.failureKind === 'no-subscription') {
