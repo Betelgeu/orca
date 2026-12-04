@@ -13,7 +13,7 @@
 <h2 align="center">为 Antigravity 深度增强的多智能体 IDE。</h2>
 
 <p align="center">
-  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析。
+  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊。
 </p>
 
 <h3 align="center"><a href="#快速开始"><ins>快速开始</ins></a> &nbsp;·&nbsp; <a href="#核心增强一览"><ins>效果展示 ↓</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/docs"><ins>Orca 文档 →</ins></a></h3>
@@ -83,6 +83,29 @@
 
 <p align="center">
   <img src="docs/assets/agy-powertools/beta-assist.png" alt="双语思考过程翻译与输入框意图预测" width="960" />
+</p>
+
+### 让每份 HTML 报告都看得见
+
+项目、普通 Bot 和 Bot Group 共用原生右侧 **HTML 库（HTML Library）**：自动收集 `::orca-visual`、Bot 与会话附件以及明确写入的 `.html` 文件，通过本地内容寻址存储（CAS）保存快照与版本。主进程安全离屏生成真实首屏缩略图，窄栏单列、标准栏双列，宽屏可展开中央画廊 Tab（3–4 列）；相似报告支持双图并排比较、规则去重与后台轻量 AI 整理。
+
+<table>
+<tr>
+<td width="33%" valign="top" align="center">
+  <strong>右侧栏画廊</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-sidebar.png"><img src="docs/assets/agy-powertools/html-library-sidebar.png" alt="HTML 库右栏双列缩略图与相似报告并排对比" width="100%" /></a>
+</td>
+<td width="67%" valign="top" align="center">
+  <strong>宽屏中央画廊</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-gallery.png"><img src="docs/assets/agy-powertools/html-library-gallery.png" alt="中央 HTML 库 Tab 的四列视觉画廊、搜索筛选和版本标记" width="100%" /></a>
+</td>
+</tr>
+</table>
+
+点击报告即可在侧栏交互预览，并通过底部 Filmstrip 切换；聚焦报告按 `Space` 开启 Quick Look，使用上下方向键切换报告、`Esc` 返回画廊。完整支持简体中文及浅色、深色主题。
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/html-library-quick-look.png" alt="Quick Look 大幅交互预览，支持切换报告、快照版本与主题" width="960" />
 </p>
 
 ### 跟上自己的 Fork
