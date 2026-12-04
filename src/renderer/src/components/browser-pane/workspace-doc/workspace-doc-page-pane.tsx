@@ -3,6 +3,8 @@ import { getRelativePathInsideRoot } from '@/lib/path'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { useAppStore } from '@/store'
 import { HtmlDocPreview } from './HtmlDocPreview'
+import HtmlLibraryPanel from '@/components/right-sidebar/html-library/HtmlLibraryPanel'
+import { HTML_LIBRARY_GALLERY_PATH } from '@/components/right-sidebar/html-library/html-library-display'
 import type { BrowserPage } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 
 /** Document previews replace the whole URL pane because document state supplies chrome, history and identity. */
@@ -37,6 +39,14 @@ export function WorkspaceDocPagePane({
 
   if (!docLocation) {
     return null
+  }
+
+  if (filePath === HTML_LIBRARY_GALLERY_PATH) {
+    return (
+      <div className="absolute inset-0 flex min-h-0 flex-col" hidden={!isActive}>
+        <HtmlLibraryPanel wide />
+      </div>
+    )
   }
 
   return (

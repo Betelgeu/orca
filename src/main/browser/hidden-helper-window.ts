@@ -9,12 +9,22 @@ export function isHiddenHelperContents(contents: Electron.WebContents): boolean 
   return creatingHelperWindow || helperContents.has(contents)
 }
 
-export function openHiddenHelperWindow(session: Electron.Session): BrowserWindow {
+export function openHiddenHelperWindow(
+  session: Electron.Session,
+  options: Electron.BrowserWindowConstructorOptions = {}
+): BrowserWindow {
   creatingHelperWindow = true
   try {
     const window = new BrowserWindow({
+      ...options,
       show: false,
-      webPreferences: { session, sandbox: true, contextIsolation: true, nodeIntegration: false }
+      webPreferences: {
+        ...options.webPreferences,
+        session,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false
+      }
     })
     helperContents.add(window.webContents)
     return window

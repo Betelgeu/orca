@@ -35,8 +35,14 @@ export class HtmlLibraryStore {
   private index: Index | undefined
   private undo: Pick<Index, 'entries' | 'ignored'> | undefined
   private tail: Promise<unknown> = Promise.resolve()
+  private listeners = new Set<(newHashes: string[]) => void>()
 
   constructor(readonly root: string) {}
+
+  onChanged(listener: (newHashes: string[]) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
 
   private run<T>(work: (index: Index) => Promise<T>): Promise<T> {
     const task = this.tail.then(async () => {
@@ -61,7 +67,23 @@ export class HtmlLibraryStore {
 
   private async save(next: Index): Promise<void> {
     await atomicWrite(join(this.root, 'index.json'), JSON.stringify(next))
+    const changed = this.index?.entries !== next.entries
+    const oldHashes = changed
+      ? new Set(
+          this.index?.entries.flatMap((entry) => entry.revisions.map((revision) => revision.hash))
+        )
+      : undefined
     this.index = next
+    if (oldHashes) {
+      const newHashes = [
+        ...new Set(
+          next.entries.flatMap((entry) => entry.revisions.map((revision) => revision.hash))
+        )
+      ].filter((hash) => !oldHashes.has(hash))
+      for (const listener of this.listeners) {
+        listener(newHashes)
+      }
+    }
   }
 
   async organizeRevision(

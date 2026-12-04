@@ -103,7 +103,8 @@ export class HtmlLibraryCapture {
   private host: StructuredAgentSessionHost | null = null
   private unsubscribe: (() => void) | undefined
   private unwatch: (() => void) | undefined
-  private timer: ReturnType<typeof setInterval> | undefined
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private scanDelay = 60_000
   private pending = new Set<string>()
   private draining = false
   private stopped = false
@@ -131,13 +132,26 @@ export class HtmlLibraryCapture {
     }
     this.unwatch = onStructuredAgentSessionHostChanged(install)
     install()
-    this.timer = setInterval(() => this.reconcile(), 60_000)
-    this.timer.unref()
+    const schedule = (): void => {
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => {
+        this.reconcile()
+        this.scanDelay = Math.min(this.scanDelay * 2, 300_000)
+        schedule()
+      }, this.scanDelay)
+      this.timer.unref()
+    }
+    const unsubscribeLibrary = this.library.onChanged(() => {
+      this.scanDelay = 60_000
+      schedule()
+    })
+    schedule()
     return () => {
       this.stopped = true
       this.unsubscribe?.()
       this.unwatch?.()
-      clearInterval(this.timer)
+      unsubscribeLibrary()
+      clearTimeout(this.timer)
     }
   }
 

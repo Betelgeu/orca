@@ -94,6 +94,27 @@ describe('HTML library durable state', () => {
     })
   })
 
+  it('undoes a batch metadata update as one transaction', async () => {
+    const first = join(sources, 'first.html')
+    const second = join(sources, 'second.html')
+    await writeFile(first, '<title>First</title>')
+    await writeFile(second, '<title>Second</title>')
+    await capture(first, 1, 'a')
+    await capture(second, 2, 'b')
+    const { entries } = await library.list()
+    const ids = entries.map((entry) => entry.id)
+    await library.action({ kind: 'updateMany', ids, metadata: { hidden: true, favorite: true } })
+    expect((await library.list()).entries.map((entry) => [entry.hidden, entry.favorite])).toEqual([
+      [true, true],
+      [true, true]
+    ])
+    await library.action({ kind: 'undo' })
+    expect((await library.list()).entries.map((entry) => [entry.hidden, entry.favorite])).toEqual([
+      [false, false],
+      [false, false]
+    ])
+  })
+
   it('rejects paths escaping authorized roots and arbitrary blob keys', async () => {
     const outside = join(root, 'outside.html')
     await writeFile(outside, '<h1>private</h1>')
