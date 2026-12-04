@@ -1,9 +1,14 @@
-import { app, dialog, ipcMain, shell } from 'electron'
+import { app, dialog, ipcMain, shell, webContents } from 'electron'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import type { HtmlLibraryAction, HtmlLibraryContext } from '../../shared/html-library/html-library'
+import type {
+  HtmlLibraryAction,
+  HtmlLibraryContext,
+  HtmlThumbnailTheme
+} from '../../shared/html-library/html-library'
 import { getHtmlLibrary } from '../html-library/html-library-profile'
 import { HtmlLibraryCapture } from '../html-library/html-library-capture'
 import { HtmlLibraryOrganizer } from '../html-library/html-library-organizer'
+import { HtmlLibraryThumbnailer } from '../html-library/html-library-thumbnailer'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
 export function registerHtmlLibraryHandlers(): void {
@@ -11,11 +16,36 @@ export function registerHtmlLibraryHandlers(): void {
   const capture = new HtmlLibraryCapture(library)
   const stopCapture = capture.start()
   const organizer = new HtmlLibraryOrganizer(library)
-  const timer = setInterval(() => void organizer.run().catch(() => {}), 90_000)
-  timer.unref()
+  const thumbnails = new HtmlLibraryThumbnailer(library)
+  const notify = (): void => {
+    for (const contents of webContents.getAllWebContents()) {
+      if (isTrustedBrowserRenderer(contents)) {
+        contents.send('htmlLibrary:changed')
+      }
+    }
+  }
+  const unsubscribe = library.onChanged((hashes) => {
+    notify()
+    for (const hash of hashes) {
+      void thumbnails
+        .read(hash)
+        .then(notify)
+        .catch(() => {})
+    }
+    if (hashes.length) {
+      void organizer
+        .run()
+        .then(notify)
+        .catch(() => {})
+    }
+  })
+  void organizer
+    .run()
+    .then(notify)
+    .catch(() => {})
   app.once('will-quit', () => {
     stopCapture()
-    clearInterval(timer)
+    unsubscribe()
     organizer.cancel()
   })
 
@@ -62,7 +92,10 @@ export function registerHtmlLibraryHandlers(): void {
     await library.action(action)
     if (action.kind === 'autoOrganize') {
       if (action.enabled) {
-        void organizer.run().catch(() => {})
+        void organizer
+          .run()
+          .then(notify)
+          .catch(() => {})
       } else {
         organizer.cancel()
       }
@@ -70,6 +103,9 @@ export function registerHtmlLibraryHandlers(): void {
     return list()
   })
   handle('read', (hash: string) => library.read(hash))
+  handle('readThumbnail', (hash: string, theme?: HtmlThumbnailTheme) =>
+    thumbnails.read(hash, theme)
+  )
   handle('openSource', async (id: string, hash: string, sourceIndex: number = 0) => {
     const source = (await library.list()).entries
       .find((e) => e.id === id)
@@ -92,7 +128,10 @@ export function registerHtmlLibraryHandlers(): void {
     if (organizer.isRunning()) {
       organizer.cancel()
     } else {
-      void organizer.run(true).catch(() => {})
+      void organizer
+        .run(true)
+        .then(notify)
+        .catch(() => {})
     }
     return list()
   })

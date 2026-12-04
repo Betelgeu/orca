@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Maximize2, MoreHorizontal } from 'lucide-react'
+import { ArrowUpRight, Maximize2, MoreHorizontal, Pin, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -9,21 +9,23 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
-import { useAppStore } from '@/store/index'
 import { NativeChatVisualFrame } from '@/components/native-chat/media/visuals/NativeChatVisualFrame'
 import type { NativeChatVisualDocument } from '@/components/native-chat/media/visuals/native-chat-visual-read-client'
-import {
-  htmlLibrarySnapshotPath,
-  type HtmlEntry,
-  type HtmlLibraryApi,
-  type HtmlLibraryAction,
-  type HtmlLibrarySnapshot
+import type {
+  HtmlEntry,
+  HtmlLibraryApi,
+  HtmlLibraryAction,
+  HtmlLibrarySnapshot
 } from '../../../../../shared/html-library/html-library'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../../../../../shared/workspace/identity/workspace-scope'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
-import { openExistingStructuredSession } from '@/lib/agent-session/open/open-existing-structured-session'
-import { entryTitle, htmlSourceLabels, IconButton, selectClass } from './html-library-display'
+import {
+  entryTitle,
+  goToLibrarySourceChat,
+  htmlSourceLabels,
+  IconButton,
+  openLibraryEntry,
+  selectClass
+} from './html-library-display'
 
 export function HtmlLibraryPreview({
   entry,
@@ -32,7 +34,8 @@ export function HtmlLibraryPreview({
   api,
   selectBack,
   action,
-  reportError
+  reportError,
+  closeOnWide = false
 }: {
   entry: HtmlEntry
   data: HtmlLibrarySnapshot
@@ -41,6 +44,7 @@ export function HtmlLibraryPreview({
   selectBack: () => void
   action: (action: HtmlLibraryAction, undo?: boolean) => Promise<void>
   reportError: () => void
+  closeOnWide?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -75,18 +79,10 @@ export function HtmlLibraryPreview({
   }, [api, hash, reportError])
   const sourceLabels = htmlSourceLabels(t)
   const openWide = (): void => {
-    if (!entry || !revision || !workspace) {
-      return
+    openLibraryEntry(workspace, entry, revision.hash)
+    if (closeOnWide) {
+      selectBack()
     }
-    const state = useAppStore.getState()
-    const worktreeId = normalizeWorkspaceSessionKeyToWorkspaceId(workspace)
-    const filePath = htmlLibrarySnapshotPath(revision.hash)
-    state.createBrowserTab(worktreeId, ORCA_BROWSER_BLANK_URL, {
-      docLocation: { kind: 'workspace-doc', worktreeId, filePath },
-      title: entryTitle(entry),
-      browserRuntimeEnvironmentId: null,
-      activate: true
-    })
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -122,6 +118,26 @@ export function HtmlLibraryPreview({
           <option value="dark">{t('htmlLibrary.darkTheme', 'Dark')}</option>
         </select>
         <span className="flex-1" />
+        <IconButton
+          label={
+            entry.favorite
+              ? t('htmlLibrary.unfavorite', 'Remove favorite')
+              : t('htmlLibrary.favorite', 'Favorite')
+          }
+          onClick={() =>
+            void action({ kind: 'update', id: entry.id, metadata: { favorite: !entry.favorite } })
+          }
+        >
+          <Star className={entry.favorite ? 'fill-current' : ''} />
+        </IconButton>
+        <IconButton
+          label={entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+          onClick={() =>
+            void action({ kind: 'update', id: entry.id, metadata: { pinned: !entry.pinned } })
+          }
+        >
+          <Pin className={entry.pinned ? 'fill-current' : ''} />
+        </IconButton>
         <IconButton label={t('htmlLibrary.wide', 'Wide preview')} onClick={openWide}>
           <Maximize2 />
         </IconButton>
@@ -178,24 +194,7 @@ export function HtmlLibraryPreview({
               </DropdownMenuItem>
             )}
             {source?.sessionId && source.workspaceId && (
-              <DropdownMenuItem
-                onSelect={() => {
-                  void openExistingStructuredSession(
-                    {
-                      sessionId: source.sessionId!,
-                      workspaceId: normalizeWorkspaceSessionKeyToWorkspaceId(source.workspaceId!)
-                    },
-                    {
-                      target: { kind: 'local' },
-                      present: (outcome) => {
-                        if (outcome !== 'activated') {
-                          reportError()
-                        }
-                      }
-                    }
-                  ).catch(reportError)
-                }}
-              >
+              <DropdownMenuItem onSelect={() => goToLibrarySourceChat(source, reportError)}>
                 {t('htmlLibrary.goToChat', 'Go to source chat')}
               </DropdownMenuItem>
             )}
