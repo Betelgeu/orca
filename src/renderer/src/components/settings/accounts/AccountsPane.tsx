@@ -16,7 +16,7 @@ import {
 } from './accounts-search'
 import { SettingsSearchScope } from '../section-layout/settings-section-search-context'
 import { AccountDirectory } from './account-directory'
-import { matchesSettingsSearch } from '../search/settings-search'
+import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
 import { providerAccountMatchesView } from '../../provider-accounts/provider-account-visibility'
 import { GrokAccountsSection } from './providers/GrokAccountsSection'
 import { RemoteCliUsageAccountsSection } from './providers/RemoteCliUsageAccountsSection'
@@ -137,10 +137,7 @@ export function AccountsPane({
     updateSettingsOrThrow
   })
   const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(
-    searchQuery,
-    getAccountsCodexSearchEntries()
-  )
+  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
   const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
     isRemoteAccountScope,
     ownerUsage: remoteRateLimits,
@@ -309,12 +306,14 @@ export function AccountsPane({
   // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()
   const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
-  const matches = (entries: ReturnType<typeof getAccountsLocationSearchEntries>): boolean =>
+  const matches = (entries: SettingsSearchEntry[]): boolean =>
     matchesSettingsSearch(searchQuery, entries)
   const localSection = (
-    entries: ReturnType<typeof getAccountsLocationSearchEntries>,
+    entries: SettingsSearchEntry[],
     node: React.JSX.Element
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
+  const powertoolsAvailable =
+    !isRemoteAccountScope && accountRuntime.runtime === 'host' && !isWebClientLocation()
   const location =
     wslSupportedPlatform &&
     !isRemoteAccountScope &&
@@ -340,7 +339,9 @@ export function AccountsPane({
           renameHostLabel={usageCredentialHostNamed ? remoteServerLabel : null}
           {...usage.antigravity}
           ownerPlatform={accountOwnerPlatform}
-          onOpenPowertools={onSubPage ? () => onSubPage('antigravity-powertools') : undefined}
+          onOpenPowertools={
+            onSubPage && powertoolsAvailable ? () => onSubPage('antigravity-powertools') : undefined
+          }
         />
       </SettingsSearchScope>
     ) : null,
@@ -400,7 +401,7 @@ export function AccountsPane({
     })
   ]
 
-  if (searchQuery.trim() === '' && subPage === 'antigravity-powertools') {
+  if (searchQuery.trim() === '' && subPage === 'antigravity-powertools' && powertoolsAvailable) {
     return <AntigravityPowertoolsSubPage onBack={onSubPage ? () => onSubPage(null) : undefined} />
   }
 

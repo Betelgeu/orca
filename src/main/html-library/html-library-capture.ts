@@ -4,7 +4,8 @@ import { readdir, realpath } from 'node:fs/promises'
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { parseNativeChatVisualDirectiveLine } from '../../shared/native-chat/visuals/native-chat-visual-directive'
-import { nativeChatTextAttachmentPaths } from '../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { nativeChatAttachmentPaths } from '../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { isPersonWorkspaceKey } from '../../shared/workspace/identity/person-workspace-key'
 import { workspaceKeyOfRow } from '../../shared/workspace/identity/workspace-scope'
 import type { HtmlSourceKind } from '../../shared/html-library/html-library'
 import { botItemMailOwner } from '../../shared/bots/bot-item-owner'
@@ -74,7 +75,7 @@ export function htmlCandidates(
       if (block.type !== 'text') {
         continue
       }
-      for (const path of nativeChatTextAttachmentPaths(block.text)) {
+      for (const path of nativeChatAttachmentPaths(block.text)) {
         if (parseAgentSessionAttachmentStorePath(attachments, path)) {
           add(path, attachments, 'attachment')
         }
@@ -159,7 +160,8 @@ export class HtmlLibraryCapture {
     for (const record of this.host?.deps.store.listConversations() ?? []) {
       if (
         record.location.executionHostId === LOCAL_EXECUTION_HOST_ID &&
-        !record.location.wslDistro
+        !record.location.wslDistro &&
+        !isPersonWorkspaceKey(record.location.workspaceId)
       ) {
         this.pending.add(record.sessionId)
       }
@@ -209,7 +211,8 @@ export class HtmlLibraryCapture {
           !host ||
           !record ||
           record.location.executionHostId !== LOCAL_EXECUTION_HOST_ID ||
-          record.location.wslDistro
+          record.location.wslDistro ||
+          isPersonWorkspaceKey(record.location.workspaceId)
         ) {
           continue
         }

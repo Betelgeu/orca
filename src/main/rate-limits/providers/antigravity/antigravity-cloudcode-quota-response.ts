@@ -221,7 +221,7 @@ export function mapCloudCodeQuotaFallbackToRateLimits(
     provider: 'antigravity',
     session: fallback.reading.session,
     weekly: fallback.reading.weekly,
-    buckets: fallback.reading.buckets.map(({ id: _id, ...bucket }) => bucket),
+    buckets: fallback.reading.buckets,
     updatedAt: nowMs,
     error: null,
     status: 'ok',

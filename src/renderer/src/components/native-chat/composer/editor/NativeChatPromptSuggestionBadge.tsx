@@ -6,12 +6,17 @@ import { useTranslate } from '@/i18n/use-translate'
  *  the `group/suggestion` wrapper shows it only while that placeholder is showing. */
 export function NativeChatPromptSuggestionBadge({
   suggestion,
-  onAccept
+  onAccept,
+  dismissible = false
 }: {
   suggestion: string
   onAccept: () => void
+  dismissible?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const title = dismissible
+    ? `${t('agyPowertools.intent.tabKey', 'Tab')} ${t('agyPowertools.intent.accept', 'accept')} · ${t('agyPowertools.intent.escKey', 'Esc')} ${t('agyPowertools.intent.dismiss', 'dismiss')}`
+    : t('components.native-chat.promptSuggestion.accept', 'Accept suggestion')
   return (
     <div
       dir="auto"
@@ -23,7 +28,7 @@ export function NativeChatPromptSuggestionBadge({
         // Tab already accepts from the keyboard; the button is for pointer and touch.
         tabIndex={-1}
         aria-label={t('components.native-chat.promptSuggestion.accept', 'Accept suggestion')}
-        title={t('components.native-chat.promptSuggestion.accept', 'Accept suggestion')}
+        title={title}
         className="pointer-events-auto ms-1.5 inline-flex cursor-pointer align-middle opacity-80 hover:opacity-100"
         onMouseDown={(event) => event.preventDefault()}
         onClick={onAccept}

@@ -11,6 +11,7 @@ import {
 import { ActivitySection, workersHeading } from './ActivitySection'
 import { WorkerActivityRow } from './WorkerActivityRow'
 import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 
 /** The focused chat's workers: open ones (counted only while working), then those that ended; all under "Workers" once none is open. */
 export function ChatWorkersActivity(): React.JSX.Element | null {
@@ -45,7 +46,13 @@ export function ChatWorkersActivity(): React.JSX.Element | null {
   )
   return (
     <div className="scrollbar-sleek flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
-      <AgyBotLiveHudHost mode="card" isWorking={running.length > 0} />
+      {tab.agentSessionAgent === 'antigravity' && target.kind === 'local' ? (
+        <AgyBotLiveHudHost
+          mode="card"
+          scopeKey={chatPaneKey(tab.entityId)}
+          isWorking={running.length > 0}
+        />
+      ) : null}
       {running.length > 0 ? (
         <>
           <ActivitySection

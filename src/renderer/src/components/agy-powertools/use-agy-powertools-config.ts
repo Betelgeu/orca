@@ -46,7 +46,10 @@ export function useAgySessionTelemetry(options: {
   pollIntervalMs?: number
 }): AgySessionTelemetrySnapshot | null {
   const { conversationId = null, enabled, pollIntervalMs = 8_000 } = options
-  const [snapshot, setSnapshot] = useState<AgySessionTelemetrySnapshot | null>(null)
+  const [reading, setReading] = useState<{
+    requestedId: string | null
+    snapshot: AgySessionTelemetrySnapshot
+  } | null>(null)
 
   useEffect(() => {
     if (!enabled || !window.api?.agyPowertools) {
@@ -60,7 +63,7 @@ export function useAgySessionTelemetry(options: {
       try {
         const next = await window.api.agyPowertools!.getSessionTelemetry(conversationId)
         if (active) {
-          setSnapshot(next)
+          setReading({ requestedId: conversationId, snapshot: next })
         }
       } catch {
         // Keep last valid telemetry snapshot when offline or idle.
@@ -80,5 +83,5 @@ export function useAgySessionTelemetry(options: {
     }
   }, [conversationId, enabled, pollIntervalMs])
 
-  return snapshot
+  return enabled && reading?.requestedId === conversationId ? reading.snapshot : null
 }

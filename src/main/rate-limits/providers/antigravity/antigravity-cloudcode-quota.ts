@@ -163,6 +163,7 @@ export async function fetchAntigravityCloudCodeQuota(
             credential,
             program: options.program,
             env: options.env,
+            networkProxySettings: options.networkProxySettings,
             runCommand: options.runCommand,
             signal: options.signal
           })

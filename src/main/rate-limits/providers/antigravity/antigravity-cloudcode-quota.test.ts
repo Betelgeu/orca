@@ -438,7 +438,7 @@ describe('zero-prompt Keychain hygiene and isolated CLI refresh', () => {
     expect(emptyRes).toEqual({ kind: 'vault-account-required' })
     expect(backendRead).not.toHaveBeenCalled()
 
-    // Single saved account (even after Keychain fingerprint changed on in-place token refresh) -> uses vault cleanly.
+    // A single saved account is not proof of the current login after a fingerprint change.
     const singleVault: AntigravityAccountVault = {
       selectedAccountId: null,
       accounts: [
@@ -457,12 +457,7 @@ describe('zero-prompt Keychain hygiene and isolated CLI refresh', () => {
       makeDeps(singleVault, null),
       false
     )
-    expect(singleRes).toMatchObject({
-      kind: 'credential',
-      credentialSource: 'antigravity-vault',
-      accountId: 'acct-only',
-      email: 'user@example.com'
-    })
+    expect(singleRes).toEqual({ kind: 'vault-account-required' })
     expect(backendRead).not.toHaveBeenCalled()
 
     // Multiple accounts without verified match or selection -> vault-account-required (never guesses).

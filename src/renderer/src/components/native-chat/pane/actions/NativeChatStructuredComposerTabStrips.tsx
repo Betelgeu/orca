@@ -7,6 +7,7 @@ import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
 import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
+import { useLocalAgyConversationId } from '@/components/agy-powertools/use-local-agy-conversation-id'
 import type { NativeChatTurnActivity } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-activity'
 import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -49,19 +50,24 @@ export function NativeChatStructuredComposerTrayStack(props: {
 
 export function NativeChatAgyFloatingTaskHud({
   agent,
+  paneKey,
   messages,
   controller,
-  sessionId
+  target
 }: {
   agent: string
+  paneKey: string
   messages: readonly NativeChatMessage[]
   controller: {
     isWorking: boolean
     turnActivity: NativeChatTurnActivity | null
     subagentRoster: StructuredAgentSubagentRoster
   }
-  sessionId: string
+  target: RuntimeClientTarget
 }): React.JSX.Element | null {
+  const nativeConversationId = useLocalAgyConversationId(
+    agent === 'antigravity' && target.kind === 'local' ? paneKey : undefined
+  )
   if (agent !== 'antigravity') {
     return null
   }
@@ -70,7 +76,7 @@ export function NativeChatAgyFloatingTaskHud({
       <div className="pointer-events-auto absolute bottom-1.5 left-4">
         <AgyBotLiveHudHost
           mode="floating"
-          conversationId={sessionId}
+          conversationId={nativeConversationId}
           messages={messages}
           turnActivity={controller.turnActivity?.text}
           subagentRoster={controller.subagentRoster}

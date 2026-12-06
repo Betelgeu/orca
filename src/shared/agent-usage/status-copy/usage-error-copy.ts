@@ -1,10 +1,8 @@
 import type { ProviderRateLimits, UsageRateLimitMetadata } from '../rate-limits/rate-limit-types'
 import { getProviderDisplayName } from '../display/usage-provider-windows'
 import { describeOwnerNotSetUp, getOwnerNotSetUpLabel } from './owner-not-set-up-copy'
-import {
-  formatRateLimitUserFacingError,
-  getKnownRateLimitErrorKey
-} from './rate-limit-user-facing-error'
+import { formatRateLimitUserFacingError } from './rate-limit-user-facing-error'
+import { formatKimiSessionExpired } from './kimi-session-expired-copy'
 import {
   isCodexUsageSignInRequired,
   isCodexUsageUnavailable
@@ -78,25 +76,7 @@ function getDelegatedCliRefreshProvider(
   return p.provider === 'grok' || p.provider === 'kimi' ? p.provider : null
 }
 
-const KIMI_SESSION_EXPIRED_KEYS: ReadonlySet<string> = new Set([
-  'auto.lib.rateLimits.errors.kimiSessionExpiredLocal',
-  'auto.lib.rateLimits.errors.kimiSessionExpiredWsl',
-  'auto.lib.rateLimits.errors.kimiSessionExpiredWslDefault'
-])
-
-/** Kimi's expired-session copy, which names where to run kimi (this computer or a WSL distro); null for other errors. */
-export function formatKimiSessionExpired(
-  p: UsageStatusCopySource,
-  t: UsageCopyTranslate
-): string | null {
-  if (p.provider !== 'kimi') {
-    return null
-  }
-  const key = getKnownRateLimitErrorKey(p.error)
-  return key && KIMI_SESSION_EXPIRED_KEYS.has(key)
-    ? formatRateLimitUserFacingError(p.error, t)
-    : null
-}
+export { formatKimiSessionExpired }
 
 export { isClaudeUsageWaitingForClaude, isCodexUsageWaitingForCodex, isUsageWaitingForCli }
 
