@@ -184,7 +184,8 @@ open /Applications/Orca-AGY.app
 
 - [Orca Bots](https://orca.dev/bots) · [Chat or Terminal](https://orca.dev/docs/agents/native-chat) · [多智能体编排](https://orca.dev/docs/cli/orchestration) · [隔离 Worktrees](https://orca.dev/docs/model/worktrees)
 - [远程运行](https://orca.dev/docs/ways-to-run) · [Diff 审查](https://orca.dev/docs/review/annotate-ai-diff) · [Git 集成](https://orca.dev/docs/review/commit-push) · [Design Mode](https://orca.dev/docs/browser/design-mode) · [CLI](https://orca.dev/docs/cli/overview) · [Plugins](https://orca.dev/plugins)
-- [移动端 iOS](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Android](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK](https://orca.dev/download/android)
+- [移动端 iOS](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Android](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK 0.0.73](https://github.com/stablyai/orca/releases/download/android-v0.0.73/app-release.apk) · [移动端文档](https://orca.dev/docs/mobile)
+- [Bot 安全](https://orca.dev/docs/bots/security) · [GitHub & Linear](https://orca.dev/docs/review/linear) · [Tabs、Panes 和 Splits](https://orca.dev/docs/model/tabs-panes-splits)
 
 <p>
   <a href="https://antigravity.google/docs/getting-started?tab=cli"><kbd><img src="https://www.google.com/s2/favicons?domain=antigravity.google&amp;sz=64" alt="Antigravity" width="16" valign="middle" /> Antigravity</kbd></a> &nbsp;

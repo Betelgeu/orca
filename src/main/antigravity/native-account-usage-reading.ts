@@ -251,6 +251,19 @@ export async function recordAntigravityUsageReading(
     }
   }
 
+  const claimed =
+    limits.usageMetadata?.source === 'oauth' ? limits.usageMetadata.account : undefined
+  if (
+    claimed &&
+    ((claimed.id && account?.id !== claimed.id) ||
+      (claimed.email && account?.email !== claimed.email))
+  ) {
+    return {
+      switched: true,
+      account: null,
+      accounts: buildAntigravityAccountUsageList(vault, target, after.activeAccountId)
+    }
+  }
   let finalVault = vault
   const signedOut = limits.status !== 'ok' && readingNeedsSignIn(limits)
   if (account?.id && (limits.status === 'ok' || signedOut)) {

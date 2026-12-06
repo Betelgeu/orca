@@ -11,7 +11,12 @@ import {
   parseAntigravityNativeCredential,
   type AntigravityNativeCredential
 } from '../../../antigravity/native-credential-codec'
-import { ANTIGRAVITY_PROBE_ENV } from './antigravity-usage-command'
+import {
+  ANTIGRAVITY_PROBE_ENV,
+  ANTIGRAVITY_USAGE_PROXY_PROBE_URLS
+} from './antigravity-usage-command'
+import { resolveConfiguredOrSystemProxyEnv } from '../../../network/system-proxy-child-env'
+import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
 
 const REFRESH_TIMEOUT_MS = 15_000
 
@@ -29,7 +34,10 @@ export type ResolvedAntigravityCloudCodeCredential =
   | { kind: 'vault-account-required' }
   | { kind: 'missing-credentials' }
 
-export type AntigravityPromptFreeCredentialDeps = Omit<AntigravityUsageReadDeps, 'logins'> & {
+export type AntigravityPromptFreeCredentialDeps = Pick<
+  AntigravityUsageReadDeps,
+  'store' | 'backend' | 'matches'
+> & {
   logins: Pick<AntigravityUsageReadDeps['logins'], 'known'>
 }
 
@@ -37,19 +45,8 @@ function selectVaultAccountForKeychain(
   vault: AntigravityAccountVault,
   knownAccountId: string | null
 ) {
-  if (knownAccountId) {
-    const known = vault.accounts.find((entry) => entry.id === knownAccountId)
-    if (known) {
-      return known
-    }
-  }
-  if (vault.selectedAccountId) {
-    const selected = vault.accounts.find((entry) => entry.id === vault.selectedAccountId)
-    if (selected) {
-      return selected
-    }
-  }
-  return vault.accounts.length === 1 ? vault.accounts[0] : null
+  // Selection is not proof of the current native login.
+  return knownAccountId ? vault.accounts.find((entry) => entry.id === knownAccountId) : null
 }
 
 function parseSavedVaultAccount(
@@ -105,6 +102,9 @@ export async function resolvePromptFreeAntigravityCredentialFromDeps(
         email: quiet.credential.identity?.email ?? matched?.email ?? null
       }
     }
+    if (!quiet.settled) {
+      return { kind: 'vault-account-required' }
+    }
     const known = await deps.logins.known(vault, quiet.fingerprint, persistVerified)
     const saved = selectVaultAccountForKeychain(vault, known?.accountId ?? null)
     return (
@@ -125,12 +125,7 @@ export async function resolvePromptFreeAntigravityCredentialFromDeps(
       email: nativeCredential.identity?.email ?? matched?.email ?? null
     }
   }
-  const fallbackSaved = selectVaultAccountForKeychain(vault, null)
-  return (
-    (fallbackSaved && parseSavedVaultAccount(fallbackSaved, persistToVault)) || {
-      kind: 'missing-credentials'
-    }
-  )
+  return { kind: 'missing-credentials' }
 }
 
 async function persistRefreshedVaultCredential(
@@ -182,10 +177,23 @@ export async function refreshAntigravityCredentialViaIsolatedCli(options: {
   credential: AntigravityNativeCredential
   program: string
   env: NodeJS.ProcessEnv
+  networkProxySettings?: NetworkProxySettings
   runCommand?: typeof runProcess
   signal?: AbortSignal
 }): Promise<AntigravityNativeCredential | null> {
   if (!options.credential.refreshToken || options.signal?.aborted) {
+    return null
+  }
+  const proxy = await resolveConfiguredOrSystemProxyEnv(options.env, {
+    settings: options.networkProxySettings,
+    targetUrls: ANTIGRAVITY_USAGE_PROXY_PROBE_URLS,
+    signal: options.signal
+  })
+  if (
+    options.signal?.aborted ||
+    proxy.source === 'unsupported-system-proxy' ||
+    proxy.source === 'conflicting-system-proxy'
+  ) {
     return null
   }
   const runCommand = options.runCommand ?? runProcess
@@ -199,7 +207,7 @@ export async function refreshAntigravityCredentialViaIsolatedCli(options: {
       program: options.program,
       args: ['models'],
       env: {
-        ...options.env,
+        ...(proxy.env ?? options.env),
         ...ANTIGRAVITY_PROBE_ENV,
         HOME: tempHome,
         USERPROFILE: tempHome,

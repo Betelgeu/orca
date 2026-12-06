@@ -31,6 +31,7 @@ import type { NativeChatOptionPickerRequest } from '../../session/options/contro
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 
 export type NativeChatComposerActionsProps = {
+  draftScopeKey?: string
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
   dictationDisabled: boolean
@@ -80,6 +81,7 @@ export type NativeChatComposerActionsProps = {
 
 // Memoized: typing re-renders the composer per keystroke, and these controls rarely change with it.
 export const NativeChatComposerActions = memo(function NativeChatComposerActions({
+  draftScopeKey,
   editSession,
   attachDisabled,
   dictationDisabled,
@@ -296,7 +298,11 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
             id: 'agy-powertools',
             priority: 1,
             content: (
-              <AgyComposerTelemetryCluster agent={agent} fallbackContextUsage={contextUsage} />
+              <AgyComposerTelemetryCluster
+                agent={agent}
+                scopeKey={draftScopeKey}
+                fallbackContextUsage={contextUsage}
+              />
             )
           }
         ]

@@ -3,18 +3,27 @@ import { buildContextBreakdownSnapshot } from '../../../../shared/antigravity-po
 import type { NativeChatContextUsageSummary } from '../../../../shared/native-chat/native-chat-context-usage-summary'
 import { AgyContextBreakdownPopover } from './AgyContextBreakdownPopover'
 import { AgyThroughputSparkline } from './AgyThroughputSparkline'
-import { useAgyPowertoolsConfig, useAgySessionTelemetry } from './use-agy-powertools-config'
+import { AgyDualRingQuota } from './AgyDualRingQuota'
+import { NativeChatContextUsageRing } from '../native-chat/usage/NativeChatContextUsageRing'
+import {
+  useAgyDualRingQuota,
+  useAgyPowertoolsConfig,
+  useAgySessionTelemetry
+} from './use-agy-powertools-config'
+import { useLocalAgyConversationId } from './use-local-agy-conversation-id'
 
 export function AgyComposerTelemetryCluster({
   agent,
-  conversationId,
+  scopeKey,
   fallbackContextUsage
 }: {
   agent?: string
-  conversationId?: string | null
+  scopeKey?: string
   fallbackContextUsage?: NativeChatContextUsageSummary | null
 }): React.JSX.Element | null {
   const { config } = useAgyPowertoolsConfig()
+  const conversationId = useLocalAgyConversationId(scopeKey)
+  const { quota, refresh } = useAgyDualRingQuota()
   const isAntigravity = agent === 'antigravity'
   const showCluster =
     isAntigravity &&
@@ -23,14 +32,14 @@ export function AgyComposerTelemetryCluster({
 
   const telemetry = useAgySessionTelemetry({
     conversationId,
-    enabled: showCluster
+    enabled: showCluster && Boolean(conversationId)
   })
 
   const contextSnapshot = useMemo(() => {
     if (telemetry?.context) {
       return telemetry.context
     }
-    if (!fallbackContextUsage) {
+    if (!fallbackContextUsage || fallbackContextUsage.usedTokens === null) {
       return null
     }
     return buildContextBreakdownSnapshot({
@@ -43,11 +52,13 @@ export function AgyComposerTelemetryCluster({
     })
   }, [fallbackContextUsage, telemetry?.context])
 
-  const showContext = config.composerContextBreakdown && Boolean(contextSnapshot)
+  const showContext = showCluster && config.composerContextBreakdown && Boolean(contextSnapshot)
   const showThroughput = config.composerThroughputSparkline && Boolean(telemetry?.throughput)
+  const showQuota =
+    isAntigravity && config.enabled && config.composerDualRingQuota && Boolean(conversationId)
 
-  if (!showCluster || (!showContext && !showThroughput)) {
-    return null
+  if (!showContext && !showThroughput && !showQuota) {
+    return fallbackContextUsage ? <NativeChatContextUsageRing usage={fallbackContextUsage} /> : null
   }
 
   return (
@@ -57,10 +68,13 @@ export function AgyComposerTelemetryCluster({
     >
       {showContext && contextSnapshot ? (
         <AgyContextBreakdownPopover snapshot={contextSnapshot} />
+      ) : fallbackContextUsage ? (
+        <NativeChatContextUsageRing usage={fallbackContextUsage} />
       ) : null}
       {showThroughput && telemetry?.throughput ? (
         <AgyThroughputSparkline summary={telemetry.throughput} />
       ) : null}
+      {showQuota ? <AgyDualRingQuota quota={quota} onRefresh={refresh} compact /> : null}
     </div>
   )
 }

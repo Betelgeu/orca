@@ -278,11 +278,11 @@ export function renderSettingsPage(
                 ? getGeneralSubPageTitle(model.generalSubPage, t)
                 : model.activeSectionId === 'accounts' && model.accountsSubPage
                   ? getAccountsSubPageTitle(model.accountsSubPage, t)
-                : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
-                  ? model.mcpServerSubPage.title
-                  : model.activeSectionId.startsWith('repo-') && model.projectSubPage
-                    ? getProjectSubPageTitle(model.projectSubPage, t)
-                    : undefined
+                  : model.activeSectionId === 'mcp-servers' && model.mcpServerSubPage
+                    ? model.mcpServerSubPage.title
+                    : model.activeSectionId.startsWith('repo-') && model.projectSubPage
+                      ? getProjectSubPageTitle(model.projectSubPage, t)
+                      : undefined
           }
           onRoot={
             model.activeSectionId !== 'general' || model.generalSubPage !== null
@@ -294,9 +294,9 @@ export function renderSettingsPage(
               ? model.setMcpServerSubPage(null)
               : model.activeSectionId === 'accounts'
                 ? model.setAccountsSubPage(null)
-              : model.activeSectionId.startsWith('repo-')
-                ? model.setProjectSubPage(null)
-                : void actions.scrollToSection('general')
+                : model.activeSectionId.startsWith('repo-')
+                  ? model.setProjectSubPage(null)
+                  : void actions.scrollToSection('general')
           }
           onClose={interactions.closeSettingsPageWithPromptGuard}
           scrollElement={interactions.contentScrollElement}

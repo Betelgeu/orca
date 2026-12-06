@@ -341,9 +341,10 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               {prompt ? null : (
                 <NativeChatAgyFloatingTaskHud
                   agent={activeAgent}
+                  paneKey={paneKey}
                   messages={session.messages}
                   controller={controller}
-                  sessionId={transport.sessionId}
+                  target={props.target}
                 />
               )}
               {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}

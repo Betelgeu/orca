@@ -1,8 +1,5 @@
 import { cancelSettingsListReveal } from '../section-layout/settings-list-scroll'
-import { resolveProjectSubPage } from '../repository/project/ProjectSettingsHub'
-import { resolveGeneralSubPage } from '../general/general-sub-pages'
-import { mcpServerSubPageFromNavigation } from '../mcp-servers/mcp-server-sub-page'
-import { resolveAccountsSubPage } from '../accounts/accounts-sub-pages'
+import { applySettingsTargetSubPage } from '../navigation/settings-sub-page-routing'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useEffect } from 'react'
 import { useSettingsKeyboardNavigation } from '../navigation/use-settings-keyboard-navigation'
@@ -166,17 +163,12 @@ export function useSettingsPageEffects(
         )
       }
     }
-    if (settingsNavigationTarget.pane === 'repo') {
-      setProjectSubPage(resolveProjectSubPage(settingsNavigationTarget.sectionId))
-    } else if (settingsNavigationTarget.pane === 'general') {
-      setGeneralSubPage(resolveGeneralSubPage(settingsNavigationTarget.sectionId))
-    } else if (settingsNavigationTarget.pane === 'accounts') {
-      setAccountsSubPage(resolveAccountsSubPage(settingsNavigationTarget.sectionId))
-    } else if (settingsNavigationTarget.pane === 'mcp-servers') {
-      setMcpServerSubPage(
-        mcpServerSubPageFromNavigation(settingsNavigationTarget, settingsHostScope.target)
-      )
-    }
+    applySettingsTargetSubPage(settingsNavigationTarget, settingsHostScope.target, {
+      setProjectSubPage,
+      setGeneralSubPage,
+      setAccountsSubPage,
+      setMcpServerSubPage
+    })
     cancelSettingsListReveal()
     consumeSettingsNavigation(settingsNavigationTarget)
     // A newer navigation supersedes any focus an earlier deep link is still waiting to give.

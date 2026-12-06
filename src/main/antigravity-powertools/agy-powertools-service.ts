@@ -73,7 +73,7 @@ export class AgyPowertoolsService {
       }
     }
 
-    if (!targetDb) {
+    if (!targetDb && !conversationId) {
       const scanned = await scanAllAgyConversationDatabases({ dataDirs })
       targetDb =
         scanned.conversations.sort((a, b) => b.latestTimestampMs - a.latestTimestampMs)[0] ?? null

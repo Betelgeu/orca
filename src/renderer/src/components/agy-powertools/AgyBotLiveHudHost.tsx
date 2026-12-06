@@ -4,9 +4,11 @@ import type { StructuredAgentSubagentRoster } from '../../../../shared/agent-ses
 import type { NativeChatMessage } from '../../../../shared/native-chat/native-chat-types'
 import { AgyBotLiveHud } from './AgyBotLiveHud'
 import { useAgyPowertoolsConfig, useAgySessionTelemetry } from './use-agy-powertools-config'
+import { useLocalAgyConversationId } from './use-local-agy-conversation-id'
 
 export function AgyBotLiveHudHost({
   conversationId,
+  scopeKey,
   messages,
   turnActivity,
   subagentRoster,
@@ -15,6 +17,7 @@ export function AgyBotLiveHudHost({
   className
 }: {
   conversationId?: string | null
+  scopeKey?: string
   messages?: readonly NativeChatMessage[] | null
   turnActivity?: string | null
   subagentRoster?: StructuredAgentSubagentRoster | null
@@ -24,9 +27,10 @@ export function AgyBotLiveHudHost({
 }): React.JSX.Element | null {
   const { config, updateConfig } = useAgyPowertoolsConfig()
   const enabled = config.enabled && config.botHudEnabled
+  const nativeConversationId = useLocalAgyConversationId(scopeKey) ?? conversationId
   const telemetry = useAgySessionTelemetry({
-    conversationId,
-    enabled,
+    conversationId: nativeConversationId,
+    enabled: enabled && Boolean(nativeConversationId),
     pollIntervalMs: isWorking ? 2_500 : 10_000
   })
 

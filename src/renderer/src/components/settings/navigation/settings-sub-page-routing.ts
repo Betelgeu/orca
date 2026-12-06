@@ -1,9 +1,14 @@
-import { translate } from '@/i18n/i18n'
-import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { resolveAccountsSubPage, type AccountsSubPage } from '../accounts/accounts-sub-pages'
 import { resolveGeneralSubPage, type GeneralSubPage } from '../general/general-sub-pages'
-import type { McpServerSubPage } from '../mcp-servers/mcp-server-sub-page'
+import {
+  mcpServerSubPageFromNavigation,
+  type McpServerSubPage
+} from '../mcp-servers/mcp-server-sub-page'
+import {
+  resolveProjectSubPage,
+  type ProjectSettingsSubpage
+} from '../repository/project/ProjectSettingsHub'
 
 export function applySettingsTargetSubPage(
   target: {
@@ -16,9 +21,13 @@ export function applySettingsTargetSubPage(
     setGeneralSubPage: (page: GeneralSubPage | null) => void
     setAccountsSubPage: (page: AccountsSubPage | null) => void
     setMcpServerSubPage: (page: McpServerSubPage | null) => void
+    setProjectSubPage: (page: ProjectSettingsSubpage | null) => void
   }
 ): void {
   const sectionId = target.sectionId ?? undefined
+  if (target.pane === 'repo') {
+    setters.setProjectSubPage(resolveProjectSubPage(sectionId))
+  }
   if (target.pane === 'general') {
     setters.setGeneralSubPage(resolveGeneralSubPage(sectionId))
   }
@@ -26,17 +35,7 @@ export function applySettingsTargetSubPage(
     setters.setAccountsSubPage(resolveAccountsSubPage(sectionId))
   }
   if (target.pane === 'mcp-servers') {
-    const serverId = sectionId
-    const host = target.hostScope ?? defaultHostTarget
-    setters.setMcpServerSubPage(
-      serverId
-        ? {
-            id: serverId,
-            title: translate('settings.mcpServers.serverFallbackTitle', 'MCP server'),
-            host: runtimeTargetEnvironmentId(host)
-          }
-        : null
-    )
+    setters.setMcpServerSubPage(mcpServerSubPageFromNavigation(target, defaultHostTarget))
   }
 }
 
