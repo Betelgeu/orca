@@ -103,7 +103,7 @@ function managementFixture(
       await setRendererUiLanguage('zh')
       await pause(500)
       if (forks) {
-        const toggle = frame.querySelector<HTMLButtonElement>('button[aria-label="2 个分支"]')
+        const toggle = frame.querySelector<HTMLButtonElement>('button[aria-label="2 个子项"]')
         if (toggle && toggle.getAttribute('aria-expanded') !== String(action === 'fork-expanded')) {
           toggle.click()
         }

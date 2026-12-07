@@ -23467,22 +23467,8 @@
       },
       "explicitChatWindows": "此智能体的聊天暂不支持 Windows。请改为在终端中打开",
       "forkGroup": {
-        "childCount_other": "{{count}} 个分支",
-        "newFork": "在此分组创建分支",
-        "edit": "编辑分组",
-        "name": "分组名称",
-        "color": "分组颜色",
-        "done": "完成",
         "branch": "分支",
-        "closeChat": "关闭聊天",
-        "colors": {
-          "blue": "蓝色",
-          "purple": "紫色",
-          "green": "绿色",
-          "amber": "琥珀色",
-          "red": "红色",
-          "gray": "灰色"
-        }
+        "closeChat": "关闭聊天"
       },
       "fork": {
         "action": "从此回复创建分支",
