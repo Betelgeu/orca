@@ -1,6 +1,11 @@
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { HtmlSource, HtmlSourceKind } from '../../../../../shared/html-library/html-library'
+import type {
+  ArtifactCategory,
+  HtmlSource,
+  HtmlSourceKind
+} from '../../../../../shared/html-library/html-library'
+import { FileCode2, FileText, Image, Package } from 'lucide-react'
 import type { Translate } from '@/i18n/use-translate'
 import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../../../../../shared/workspace/identity/workspace-scope'
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
@@ -84,10 +89,25 @@ export function downloadLibraryEntry(
     ?.download(id, hash)
     .then((saved) => {
       if (saved) {
-        toast.success(t('htmlLibrary.downloaded', 'HTML saved'))
+        toast.success(t('htmlLibrary.downloaded', 'Artifact saved'))
       }
     })
     .catch(reportError)
+}
+
+export const artifactIcons = { html: FileCode2, image: Image, document: FileText, other: Package }
+
+export function artifactCategoryLabel(category: ArtifactCategory, t: Translate): string {
+  switch (category) {
+    case 'html':
+      return 'HTML'
+    case 'image':
+      return t('htmlLibrary.image', 'Images')
+    case 'document':
+      return t('htmlLibrary.document', 'Documents')
+    case 'other':
+      return t('htmlLibrary.other', 'Other')
+  }
 }
 
 export function IconButton({

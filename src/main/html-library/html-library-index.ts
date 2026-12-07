@@ -16,6 +16,7 @@ export type Index = {
   ignored: string[]
   directories: string[]
   cursors: Record<string, AgentJournalCursor>
+  artifactCursors?: Record<string, AgentJournalCursor>
   organized?: Record<string, Organization>
   autoOrganize?: boolean
 }

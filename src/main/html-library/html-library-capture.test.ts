@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type {
   AgentJournalItemBody,
   AgentJournalRenderItem
@@ -58,5 +59,62 @@ describe('explicit HTML capture candidates', () => {
     ])
     expect(candidate('Write', 'running')).toEqual([])
     expect(candidate('shell', 'completed')).toEqual([])
+  })
+
+  it('captures diverse deliveries and rejects runtime files and ordinary source edits', () => {
+    const root = join(process.cwd(), 'workspace')
+    const paths = [
+      'artifacts/report.md',
+      'artifacts/chart.png',
+      'deliverables/report.pdf',
+      'reports/data.csv',
+      'outputs/archive.zip'
+    ]
+    const noise = [
+      '.system_generated/report.md',
+      'node_modules/report.html',
+      'dist/report.pdf',
+      'src/index.ts',
+      'pnpm-lock.yaml'
+    ]
+    const candidates = htmlCandidates(
+      item({
+        kind: 'diff',
+        path: '10 files',
+        paths: [...paths, ...noise],
+        patch: { head: '', byteLength: 0, digest: '', truncated: false }
+      }),
+      join(root, 'scratch'),
+      join(root, 'attachments'),
+      root
+    )
+    expect(candidates.map((candidate) => candidate.path)).toEqual(
+      paths.map((path) => join(root, path))
+    )
+  })
+
+  it('recognizes delivered file links and generated attachment-store images', () => {
+    const root = join(process.cwd(), 'workspace')
+    const attachments = join(root, 'attachments')
+    const outputImage = join(attachments, 'afbd2322-547f-4b8a-9b51-d8558f8a4f18', 'chart.png')
+    const pdf = join(root, 'design report.pdf')
+    const archive = join(root, 'archive.zip')
+    const candidates = htmlCandidates(
+      item({
+        kind: 'message',
+        role: 'assistant',
+        blocks: [
+          {
+            type: 'text',
+            text: `[报告](${pathToFileURL(pdf).href}) ${pathToFileURL(archive).href} \`src/index.html\``
+          },
+          { type: 'image-ref', path: outputImage }
+        ]
+      }),
+      join(root, 'scratch'),
+      attachments,
+      root
+    )
+    expect(candidates.map((candidate) => candidate.path)).toEqual([pdf, archive, outputImage])
   })
 })

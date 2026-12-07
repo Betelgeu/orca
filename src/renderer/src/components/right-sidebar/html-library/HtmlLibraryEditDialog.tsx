@@ -27,7 +27,6 @@ export function HtmlLibraryEditDialog({
       entry.revisions.at(-1)?.summary ??
       ''
   )
-  const [tags, setTags] = useState(entry.tags.join(', '))
   const [group, setGroup] = useState(entry.group)
   return (
     <Dialog
@@ -49,10 +48,6 @@ export function HtmlLibraryEditDialog({
           <Textarea value={summary} onChange={(e) => setSummary(e.target.value)} />
         </label>
         <label className="space-y-1 text-xs">
-          {t('htmlLibrary.tags', 'Tags')}
-          <Input value={tags} onChange={(e) => setTags(e.target.value)} />
-        </label>
-        <label className="space-y-1 text-xs">
           {t('htmlLibrary.groups', 'Groups')}
           <Input value={group} onChange={(e) => setGroup(e.target.value)} />
         </label>
@@ -65,10 +60,6 @@ export function HtmlLibraryEditDialog({
               onSave({
                 title,
                 summary,
-                tags: tags
-                  .split(/[,，]/)
-                  .map((tag) => tag.trim())
-                  .filter(Boolean),
                 group
               })
               onClose()

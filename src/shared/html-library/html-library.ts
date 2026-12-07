@@ -1,11 +1,31 @@
 export type HtmlSourceKind = 'visual' | 'attachment' | 'session' | 'manual' | 'directory'
 
+export type ArtifactCategory = 'html' | 'image' | 'document' | 'other'
+
+export function artifactCategory(path: string): ArtifactCategory {
+  if (/\.(html?|htm)$/i.test(path)) {
+    return 'html'
+  }
+  if (/\.(png|jpe?g|webp|gif|svg)$/i.test(path)) {
+    return 'image'
+  }
+  if (/\.(md|markdown|pdf|txt|csv|json|ya?ml)$/i.test(path)) {
+    return 'document'
+  }
+  return 'other'
+}
+
+export function revisionCategory(revision: HtmlRevision): ArtifactCategory {
+  return revision.category ?? 'html'
+}
+
 export type HtmlSource = {
   host: string
   path: string
   kind: HtmlSourceKind
   workspaceId?: string
   sessionId?: string
+  sessionName?: string
   messageId?: string
   delivery?: boolean
   botId?: string
@@ -13,6 +33,8 @@ export type HtmlSource = {
 }
 
 export type HtmlRevision = {
+  category?: ArtifactCategory
+  filename?: string
   hash: string
   normalizedHash: string
   size: number
@@ -89,6 +111,8 @@ export type HtmlLibraryApi = {
   addDirectory: () => Promise<HtmlLibrarySnapshot>
   action: (action: HtmlLibraryAction) => Promise<HtmlLibrarySnapshot>
   read: (hash: string) => Promise<{ html: string; path: string; revision: string }>
+  readPreview: (hash: string) => Promise<{ content: string; mime: string } | null>
+  reveal: (hash: string) => Promise<void>
   download: (entryId: string, hash?: string) => Promise<boolean>
   readThumbnail: (hash: string, theme?: HtmlThumbnailTheme) => Promise<string | null>
   onChanged: (listener: () => void) => () => void

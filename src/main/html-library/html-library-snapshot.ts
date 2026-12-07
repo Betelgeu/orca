@@ -3,10 +3,12 @@ import { constants } from 'node:fs'
 import { lstat, open, realpath } from 'node:fs/promises'
 import { basename, extname, isAbsolute, relative, sep } from 'node:path'
 import type { HtmlRevision, HtmlSource } from '../../shared/html-library/html-library'
+import { artifactCategory } from '../../shared/html-library/html-library'
 import { readLocalFileBounded } from '../filesystem/local-file-io/local-regular-file-read'
 import type { RootContent, ElementContent } from 'hast'
 
 const MAX_BYTES = 8 * 1024 * 1024
+const MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
 export const digest = (bytes: Buffer | string): string =>
   createHash('sha256').update(bytes).digest('hex')
 const inside = (root: string, path: string): boolean => {
@@ -18,9 +20,21 @@ export async function readLibraryHtml(
   path: string,
   root?: string
 ): Promise<{ bytes: Buffer; path: string }> {
-  if (!isAbsolute(path) || extname(path).toLowerCase() !== '.html') {
+  if (artifactCategory(path) !== 'html') {
     throw new Error('Expected an absolute HTML file')
   }
+  return readLibraryArtifact(path, root, true)
+}
+
+export async function readLibraryArtifact(
+  path: string,
+  root?: string,
+  html = artifactCategory(path) === 'html'
+): Promise<{ bytes: Buffer; path: string }> {
+  if (!isAbsolute(path)) {
+    throw new Error('Expected an absolute artifact path')
+  }
+  const maxBytes = html ? MAX_BYTES : MAX_ARTIFACT_BYTES
   const canonical = await realpath(path)
   const canonicalRoot = root ? await realpath(root) : undefined
   if (canonicalRoot && !inside(canonicalRoot, canonical)) {
@@ -38,13 +52,13 @@ export async function readLibraryHtml(
     const stat = await handle.stat()
     if (
       !stat.isFile() ||
-      stat.size > MAX_BYTES ||
+      stat.size > maxBytes ||
       stat.ino !== initial.ino ||
       stat.dev !== initial.dev
     ) {
       throw new Error('Invalid HTML file')
     }
-    const bytes = await readLocalFileBounded(handle, MAX_BYTES, stat.size)
+    const bytes = await readLocalFileBounded(handle, maxBytes, stat.size)
     const latest = await lstat(path)
     if (
       latest.ino !== stat.ino ||
@@ -56,13 +70,35 @@ export async function readLibraryHtml(
     ) {
       throw new Error('HTML file changed during read')
     }
-    new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    if (bytes.includes(0)) {
-      throw new Error('Expected UTF-8 HTML')
+    if (html) {
+      new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      if (bytes.includes(0)) {
+        throw new Error('Expected UTF-8 HTML')
+      }
     }
     return { bytes, path: canonical }
   } finally {
     await handle.close()
+  }
+}
+
+export async function describeArtifact(bytes: Buffer, source: HtmlSource): Promise<HtmlRevision> {
+  const category = artifactCategory(source.path)
+  const filename = basename(source.path)
+  if (category === 'html') {
+    return { ...(await describeHtml(bytes, source)), category, filename }
+  }
+  const hash = digest(bytes)
+  return {
+    hash,
+    normalizedHash: hash,
+    size: bytes.length,
+    title: filename,
+    filename,
+    category,
+    summary: '',
+    sources: [source],
+    createdAt: source.observedAt
   }
 }
 
@@ -115,7 +151,7 @@ export async function describeHtml(bytes: Buffer, source: HtmlSource): Promise<H
       }
     }
   }
-  title = (title || heading || basename(source.path, '.html')).slice(0, 180)
+  title = (title || heading || basename(source.path, extname(source.path))).slice(0, 180)
   const normalized = html
     .replace(/^\uFEFF/, '')
     .split(/(<(?:script|style|pre|svg)\b[^>]*>[\s\S]*?<\/(?:script|style|pre|svg)\s*>)/gi)

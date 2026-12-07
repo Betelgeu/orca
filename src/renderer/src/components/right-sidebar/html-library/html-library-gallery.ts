@@ -3,6 +3,7 @@ import type {
   HtmlRevision,
   HtmlSource
 } from '../../../../../shared/html-library/html-library'
+import { revisionCategory } from '../../../../../shared/html-library/html-library'
 
 export type Scope = 'session' | 'workspace' | 'all' | 'favorites' | 'hidden'
 export type GalleryContext = {
@@ -65,9 +66,25 @@ function matches(entry: HtmlEntry, query: string, context: GalleryContext): bool
     [
       entryTitle(entry),
       entry.summary ?? entry.revisions.at(-1)?.suggestedSummary ?? entry.revisions.at(-1)?.summary,
-      entry.group,
-      ...entry.tags,
-      ...sources.map((source) => source.path)
+      revisionCategory(entry.revisions.at(-1)!),
+      { html: 'HTML', image: 'images 图片', document: 'documents 文档', other: '其他' }[
+        revisionCategory(entry.revisions.at(-1)!)
+      ],
+      entry.revisions.at(-1)?.filename,
+      ...sources.flatMap((source) => [
+        source.path,
+        source.sessionName,
+        source.sessionId,
+        source.workspaceId,
+        source.kind,
+        {
+          visual: '可视化',
+          attachment: '会话附件',
+          session: '会话文件',
+          manual: '手动导入',
+          directory: '关注目录'
+        }[source.kind]
+      ])
     ].join(' ')
   )
   return words.every((word) => text.includes(word))
@@ -79,14 +96,20 @@ function foldKey(entry: HtmlEntry, context: GalleryContext): string | undefined 
   if (!title || /^(?:untitled|report|html|document|无标题|报告)(?:\.html)?$/.test(title)) {
     return undefined
   }
-  const visual = revision.sources.filter(
-    (source) => source.kind === 'visual' && source.workspaceId && source.sessionId
-  )
+  const visual = revision.sources.filter((source) => source.workspaceId && source.sessionId)
   const keys = new Set(
     entry.revisions
       .flatMap((item) => item.sources)
-      .filter((source) => source.kind === 'visual' && source.workspaceId && source.sessionId)
-      .map((source) => JSON.stringify([source.host, source.workspaceId, source.sessionId, title]))
+      .filter((source) => source.workspaceId && source.sessionId)
+      .map((source) =>
+        JSON.stringify([
+          source.host,
+          source.workspaceId,
+          source.sessionId,
+          revisionCategory(revision),
+          title
+        ])
+      )
   )
   // A shared snapshot with several delivery conversations is not a same-conversation group.
   if (keys.size !== 1 || !visual.some((source) => inScope(source, context))) {

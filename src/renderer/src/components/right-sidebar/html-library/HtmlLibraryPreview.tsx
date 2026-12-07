@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Download, MessageSquare, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -13,13 +13,12 @@ import {
   DropdownMenuSubContent
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
-import { NativeChatVisualFrame } from '@/components/native-chat/media/visuals/NativeChatVisualFrame'
-import type { NativeChatVisualDocument } from '@/components/native-chat/media/visuals/native-chat-visual-read-client'
 import type {
   HtmlLibraryApi,
   HtmlLibraryAction,
   HtmlLibrarySnapshot
 } from '../../../../../shared/html-library/html-library'
+import { revisionCategory } from '../../../../../shared/html-library/html-library'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
 import {
   deliveryAnchor,
@@ -35,6 +34,8 @@ import {
   selectClass
 } from './html-library-display'
 import { toggleLibraryFold } from './HtmlLibraryGalleryCard'
+
+import { ArtifactPreviewContent } from './ArtifactPreviewContent'
 
 export function HtmlLibraryPreview({
   card,
@@ -57,14 +58,13 @@ export function HtmlLibraryPreview({
   const locale = useIntlLocale()
   const [selection, setSelection] = useState<{ id: string; hash: string } | null>(null)
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'follow'>('follow')
-  const [visual, setVisual] = useState<NativeChatVisualDocument | null>(null)
   const [edit, setEdit] = useState(false)
   const [merge, setMerge] = useState(false)
-  const theme = useRef<HTMLDivElement>(null)
   const entry = card.members.find((e) => e.id === selection?.id) ?? card.entry
   const revision =
     entry.revisions.find((r) => r.hash === selection?.hash) ?? entry.revisions.at(-1)!
   const hash = revision.hash
+  const category = revisionCategory(revision)
   const source = preferredSource(revision, context)
   const options = card.members.flatMap((e) =>
     e.revisions.map((r, index) => ({ entry: e, revision: r, index }))
@@ -72,25 +72,6 @@ export function HtmlLibraryPreview({
   const selectedIndex = options.findIndex(
     (o) => o.entry.id === entry.id && o.revision.hash === hash
   )
-  useEffect(() => {
-    setVisual(null)
-    let alive = true
-    void api
-      .read(hash)
-      .then((doc) => {
-        if (alive) {
-          setVisual(doc)
-        }
-      })
-      .catch(() => {
-        if (alive) {
-          reportError()
-        }
-      })
-    return () => {
-      alive = false
-    }
-  }, [api, hash, reportError])
   const sourceLabels = htmlSourceLabels(t)
   const suggestedIds = new Set(
     data.suggestions.flatMap((suggestion) =>
@@ -188,22 +169,24 @@ export function HtmlLibraryPreview({
             >
               {entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
             </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                {t('htmlLibrary.previewTheme', 'Preview theme')}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuItem onSelect={() => setThemePreference('follow')}>
-                  {t('htmlLibrary.followTheme', 'Follow app')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setThemePreference('light')}>
-                  {t('htmlLibrary.lightTheme', 'Light')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setThemePreference('dark')}>
-                  {t('htmlLibrary.darkTheme', 'Dark')}
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            {category === 'html' && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  {t('htmlLibrary.previewTheme', 'Preview theme')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuItem onSelect={() => setThemePreference('follow')}>
+                    {t('htmlLibrary.followTheme', 'Follow app')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setThemePreference('light')}>
+                    {t('htmlLibrary.lightTheme', 'Light')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setThemePreference('dark')}>
+                    {t('htmlLibrary.darkTheme', 'Dark')}
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             {revision.sources.some((s) => s !== source && s.sessionId && s.workspaceId) && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
@@ -247,6 +230,9 @@ export function HtmlLibraryPreview({
             >
               {t('htmlLibrary.copyPath', 'Copy source path')}
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void api.reveal(hash).catch(reportError)}>
+              {t('htmlLibrary.reveal', 'Reveal archived file')}
+            </DropdownMenuItem>
             {card.foldKey && (
               <DropdownMenuItem
                 onSelect={() => {
@@ -255,13 +241,13 @@ export function HtmlLibraryPreview({
                 }}
               >
                 {card.separated
-                  ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
+                  ? t('htmlLibrary.restoreFold', 'Fold same-name artifacts')
                   : t('htmlLibrary.separateFold', 'Show separately')}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => setMerge(true)}>
               {suggestedIds.size
-                ? t('htmlLibrary.similarMerge', 'Similar reports and merge')
+                ? t('htmlLibrary.similarMerge', 'Similar artifacts and merge')
                 : t('htmlLibrary.merge', 'Merge as versions')}
             </DropdownMenuItem>
             {entry.revisions.length > 1 && (
@@ -288,24 +274,14 @@ export function HtmlLibraryPreview({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div
-        ref={theme}
-        data-native-chat-scheme={themePreference === 'follow' ? undefined : themePreference}
-        className="native-chat-appearance min-h-0 flex-1 overflow-hidden"
-      >
-        {visual && (
-          <NativeChatVisualFrame
-            title={entryTitle(entry)}
-            document={visual}
-            themeScope={theme}
-            fixedViewport
-            onRetired={() => {
-              setVisual(null)
-              reportError()
-            }}
-          />
-        )}
-      </div>
+      <ArtifactPreviewContent
+        key={hash}
+        entry={entry}
+        revision={revision}
+        api={api}
+        themePreference={themePreference}
+        reportError={reportError}
+      />
       {edit && (
         <HtmlLibraryEditDialog
           entry={entry}

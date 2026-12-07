@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { CalendarClock, MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -23,9 +23,18 @@ import { HtmlLibraryPreview } from './HtmlLibraryPreview'
 import type { GalleryCard, GalleryContext } from './html-library-gallery'
 import { useHtmlLibrarySession, useHtmlLibraryView } from './html-library-view-state'
 import { HtmlLibraryDirectories } from './HtmlLibraryDirectories'
+import { ArtifactHistory } from './ArtifactHistory'
+import { HTML_LIBRARY_GALLERY_PATH } from './html-library-display'
+import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
+import { findWorkspaceShowingDoc } from '@/lib/browser/documents/workspace-doc-tab-lookup'
+import { activateBrowserWorkspaceTab } from '@/lib/browser/workspace/browser-workspace-tab-activation'
 
 const EMPTY: HtmlLibrarySnapshot = { entries: [], suggestions: [], directories: [] }
-export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
+export default function HtmlLibraryWorkspacePanel({
+  history = false
+}: {
+  history?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const workspace = useAppStore((s) => s.activeWorkspaceKey)
   const tab = useAppStore(selectFrontTab)
@@ -34,10 +43,13 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
   const group = useBotGroupForWorkspace(workspace)
   const groupMembers = useBotGroupMembers(group)
   const groupId = group?.id
-  const scope = useHtmlLibraryView((state) => state.scope)
+  const sidebarScope = useHtmlLibraryView((state) => state.scope)
+  const [historyScope, setHistoryScope] = useState<GalleryContext['scope']>('all')
+  const scope = history ? historyScope : sidebarScope
   const update = useHtmlLibraryView((state) => state.update)
   const session = useHtmlLibrarySession(workspace, activeSession, groupId)
-  const setScope = (next: typeof scope): void => update({ scope: next })
+  const setScope = (next: typeof scope): void =>
+    history ? setHistoryScope(next) : update({ scope: next })
   const [data, setData] = useState(EMPTY)
   const [quick, setQuick] = useState<GalleryCard | null>(null)
   const [busy, setBusy] = useState(false)
@@ -133,10 +145,32 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
     : bot
       ? t('htmlLibrary.botScope', 'Current bot')
       : t('htmlLibrary.workspace', 'Workspace')
+  const openHistory = (): void => {
+    const state = useAppStore.getState()
+    if (!state.activeWorktreeId) {
+      return
+    }
+    const worktreeId = state.activeWorktreeId
+    const docLocation = {
+      kind: 'workspace-doc' as const,
+      worktreeId,
+      filePath: HTML_LIBRARY_GALLERY_PATH
+    }
+    const existing = findWorkspaceShowingDoc(state, docLocation)
+    if (existing && activateBrowserWorkspaceTab({ worktreeId, ...existing })) {
+      return
+    }
+    state.createBrowserTab(worktreeId, ORCA_BROWSER_BLANK_URL, {
+      docLocation,
+      title: t('htmlLibrary.history', 'Artifact history'),
+      browserRuntimeEnvironmentId: null,
+      activate: true
+    })
+  }
   if (!api) {
     return (
       <div className="p-4 text-xs text-muted-foreground">
-        {t('htmlLibrary.unavailable', 'HTML library is available on the desktop host.')}
+        {t('htmlLibrary.unavailable', 'Artifact library is available on the desktop host.')}
       </div>
     )
   }
@@ -152,7 +186,6 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
         event.preventDefault()
         event.stopPropagation()
         const paths = Array.from(event.dataTransfer.files)
-          .filter((f) => /\.html$/i.test(f.name))
           .map((f) => window.api.fs.getPathForFile?.(f))
           .filter((p): p is string => Boolean(p))
         if (paths.length) {
@@ -162,8 +195,16 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
     >
       <div className="flex min-h-10 shrink-0 items-center gap-1 px-3 py-1.5">
         <span className="min-w-0 flex-1 truncate font-medium">
-          {t('htmlLibrary.title', 'HTML Library')}
+          {history
+            ? t('htmlLibrary.history', 'Artifact history')
+            : t('htmlLibrary.title', 'Artifact Library')}
         </span>
+        {!history && (
+          <Button variant="ghost" size="xs" onClick={openHistory}>
+            <CalendarClock />
+            {t('htmlLibrary.history', 'Artifact history')}
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
@@ -172,7 +213,7 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem disabled={busy} onSelect={() => importFiles()}>
-              {t('htmlLibrary.import', 'Import HTML')}
+              {t('htmlLibrary.import', 'Import artifacts')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setDirectories(true)}>
               {t('htmlLibrary.folders', 'Watched folders')}
@@ -203,15 +244,26 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
           {t('htmlLibrary.error', 'Could not complete the operation. Try again.')}
         </div>
       )}
-      <HtmlLibraryList
-        data={data}
-        context={context}
-        setScope={setScope}
-        workspaceLabel={workspaceLabel}
-        quickLook={setQuick}
-        action={action}
-        importFiles={() => importFiles()}
-      />
+      {history ? (
+        <ArtifactHistory
+          data={data}
+          context={context}
+          setScope={setScope}
+          workspaceLabel={workspaceLabel}
+          quickLook={setQuick}
+          action={action}
+        />
+      ) : (
+        <HtmlLibraryList
+          data={data}
+          context={context}
+          setScope={setScope}
+          workspaceLabel={workspaceLabel}
+          quickLook={setQuick}
+          action={action}
+          importFiles={() => importFiles()}
+        />
+      )}
       <Dialog
         open={Boolean(quickCard)}
         onOpenChange={(open) => {

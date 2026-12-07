@@ -1,19 +1,11 @@
-import { homedir } from 'node:os'
-import { isAbsolute, join, parse, resolve } from 'node:path'
+import { join } from 'node:path'
 import { readdir, realpath } from 'node:fs/promises'
-import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { parseNativeChatVisualDirectiveLine } from '../../shared/native-chat/visuals/native-chat-visual-directive'
-import { nativeChatAttachmentPaths } from '../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { isPersonWorkspaceKey } from '../../shared/workspace/identity/person-workspace-key'
 import { workspaceKeyOfRow } from '../../shared/workspace/identity/workspace-scope'
-import type { HtmlSourceKind } from '../../shared/html-library/html-library'
 import { botItemMailOwner } from '../../shared/bots/bot-item-owner'
 import { nativeChatScratchFolderFor } from '../native-chat/conversation-files/native-chat-scratch-folder'
-import {
-  agentSessionAttachmentStoreRoot,
-  parseAgentSessionAttachmentStorePath
-} from '../native-chat/agent-session-attachments/agent-session-attachment-references'
+import { agentSessionAttachmentStoreRoot } from '../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import {
   getStructuredAgentSessionHost,
@@ -23,82 +15,9 @@ import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wi
 import type { HtmlLibraryStore } from './html-library-store'
 import { HtmlLibrarySourceMonitor } from './html-library-source-monitor'
 
-type Candidate = { path: string; root: string; kind: HtmlSourceKind }
-
-export function htmlCandidates(
-  item: AgentJournalRenderItem,
-  scratch: string,
-  attachments: string,
-  launchDirectory?: string
-): Candidate[] {
-  const result: Candidate[] = []
-  const add = (path: string, root: string, kind: HtmlSourceKind): void => {
-    if (/\.html$/i.test(path) && result.length < 32 && !result.some((r) => r.path === path)) {
-      result.push({ path, root, kind })
-    }
-  }
-  const project = (path: string): void => {
-    if (
-      !launchDirectory ||
-      !isAbsolute(launchDirectory) ||
-      resolve(launchDirectory) === resolve(homedir()) ||
-      resolve(launchDirectory) === parse(launchDirectory).root
-    ) {
-      return
-    }
-    add(resolve(launchDirectory, path), launchDirectory, 'session')
-  }
-  const body = item.body
-  if (body.kind === 'diff') {
-    for (const path of body.paths ?? [body.path]) {
-      project(path)
-    }
-  }
-  if (
-    body.kind === 'tool-call' &&
-    body.state === 'completed' &&
-    /write|edit|patch|create/i.test(body.name) &&
-    body.input &&
-    typeof body.input === 'object'
-  ) {
-    for (const [key, value] of Object.entries(body.input)) {
-      if (
-        ['path', 'file_path', 'filePath', 'filename'].includes(key) &&
-        typeof value === 'string'
-      ) {
-        project(value)
-      }
-    }
-  }
-  if (body.kind === 'message') {
-    for (const block of body.blocks) {
-      if (block.type !== 'text') {
-        continue
-      }
-      for (const path of nativeChatAttachmentPaths(block.text)) {
-        if (parseAgentSessionAttachmentStorePath(attachments, path)) {
-          add(path, attachments, 'attachment')
-        }
-      }
-      if (body.role !== 'assistant') {
-        continue
-      }
-      for (const line of block.text.split('\n')) {
-        const visual = parseNativeChatVisualDirectiveLine(line)
-        if (visual) {
-          add(join(scratch, visual.file), scratch, 'visual')
-        }
-      }
-      for (const match of block.text.matchAll(/`([^`\n]+\.html)`|\]\(([^)\n]+\.html)\)/gi)) {
-        const path = match[1] ?? match[2]
-        if (path && !/^[a-z]+:\/\//i.test(path)) {
-          project(path)
-        }
-      }
-    }
-  }
-  return result
-}
+import { htmlCandidates, isNoise } from './artifact-candidates'
+import { scanWorkspaceDeliverables } from './artifact-workspace-scan'
+export { htmlCandidates } from './artifact-candidates'
 
 export class HtmlLibraryCapture {
   private host: StructuredAgentSessionHost | null = null
@@ -178,7 +97,7 @@ export class HtmlLibraryCapture {
         continue
       }
       const files = await readdir(root, { withFileTypes: true }).catch(() => [])
-      for (const file of files.filter((f) => f.isFile() && /\.html$/i.test(f.name)).slice(0, 200)) {
+      for (const file of files.filter((f) => f.isFile() && !isNoise(f.name)).slice(0, 200)) {
         await this.library
           .capture(
             {
@@ -227,6 +146,7 @@ export class HtmlLibraryCapture {
           const workspaceRoot = await host.deps
             .resolveWorkspacePath?.(record.location.workspaceId)
             .catch(() => undefined)
+          let observedNewItems = false
           for (let pageNumber = 0; pageNumber < 20 && !this.stopped; pageNumber++) {
             const result = await host.history(
               { sessionId, direction: 'after', cursor, limit: 100 },
@@ -239,6 +159,7 @@ export class HtmlLibraryCapture {
               cursor = { epoch: page.epoch, sequence: 0 }
               continue
             }
+            observedNewItems ||= page.items.length > 0
             for (const item of page.items) {
               for (const candidate of htmlCandidates(
                 item,
@@ -253,6 +174,7 @@ export class HtmlLibraryCapture {
                       path: candidate.path,
                       kind: candidate.kind,
                       sessionId,
+                      sessionName: record.conversationName,
                       workspaceId: workspaceKeyOfRow(record.location.workspaceId),
                       messageId: item.itemId,
                       delivery: item.body.kind === 'message' && item.body.role === 'assistant',
@@ -271,6 +193,25 @@ export class HtmlLibraryCapture {
             await this.library.setCursor(sessionId, cursor)
             if (!page.hasNewer) {
               break
+            }
+          }
+          if (observedNewItems && !this.stopped) {
+            const root = workspaceRoot ?? record.launchDirectory
+            for (const file of await scanWorkspaceDeliverables(root, record.createdAt)) {
+              if (this.stopped) {
+                break
+              }
+              await this.library
+                .capture(
+                  {
+                    host: LOCAL_EXECUTION_HOST_ID,
+                    kind: 'directory',
+                    workspaceId: workspaceKeyOfRow(record.location.workspaceId),
+                    ...file
+                  },
+                  root
+                )
+                .catch(() => {})
             }
           }
         } catch {

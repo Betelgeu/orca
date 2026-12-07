@@ -65,8 +65,7 @@ export function registerHtmlLibraryHandlers(): void {
       paths ??
       (
         await dialog.showOpenDialog({
-          properties: ['openFile', 'multiSelections'],
-          filters: [{ name: 'HTML', extensions: ['html'] }]
+          properties: ['openFile', 'multiSelections']
         })
       ).filePaths
     for (const path of selected.slice(0, 100)) {
@@ -104,13 +103,15 @@ export function registerHtmlLibraryHandlers(): void {
     return list()
   })
   handle('read', (hash: string) => library.read(hash))
+  handle('readPreview', (hash: string) => library.readPreview(hash))
+  handle('reveal', async (hash: string) => shell.showItemInFolder(await library.snapshotPath(hash)))
   ipcMain.handle('htmlLibrary:download', async (event, id: string, hash?: string) => {
     if (!isTrustedBrowserRenderer(event.sender) || event.senderFrame !== event.sender.mainFrame) {
       throw new Error('Untrusted HTML library request')
     }
     const { bytes, filename } = await library.downloadSnapshot(id, hash)
     const parent = BrowserWindow.fromWebContents(event.sender)
-    const options = { defaultPath: filename, filters: [{ name: 'HTML', extensions: ['html'] }] }
+    const options = { defaultPath: filename }
     const { canceled, filePath } = parent
       ? await dialog.showSaveDialog(parent, options)
       : await dialog.showSaveDialog(options)
