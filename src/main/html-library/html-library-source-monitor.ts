@@ -53,7 +53,10 @@ export class HtmlLibrarySourceMonitor {
           if (this.fingerprints.get(source.path) === fingerprint) {
             continue
           }
-          await this.library.capture({ ...source, observedAt: Date.now() }, dirname(source.path))
+          await this.library.capture(
+            { ...source, messageId: undefined, delivery: false, observedAt: Date.now() },
+            dirname(source.path)
+          )
           this.fingerprints.set(source.path, fingerprint)
         } catch {
           // Missing source files do not affect their archived snapshots.

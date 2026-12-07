@@ -24,6 +24,30 @@ describe('HTML library durable state', () => {
   const capture = (path: string, observedAt: number, sessionId: string) =>
     library.capture({ host: 'local', path, kind: 'session', observedAt, sessionId }, sources)
 
+  it('exports only verified bytes belonging to the requested entry even after the source changes', async () => {
+    const path = join(sources, 'original.html')
+    const original = Buffer.from('<title>CON.html</title><h1>Original</h1>')
+    await writeFile(path, original)
+    await capture(path, 1, 'a')
+    const entry = (await library.list()).entries[0]
+    const hash = entry.revisions[0].hash
+    await writeFile(path, '<h1>Changed</h1>')
+    await library.action({ kind: 'update', id: entry.id, metadata: { title: 'CON.html' } })
+    expect(await library.downloadSnapshot(entry.id, hash)).toEqual({
+      bytes: original,
+      filename: '_CON.html'
+    })
+    await library.action({
+      kind: 'update',
+      id: entry.id,
+      metadata: { title: 'RFC: 设计.html.html. ' }
+    })
+    expect((await library.downloadSnapshot(entry.id)).filename).toBe('RFC_ 设计.html')
+    await expect(library.downloadSnapshot('other-entry', hash)).rejects.toThrow()
+    await writeFile(join(library.root, 'blobs', `${hash}.html`), 'tampered')
+    await expect(library.downloadSnapshot(entry.id, hash)).rejects.toThrow('integrity')
+  })
+
   it('shares exact bytes but preserves edits, provenance, hidden state and source files through restart', async () => {
     const first = join(sources, 'first.html')
     const second = join(sources, 'copy.html')

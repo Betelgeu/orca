@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  ArrowLeft,
-  FolderPlus,
-  Grid2X2,
-  List,
-  Maximize2,
-  MoreHorizontal,
-  Plus,
-  RefreshCw,
-  Sparkles,
-  Square
-} from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,20 +20,12 @@ import type {
 } from '../../../../../shared/html-library/html-library'
 import { HtmlLibraryList } from './HtmlLibraryList'
 import { HtmlLibraryPreview } from './HtmlLibraryPreview'
-import {
-  entryTitle,
-  IconButton,
-  HTML_LIBRARY_GALLERY_PATH,
-  openLibraryEntry,
-  openLibraryPage
-} from './html-library-display'
+import type { GalleryCard, GalleryContext } from './html-library-gallery'
 import { useHtmlLibrarySession, useHtmlLibraryView } from './html-library-view-state'
-import { HtmlLibraryThumbnail } from './HtmlLibraryThumbnail'
-import { HtmlLibraryNavigation } from './HtmlLibraryNavigation'
 import { HtmlLibraryDirectories } from './HtmlLibraryDirectories'
 
 const EMPTY: HtmlLibrarySnapshot = { entries: [], suggestions: [], directories: [] }
-export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): React.JSX.Element {
+export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
   const t = useTranslate()
   const workspace = useAppStore((s) => s.activeWorkspaceKey)
   const tab = useAppStore(selectFrontTab)
@@ -54,14 +35,11 @@ export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): 
   const groupMembers = useBotGroupMembers(group)
   const groupId = group?.id
   const scope = useHtmlLibraryView((state) => state.scope)
-  const gallery = useHtmlLibraryView((state) => state.gallery)
   const update = useHtmlLibraryView((state) => state.update)
   const session = useHtmlLibrarySession(workspace, activeSession, groupId)
   const setScope = (next: typeof scope): void => update({ scope: next })
   const [data, setData] = useState(EMPTY)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [quick, setQuick] = useState<string | null>(null)
-  const [visibleIds, setVisibleIds] = useState<string[]>([])
+  const [quick, setQuick] = useState<GalleryCard | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [directories, setDirectories] = useState(false)
@@ -77,9 +55,8 @@ export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): 
     return () => unsubscribe?.()
   }, [api, refresh])
   useEffect(() => {
-    setSelected(null)
     setQuick(null)
-  }, [workspace, groupId])
+  }, [workspace, groupId, activeSession])
   const perform = async (operation: () => Promise<HtmlLibrarySnapshot>): Promise<void> => {
     setBusy(true)
     setError(false)
@@ -136,25 +113,21 @@ export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): 
       ),
     [groupMembers]
   )
-  const entry = data.entries.find((e) => e.id === selected)
-  const quickEntry = data.entries.find((e) => e.id === quick)
-  const visibleEntries = visibleIds.flatMap(
-    (id) => data.entries.find((candidate) => candidate.id === id) ?? []
-  )
-  const openQuick = (id: string, ids: string[]): void => {
-    setVisibleIds(ids)
-    setQuick(id)
-  }
-  const selectEntry = (id: string, ids: string[]): void => {
-    setVisibleIds(ids)
-    if (wide) {
-      setQuick(id)
-    } else {
-      setSelected(id)
-    }
-  }
-  const selectBack = (): void => setSelected(null)
-  const reportError = useCallback((): void => setError(true), [])
+  const context: GalleryContext = { scope, session, workspace, groupSessions, groupWorkspaces }
+  const currentEntry = quick && data.entries.find((e) => e.id === quick.entry.id)
+  const quickCard =
+    currentEntry && quick
+      ? {
+          ...quick,
+          entry: currentEntry,
+          members: quick.members.flatMap(
+            (member) => data.entries.find((e) => e.id === member.id) ?? []
+          )
+        }
+      : null
+  const reportError = useCallback((): void => {
+    toast.error(t('htmlLibrary.error', 'Could not complete the operation. Try again.'))
+  }, [t])
   const workspaceLabel = group
     ? t('htmlLibrary.groupScope', 'Group')
     : bot
@@ -187,164 +160,60 @@ export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): 
         }
       }}
     >
-      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-1 px-3 py-1.5">
-        {entry && (
-          <IconButton label={t('htmlLibrary.back', 'Back')} onClick={selectBack}>
-            <ArrowLeft />
-          </IconButton>
-        )}
+      <div className="flex min-h-10 shrink-0 items-center gap-1 px-3 py-1.5">
         <span className="min-w-0 flex-1 truncate font-medium">
-          {entry ? entryTitle(entry) : t('htmlLibrary.title', 'HTML Library')}
+          {t('htmlLibrary.title', 'HTML Library')}
         </span>
-        {entry ? (
-          <HtmlLibraryNavigation
-            id={entry.id}
-            navigate={setSelected}
-            visibleEntries={visibleEntries}
-          />
-        ) : (
-          <>
-            <Button
-              variant="secondary-pill"
-              size="xs"
-              aria-label={t('htmlLibrary.import', 'Import HTML')}
-              onClick={() => importFiles()}
-              disabled={busy}
-            >
-              <Plus />
-              {t('htmlLibrary.add', 'Add')}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
+              <MoreHorizontal />
             </Button>
-            <IconButton
-              label={
-                gallery
-                  ? t('htmlLibrary.listView', 'List view')
-                  : t('htmlLibrary.galleryView', 'Gallery view')
-              }
-              onClick={() => update({ gallery: !gallery })}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={busy} onSelect={() => importFiles()}>
+              {t('htmlLibrary.import', 'Import HTML')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setDirectories(true)}>
+              {t('htmlLibrary.folders', 'Watched folders')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={busy} onSelect={() => void perform(api.organize)}>
+              {data.organizing
+                ? t('htmlLibrary.cancelOrganize', 'Cancel AI organization')
+                : t('htmlLibrary.organize', 'AI organize')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void action({ kind: 'autoOrganize', enabled: !data.autoOrganize })}
             >
-              {gallery ? <List /> : <Grid2X2 />}
-            </IconButton>
-            {!wide && (
-              <IconButton
-                label={t('htmlLibrary.wideGallery', 'Wide gallery')}
-                onClick={() =>
-                  openLibraryPage(
-                    workspace,
-                    HTML_LIBRARY_GALLERY_PATH,
-                    t('htmlLibrary.title', 'HTML Library')
-                  )
-                }
-              >
-                <Maximize2 />
-              </IconButton>
-            )}
-            <IconButton
-              label={
-                data.organizing
-                  ? t('htmlLibrary.cancelOrganize', 'Cancel AI organization')
-                  : t('htmlLibrary.organize', 'AI organize')
-              }
-              onClick={() => void perform(api.organize)}
-              disabled={busy}
-            >
-              {data.organizing ? <Square /> : <Sparkles />}
-            </IconButton>
-            <IconButton
-              label={t('htmlLibrary.refresh', 'Refresh')}
-              onClick={() => void perform(api.list)}
-              disabled={busy}
-            >
-              <RefreshCw className={busy ? 'animate-spin' : ''} />
-            </IconButton>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onSelect={() =>
-                    void action({ kind: 'autoOrganize', enabled: !data.autoOrganize })
-                  }
-                >
-                  {data.autoOrganize
-                    ? t('htmlLibrary.disableAuto', 'Disable background AI organization')
-                    : t('htmlLibrary.enableAuto', 'Enable background AI organization')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setDirectories(true)}>
-                  <FolderPlus />
-                  {t('htmlLibrary.folders', 'Watched folders')}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    selectBack()
-                    setScope('hidden')
-                  }}
-                >
-                  {t('htmlLibrary.hidden', 'Hidden')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        )}
+              {data.autoOrganize
+                ? t('htmlLibrary.disableAuto', 'Disable background AI organization')
+                : t('htmlLibrary.enableAuto', 'Enable background AI organization')}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={busy} onSelect={() => void perform(api.list)}>
+              {t('htmlLibrary.refresh', 'Refresh')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setScope('hidden')}>
+              {t('htmlLibrary.hidden', 'Hidden')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {error && (
         <div role="alert" className="border-b px-3 py-2 text-xs text-destructive">
           {t('htmlLibrary.error', 'Could not complete the operation. Try again.')}
         </div>
       )}
-      {entry && (
-        <>
-          <HtmlLibraryPreview
-            key={entry.id}
-            entry={entry}
-            data={data}
-            workspace={workspace}
-            api={api}
-            selectBack={selectBack}
-            action={action}
-            reportError={reportError}
-          />
-          <div className="scrollbar-sleek flex shrink-0 gap-2 overflow-x-auto border-t p-2">
-            {visibleEntries.map((candidate) => (
-              <button
-                key={candidate.id}
-                type="button"
-                aria-label={entryTitle(candidate)}
-                onClick={() => setSelected(candidate.id)}
-                className={`w-20 shrink-0 rounded-xl ${candidate.id === entry.id ? 'ring-2 ring-ring' : ''}`}
-              >
-                <HtmlLibraryThumbnail
-                  key={candidate.revisions.at(-1)!.hash}
-                  hash={candidate.revisions.at(-1)!.hash}
-                />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className={`min-h-0 flex-1 flex-col ${entry ? 'hidden' : 'flex'}`}>
-        <HtmlLibraryList
-          data={data}
-          scope={scope}
-          setScope={setScope}
-          session={session}
-          workspace={workspace}
-          groupSessions={groupSessions}
-          groupWorkspaces={groupWorkspaces}
-          workspaceLabel={workspaceLabel}
-          select={selectEntry}
-          quickLook={openQuick}
-          openWide={(candidate) =>
-            openLibraryEntry(workspace, candidate, candidate.revisions.at(-1)!.hash)
-          }
-          action={action}
-          importFiles={() => importFiles()}
-        />
-      </div>
+      <HtmlLibraryList
+        data={data}
+        context={context}
+        setScope={setScope}
+        workspaceLabel={workspaceLabel}
+        quickLook={setQuick}
+        action={action}
+        importFiles={() => importFiles()}
+      />
       <Dialog
-        open={Boolean(quickEntry)}
+        open={Boolean(quickCard)}
         onOpenChange={(open) => {
           if (!open) {
             setQuick(null)
@@ -356,31 +225,17 @@ export default function HtmlLibraryWorkspacePanel({ wide }: { wide: boolean }): 
           surface="panel"
           className="flex h-[85dvh] flex-col overflow-hidden sm:max-w-[min(1100px,calc(100%-2rem))]"
         >
-          {quickEntry && (
-            <>
-              <div className="flex shrink-0 items-center gap-3 border-b px-4 py-2 pr-12">
-                <HtmlLibraryNavigation
-                  id={quickEntry.id}
-                  navigate={setQuick}
-                  visibleEntries={visibleEntries}
-                  labels
-                />
-                <DialogTitle className="min-w-0 flex-1">
-                  <span className="block truncate">{entryTitle(quickEntry)}</span>
-                </DialogTitle>
-              </div>
-              <HtmlLibraryPreview
-                key={quickEntry.id}
-                entry={quickEntry}
-                data={data}
-                workspace={workspace}
-                api={api}
-                selectBack={() => setQuick(null)}
-                closeOnWide
-                action={action}
-                reportError={reportError}
-              />
-            </>
+          {quickCard && (
+            <HtmlLibraryPreview
+              key={quickCard.entry.id}
+              card={quickCard}
+              data={data}
+              context={context}
+              api={api}
+              selectBack={() => setQuick(null)}
+              action={action}
+              reportError={reportError}
+            />
           )}
         </DialogContent>
       </Dialog>

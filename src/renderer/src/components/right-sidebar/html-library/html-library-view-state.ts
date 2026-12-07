@@ -1,33 +1,29 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import { useEffect } from 'react'
 import type { Scope } from './html-library-display'
 
 type ViewState = {
   scope: Scope
   query: string
-  sourceFilter: string
-  tagFilter: string
-  groupFilter: string
-  gallery: boolean
+  separated: string[]
   contextWorkspace: string | null
   contextSession?: string
-  selectionMode: boolean
-  selectedIds: string[]
   update: (patch: Partial<Omit<ViewState, 'update'>>) => void
 }
 
-export const useHtmlLibraryView = create<ViewState>((set) => ({
-  scope: 'workspace',
-  query: '',
-  sourceFilter: '',
-  tagFilter: '',
-  groupFilter: '',
-  gallery: true,
-  contextWorkspace: null,
-  selectionMode: false,
-  selectedIds: [],
-  update: (patch) => set(patch)
-}))
+export const useHtmlLibraryView = create<ViewState>()(
+  persist(
+    (set) => ({
+      scope: 'workspace',
+      query: '',
+      separated: [],
+      contextWorkspace: null,
+      update: (patch) => set(patch)
+    }),
+    { name: 'orca-html-library-folds', partialize: (state) => ({ separated: state.separated }) }
+  )
+)
 
 export function useHtmlLibrarySession(
   workspace: string | null,
@@ -42,9 +38,7 @@ export function useHtmlLibrarySession(
       update({
         contextWorkspace: workspace,
         contextSession: activeSession,
-        scope: activeSession && !groupId ? 'session' : 'workspace',
-        selectedIds: [],
-        selectionMode: false
+        scope: activeSession && !groupId ? 'session' : 'workspace'
       })
     }
   }, [activeSession, contextSession, contextWorkspace, groupId, update, workspace])

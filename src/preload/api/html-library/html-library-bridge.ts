@@ -7,6 +7,7 @@ export const htmlLibraryApi: HtmlLibraryApi = {
   addDirectory: () => ipcRenderer.invoke('htmlLibrary:addDirectory'),
   action: (action) => ipcRenderer.invoke('htmlLibrary:action', action),
   read: (hash) => ipcRenderer.invoke('htmlLibrary:read', hash),
+  download: (id, hash) => ipcRenderer.invoke('htmlLibrary:download', id, hash),
   readThumbnail: (hash, theme) => ipcRenderer.invoke('htmlLibrary:readThumbnail', hash, theme),
   onChanged: (listener) => {
     const handler = (): void => listener()

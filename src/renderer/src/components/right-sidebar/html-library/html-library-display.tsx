@@ -1,77 +1,95 @@
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type {
-  HtmlEntry,
-  HtmlSource,
-  HtmlSourceKind
-} from '../../../../../shared/html-library/html-library'
+import type { HtmlSource, HtmlSourceKind } from '../../../../../shared/html-library/html-library'
 import type { Translate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import { normalizeWorkspaceSessionKeyToWorkspaceId } from '../../../../../shared/workspace/identity/workspace-scope'
-import { htmlLibrarySnapshotPath } from '../../../../../shared/html-library/html-library'
-import { openExistingStructuredSession } from '@/lib/agent-session/open/open-existing-structured-session'
+import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
+import {
+  consumeBotLinkItem,
+  targetDeliveryMessage,
+  useBotLinkItemTarget
+} from '@/lib/agent-session/open/bot-link-item-target'
+import { useAppStore } from '@/store'
+import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
+import { botHostTarget } from '@/lib/bot-hosts'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import { toast } from 'sonner'
+import { deliveryAnchor } from './html-library-gallery'
+export type { Scope } from './html-library-gallery'
 
-export type Scope = 'session' | 'workspace' | 'all' | 'favorites' | 'hidden'
 export const selectClass =
   'h-7 min-w-0 max-w-full rounded-md border border-input bg-background px-1.5 text-xs'
-export const entryTitle = (entry: HtmlEntry): string =>
-  entry.title ?? entry.revisions.at(-1)?.suggestedTitle ?? entry.revisions.at(-1)?.title ?? ''
-
 export const HTML_LIBRARY_GALLERY_PATH = '/.orca-html-library/gallery'
 
-export function openLibraryPage(workspace: string | null, path: string, title: string): void {
-  if (!workspace) {
-    return
-  }
-  const state = useAppStore.getState()
-  const worktreeId = normalizeWorkspaceSessionKeyToWorkspaceId(workspace)
-  if (path === HTML_LIBRARY_GALLERY_PATH) {
-    const browser = state.browserTabsByWorktree[worktreeId]?.find(
-      (tab) => tab.docLocation?.filePath === path
-    )
-    const tab =
-      browser &&
-      state.unifiedTabsByWorktree[worktreeId]?.find(
-        (candidate) => candidate.contentType === 'browser' && candidate.entityId === browser.id
-      )
-    if (browser && tab) {
-      state.activateTab(tab.id)
-      state.setActiveBrowserTab(browser.id, worktreeId)
-      return
-    }
-  }
-  state.createBrowserTab(worktreeId, ORCA_BROWSER_BLANK_URL, {
-    docLocation: { kind: 'workspace-doc', worktreeId, filePath: path },
-    title,
-    browserRuntimeEnvironmentId: null,
-    activate: true
-  })
-}
-
-export function openLibraryEntry(workspace: string | null, entry: HtmlEntry, hash: string): void {
-  openLibraryPage(workspace, htmlLibrarySnapshotPath(hash), entryTitle(entry))
-}
+let sourceRequest = 0
 
 export function goToLibrarySourceChat(source: HtmlSource, reportError: () => void): void {
-  if (!source.sessionId || !source.workspaceId) {
+  if (!source.sessionId || !source.workspaceId || source.host !== LOCAL_EXECUTION_HOST_ID) {
     return
   }
-  void openExistingStructuredSession(
-    {
-      sessionId: source.sessionId,
+  const request = ++sourceRequest
+  const pending = useBotLinkItemTarget.getState().target
+  if (pending?.delivery) {
+    consumeBotLinkItem(pending)
+  }
+  const sessionId = source.sessionId
+  const session = {
+    structuredSession: {
+      sessionId,
       workspaceId: normalizeWorkspaceSessionKeyToWorkspaceId(source.workspaceId)
-    },
-    {
-      target: { kind: 'local' },
-      present: (outcome) => {
-        if (outcome !== 'activated') {
-          reportError()
-        }
-      }
     }
-  ).catch(reportError)
+  }
+  void activateAiVaultStructuredSession(session, undefined, botHostTarget(LOCAL_EXECUTION_HOST_ID))
+    .then((opened) => {
+      if (request !== sourceRequest || !opened) {
+        return
+      }
+      if (deliveryAnchor(source) && source.messageId) {
+        const target = targetDeliveryMessage(sessionId, source.messageId)
+        const stop = useAppStore.subscribe((state, previous) => {
+          if (
+            selectFrontTab(state)?.id !== selectFrontTab(previous)?.id ||
+            state.activeWorkspaceKey !== previous.activeWorkspaceKey ||
+            state.activeWorkspaceExecutionHostId !== previous.activeWorkspaceExecutionHostId ||
+            state.activeView !== previous.activeView
+          ) {
+            consumeBotLinkItem(target)
+          }
+        })
+        const unsubscribe = useBotLinkItemTarget.subscribe((state) => {
+          if (state.target !== target) {
+            stop()
+            unsubscribe()
+            clearTimeout(timer)
+          }
+        })
+        const timer = setTimeout(() => {
+          if (useBotLinkItemTarget.getState().target === target) {
+            consumeBotLinkItem(target)
+            reportError()
+          }
+        }, 30_000)
+      }
+    })
+    .catch(reportError)
 }
+
+export function downloadLibraryEntry(
+  id: string,
+  hash: string,
+  t: Translate,
+  reportError: () => void
+): void {
+  void window.api.htmlLibrary
+    ?.download(id, hash)
+    .then((saved) => {
+      if (saved) {
+        toast.success(t('htmlLibrary.downloaded', 'HTML saved'))
+      }
+    })
+    .catch(reportError)
+}
+
 export function IconButton({
   label,
   children,

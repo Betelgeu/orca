@@ -255,6 +255,7 @@ export class HtmlLibraryCapture {
                       sessionId,
                       workspaceId: workspaceKeyOfRow(record.location.workspaceId),
                       messageId: item.itemId,
+                      delivery: item.body.kind === 'message' && item.body.role === 'assistant',
                       botId:
                         item.body.kind === 'message'
                           ? (item.body.itemOwner ?? botItemMailOwner(item.body.from))?.botId

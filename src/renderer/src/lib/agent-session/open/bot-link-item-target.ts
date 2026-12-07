@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 export type BotLinkItemTarget = { sessionId: string; itemId: string }
 /** Without an item: the chat's newest output. */
-export type BotLinkTarget = { sessionId: string; itemId?: string }
+export type BotLinkTarget = { sessionId: string; itemId?: string; delivery?: true }
 
 /** Scroll once; the selected pending prompt stays selected until it resolves. */
 export const useBotLinkItemTarget = create<{
@@ -13,6 +13,12 @@ export const useBotLinkItemTarget = create<{
 export function targetBotLinkItem(sessionId: string, itemId?: string): void {
   const target = itemId ? { sessionId, itemId } : null
   useBotLinkItemTarget.setState({ target, prompt: target })
+}
+
+export function targetDeliveryMessage(sessionId: string, itemId: string): BotLinkTarget {
+  const target: BotLinkTarget = { sessionId, itemId, delivery: true }
+  useBotLinkItemTarget.setState({ target })
+  return target
 }
 
 /** Back to the chat's newest output, keeping any selected prompt. */

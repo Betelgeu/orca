@@ -21,6 +21,31 @@ import {
   type Organization
 } from './html-library-index'
 
+function downloadFilename(...candidates: (string | undefined)[]): string {
+  for (const candidate of [...candidates, 'report']) {
+    let stem = candidate
+      ?.normalize('NFKC')
+      .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '_')
+      .trim()
+      .replace(/[. ]+$/, '')
+      .replace(/(?:\.html)+$/i, '')
+      .replace(/[. ]+$/, '')
+    if (!stem) {
+      continue
+    }
+    if (
+      /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|conin\$|conout\$)$/i.test(stem.split('.')[0].trimEnd())
+    ) {
+      stem = `_${stem}`
+    }
+    return `${Array.from(stem)
+      .slice(0, 60)
+      .join('')
+      .replace(/[. ]+$/, '')}.html`
+  }
+  return 'report.html'
+}
+
 async function atomicWrite(path: string, bytes: Buffer | string): Promise<void> {
   const tmp = join(dirname(path), `.${randomUUID()}.tmp`)
   try {
@@ -202,12 +227,41 @@ export class HtmlLibraryStore {
       ) {
         throw new Error('Unknown HTML revision')
       }
-      const path = join(this.root, 'blobs', `${hash}.html`)
-      const { bytes } = await readLibraryHtml(path, join(this.root, 'blobs'))
-      if (digest(bytes) !== hash) {
-        throw new Error('HTML snapshot integrity check failed')
-      }
+      const { bytes, path } = await this.verifiedSnapshot(hash)
       return { html: bytes.toString('utf8'), path, revision: hash }
+    })
+  }
+
+  private async verifiedSnapshot(hash: string): Promise<{ bytes: Buffer; path: string }> {
+    if (!HASH.test(hash)) {
+      throw new Error('Unknown HTML revision')
+    }
+    const path = join(this.root, 'blobs', `${hash}.html`)
+    const { bytes } = await readLibraryHtml(path, join(this.root, 'blobs'))
+    if (digest(bytes) !== hash) {
+      throw new Error('HTML snapshot integrity check failed')
+    }
+    return { bytes, path }
+  }
+
+  downloadSnapshot(id: string, hash?: string): Promise<{ bytes: Buffer; filename: string }> {
+    return this.run(async (index) => {
+      const entry = index.entries.find((e) => e.id === id)
+      const revision =
+        hash === undefined ? entry?.revisions.at(-1) : entry?.revisions.find((r) => r.hash === hash)
+      if (!entry || !revision) {
+        throw new Error('Unknown HTML revision')
+      }
+      const { bytes } = await this.verifiedSnapshot(revision.hash)
+      return {
+        bytes,
+        filename: downloadFilename(
+          entry.title,
+          revision.suggestedTitle,
+          revision.title,
+          revision.sources[0]?.path.split(/[\\/]/).at(-1)
+        )
+      }
     })
   }
 

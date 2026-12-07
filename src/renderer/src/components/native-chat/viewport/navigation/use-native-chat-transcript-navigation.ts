@@ -147,6 +147,7 @@ export function useNativeChatNavigation({
           messageId: target.id,
           requestId: nextRequestId(),
           fromLink: true,
+          highlight: target.highlight,
           offset: target.offset
         })
         return 'landed'
