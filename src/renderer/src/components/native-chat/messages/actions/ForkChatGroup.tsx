@@ -58,7 +58,9 @@ export function ForkChatGroup({
     () => DEFAULT
   )
   const count = children.length
-  const label = t('components.native-chat.forkGroup.childCount', '{{count}} branches', { count })
+  const label = t('auto.components.sidebar.WorktreeList.childCount', '{{count}} children', {
+    count
+  })
   const x = compact ? 12 : 16
   const to = x + 12
   return (

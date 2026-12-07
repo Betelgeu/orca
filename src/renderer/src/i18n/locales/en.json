@@ -24764,23 +24764,8 @@
       },
       "creationChatNotOpened": "Your worktree is ready, but the chat could not open. Retry to open it with your message.",
       "forkGroup": {
-        "childCount_one": "{{count}} branch",
-        "childCount_other": "{{count}} branches",
-        "newFork": "New fork in group",
-        "edit": "Edit group",
-        "name": "Group name",
-        "color": "Group color",
-        "done": "Done",
         "branch": "Fork",
-        "closeChat": "Close chat",
-        "colors": {
-          "blue": "Blue",
-          "purple": "Purple",
-          "green": "Green",
-          "amber": "Amber",
-          "red": "Red",
-          "gray": "Gray"
-        }
+        "closeChat": "Close chat"
       },
       "fork": {
         "action": "Fork from this response",
