@@ -13,7 +13,7 @@
 <h2 align="center">为 Antigravity 深度增强的多智能体 IDE。</h2>
 
 <p align="center">
-  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊。
+  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊与统一标签。
 </p>
 
 <h3 align="center"><a href="#快速开始"><ins>快速开始</ins></a> &nbsp;·&nbsp; <a href="#核心增强一览"><ins>效果展示 ↓</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/docs"><ins>Orca 文档 →</ins></a></h3>
@@ -85,27 +85,62 @@
   <img src="docs/assets/agy-powertools/beta-assist.png" alt="双语思考过程翻译与输入框意图预测" width="960" />
 </p>
 
-### 让每份 HTML 报告都看得见
+### 让每份 HTML 报告都看得见（HTML Library）
 
-项目、普通 Bot 和 Bot Group 共用原生右侧 **HTML 库（HTML Library）**：自动收集 `::orca-visual`、Bot 与会话附件以及明确写入的 `.html` 文件，通过本地内容寻址存储（CAS）保存快照与版本。主进程安全离屏生成真实首屏缩略图，窄栏单列、标准栏双列，宽屏可展开中央画廊 Tab（3–4 列）；相似报告支持双图并排比较、规则去重与后台轻量 AI 整理。
+项目、Bot 和 Bot Group 共用右侧 **HTML 库**，自动收集交付报告并保存本地快照。三行极简顶栏下就是实时缩略图照片墙；同一会话的同名报告默认折叠，可随时查看历史版本，不删除原件。导入、关注目录、AI 整理等低频操作收进 `⋯`。
 
 <table>
 <tr>
-<td width="33%" valign="top" align="center">
-  <strong>右侧栏画廊</strong><br />
-  <a href="docs/assets/agy-powertools/html-library-sidebar.png"><img src="docs/assets/agy-powertools/html-library-sidebar.png" alt="HTML 库右栏双列缩略图与相似报告并排对比" width="100%" /></a>
+<td width="50%" valign="top" align="center">
+  <strong>三行顶栏 · 同名报告折叠</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-v3-sidebar-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-sidebar-2x.png" alt="极简右栏照片墙，三份同名报告折叠在一张卡片内" width="100%" /></a>
 </td>
-<td width="67%" valign="top" align="center">
-  <strong>宽屏中央画廊</strong><br />
-  <a href="docs/assets/agy-powertools/html-library-gallery.png"><img src="docs/assets/agy-powertools/html-library-gallery.png" alt="中央 HTML 库 Tab 的四列视觉画廊、搜索筛选和版本标记" width="100%" /></a>
+<td width="50%" valign="top" align="center">
+  <strong>深色主题 · 低频操作菜单</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-v3-overflow-dark-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-overflow-dark-2x.png" alt="深色 HTML 库与右上角更多操作菜单" width="100%" /></a>
 </td>
 </tr>
 </table>
 
-点击报告即可在侧栏交互预览，并通过底部 Filmstrip 切换；聚焦报告按 `Space` 开启 Quick Look，使用上下方向键切换报告、`Esc` 返回画廊。完整支持简体中文及浅色、深色主题。
+点击报告即打开唯一的 **Quick Look** 大幅交互预览，一键下载 `.html` 快照，或精准跳回并高亮原始交付消息。聚焦卡片按 `Space` 预览，`Esc` 返回照片墙。
 
 <p align="center">
-  <img src="docs/assets/agy-powertools/html-library-quick-look.png" alt="Quick Look 大幅交互预览，支持切换报告、快照版本与主题" width="960" />
+  <a href="docs/assets/agy-powertools/html-library-v3-quick-look-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-quick-look-2x.png" alt="Quick Look 大幅交互预览、同名报告版本切换、下载和返回交付消息" width="960" /></a>
+</p>
+<p align="center">
+  <a href="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png" alt="从 HTML 库精准跳转到会话中的原始报告交付消息并高亮" width="960" /></a>
+</p>
+
+### 统一标签（Unified Tagging · `orca tag` &amp; `#tag` Search）
+
+Bot 可主动给会话、任务和报告贴标；HTML 自动继承来源会话、任务的标签。人工编辑优先，人工移除的标签不会被 Bot 自动恢复。无需新增管理页。
+
+```bash
+orca tag add session:here 架构
+orca tag add item:1 架构
+orca tag add 'html:<id>' 架构  # 将 <id> 换为报告 ID
+```
+
+从左侧栏会话标签，到任务、聊天、HTML 库搜索框，输入 `#架构` 即可定位；`Cmd+J` 也支持按标签全局检索。
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+  <strong>任务标签与筛选</strong><br />
+  <a href="docs/assets/agy-powertools/tags-items-filter-2x.png"><img src="docs/assets/agy-powertools/tags-items-filter-2x.png" alt="任务列表中的架构标签及筛选" width="100%" /></a>
+</td>
+<td width="50%" valign="top" align="center">
+  <strong>聊天搜索与人工编辑</strong><br />
+  <a href="docs/assets/agy-powertools/tags-chats-popover-2x.png"><img src="docs/assets/agy-powertools/tags-chats-popover-2x.png" alt="聊天列表按标签搜索，直接在弹窗编辑标签" width="100%" /></a>
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <a href="docs/assets/agy-powertools/tags-cmd-j-2x.png"><img src="docs/assets/agy-powertools/tags-cmd-j-2x.png" alt="Cmd+J 全局标签搜索同时定位任务和会话" width="960" /></a>
+</p>
+<p align="center">
+  <a href="docs/assets/agy-powertools/tags-html-inheritance-2x.png"><img src="docs/assets/agy-powertools/tags-html-inheritance-2x.png" alt="左侧会话标签与右侧 HTML 库自动继承的标签一致" width="960" /></a>
 </p>
 
 ### 跟上自己的 Fork
