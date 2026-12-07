@@ -1,12 +1,11 @@
 import { RefreshCw } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { formatResetsInCaption } from '../status-bar/usage/usage-reset-caption'
+import { useResetCountdownClock } from '../status-bar/usage/useResetCountdownClock'
 import { cn } from '@/lib/class-names'
-import {
-  computeDualRingArcs,
-  formatQuotaResetCountdown
-} from '../../../../shared/antigravity-powertools/agy-quota-math'
+import { computeDualRingArcs } from '../../../../shared/antigravity-powertools/agy-quota-math'
 import type {
   AgyDualRingQuotaSnapshot,
   AgyQuotaTone
@@ -148,6 +147,16 @@ export function AgyDualRingQuota({
   defaultOpen?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
+  const now = useResetCountdownClock([
+    quota.fiveHourResetsAtMs,
+    quota.weeklyResetsAtMs,
+    ...quota.pools.map((pool) => pool.resetsAtMs)
+  ])
+  const resetCaption = (at: number | null): string => {
+    const caption = formatResetsInCaption(at, now, locale, t)
+    return caption ? `· ${caption}` : ''
+  }
   const fiveH = quota.fiveHourRemainingPercent
   const weekly = quota.weeklyRemainingPercent
   const overallTone = worstTone(quota.fiveHourTone, quota.weeklyTone)
@@ -247,9 +256,7 @@ export function AgyDualRingQuota({
                   >
                     {fiveH !== null ? `${fiveH}%` : '—'}
                   </strong>{' '}
-                  {t('agyPowertools.quota.resetsIn', '· resets in {{countdown}}', {
-                    countdown: formatQuotaResetCountdown(quota.fiveHourResetsAtMs)
-                  })}
+                  {resetCaption(quota.fiveHourResetsAtMs)}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/80">
@@ -277,9 +284,7 @@ export function AgyDualRingQuota({
                   >
                     {weekly !== null ? `${weekly}%` : '—'}
                   </strong>{' '}
-                  {t('agyPowertools.quota.resetsIn', '· resets in {{countdown}}', {
-                    countdown: formatQuotaResetCountdown(quota.weeklyResetsAtMs)
-                  })}
+                  {resetCaption(quota.weeklyResetsAtMs)}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/80">
@@ -306,18 +311,26 @@ export function AgyDualRingQuota({
                     <li key={pool.id} className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
-                          <span className="truncate">{pool.groupName}</span>
+                          <span className="truncate">
+                            {pool.groupName === 'Gemini Models'
+                              ? t('agyPowertools.quota.geminiPool', 'Gemini models')
+                              : pool.groupName === 'Claude and GPT models'
+                                ? t('agyPowertools.quota.thirdPartyPool', 'Claude and GPT models')
+                                : pool.groupName}
+                          </span>
                           <span className="rounded bg-muted px-1 py-0.5 text-3xs font-normal text-muted-foreground">
                             {pool.window === 'weekly'
                               ? t('agyPowertools.hud.weeklyShort', 'Weekly')
-                              : t('agyPowertools.hud.fiveHourShort', '5h')}
+                              : pool.window === '5h'
+                                ? t('agyPowertools.hud.fiveHourShort', '5h')
+                                : t('agyPowertools.quota.otherWindow', 'Other')}
                           </span>
                         </span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">
                           <span className={cn('font-semibold', toneTextClass(pool.tone, ring))}>
                             {pool.remainingPercent}%
                           </span>{' '}
-                          · {formatQuotaResetCountdown(pool.resetsAtMs)}
+                          {resetCaption(pool.resetsAtMs)}
                         </span>
                       </div>
                       <div className="h-1 w-full overflow-hidden rounded-full bg-muted/70">
@@ -331,12 +344,13 @@ export function AgyDualRingQuota({
                 })}
               </ul>
             </div>
-          ) : (
+          ) : null}
+          {quota.error || quota.pools.length === 0 ? (
             <p className="mt-3 border-t border-border pt-2 text-2xs text-muted-foreground">
               {quota.error ??
                 t('agyPowertools.quota.waiting', 'Waiting for native Antigravity quota telemetry.')}
             </p>
-          )}
+          ) : null}
         </div>
       </PopoverContent>
     </Popover>

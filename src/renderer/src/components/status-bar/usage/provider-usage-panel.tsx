@@ -40,7 +40,7 @@ import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
 import { formatCompactResetDuration, formatWindowLabel } from './rate-limit-window-localized-label'
 import { formatPoolCardLabel } from './usage-pool-label'
-import { formatResetsInCaption } from './usage-reset-caption'
+import { formatResetCreditExpiry, formatResetsInCaption } from './usage-reset-caption'
 import { UsageBar, UsageValue } from './usage-meter'
 import { formatBlockedUsageReason } from './usage-blocked-reason'
 import { getBlockedUsageWindows } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
@@ -62,29 +62,7 @@ export function formatTimeAgo(ts: number, t: Translate = translate): string {
   return t('auto.components.status.bar.tooltip.hoursAgo', '{{hours}}h ago', { hours })
 }
 
-export function formatResetCreditExpiry(
-  expiresAt: number | null | undefined,
-  count: number,
-  t: Translate = translate
-): string | null {
-  // Why truthy: a zero expiry has always meant none reported.
-  if (!expiresAt || validResetAt(expiresAt) === null) {
-    return null
-  }
-  const duration = formatCompactResetDuration(expiresAt - Date.now(), t)
-  if (duration === 'now') {
-    return count > 1
-      ? t('auto.components.status.bar.tooltip.7ec6e030a0', 'Next expires now')
-      : t('auto.components.status.bar.tooltip.d1e442a9e5', 'Expires now')
-  }
-  return count > 1
-    ? t('auto.components.status.bar.tooltip.6cf9eaed10', 'Next expires in {{value0}}', {
-        value0: duration
-      })
-    : t('auto.components.status.bar.tooltip.20ad66aed1', 'Expires in {{value0}}', {
-        value0: duration
-      })
-}
+export { formatResetCreditExpiry } from './usage-reset-caption'
 
 const AGENT_ICON_PROVIDERS = [
   'gemini',
@@ -284,8 +262,10 @@ export function ProviderPanel({
         )}
         <div className={mutedClass}>
           {antigravityChatBillingSource(p.usageMetadata?.chatBilledMethod, t)?.detail ||
-            formatRateLimitUserFacingError(p.error, t) ||
-            t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable')}
+            (p.provider === 'antigravity' && p.error
+              ? getProviderUsageErrorMessage(p, t)
+              : formatRateLimitUserFacingError(p.error, t) ||
+                t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable'))}
         </div>
       </div>
     )
@@ -420,7 +400,8 @@ export function ProviderPanel({
           }
           message={
             formatKimiSessionExpired(p, t) ??
-            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
+            (p.provider === 'antigravity' ||
+            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token')
               ? getProviderUsageErrorMessage(p, t)
               : p.error)
           }

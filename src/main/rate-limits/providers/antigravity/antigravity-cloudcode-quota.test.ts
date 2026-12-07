@@ -100,6 +100,19 @@ beforeEach(() => {
 })
 
 describe('parseCloudCodeQuotaSummary and extractCloudCodeProject', () => {
+  it('rejects an incomplete Gemini pool instead of reporting the unused third-party pool as the account quota', () => {
+    const incomplete = {
+      groups: [
+        {
+          displayName: 'Gemini Models',
+          buckets: [{ bucketId: 'gemini-weekly', window: 'weekly' }]
+        },
+        SAMPLE_QUOTA_RESPONSE.groups[1]
+      ]
+    }
+    expect(parseCloudCodeQuotaSummary(incomplete)).toBeNull()
+  })
+
   it('parses 5h, weekly, daily, and multi-group buckets while ignoring disabled pools and clamping bounds', () => {
     const reading = parseCloudCodeQuotaSummary(SAMPLE_QUOTA_RESPONSE)
     expect(reading).not.toBeNull()
