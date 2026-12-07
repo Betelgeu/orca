@@ -3,6 +3,7 @@ import type {
   HtmlRevision,
   HtmlSource
 } from '../../../../../shared/html-library/html-library'
+import { matchesTagQuery } from '../../../../../shared/tags/tags'
 
 export type Scope = 'session' | 'workspace' | 'all' | 'favorites' | 'hidden'
 export type GalleryContext = {
@@ -18,7 +19,6 @@ export const entryTitle = (entry: HtmlEntry): string =>
 
 const normalize = (text: string): string =>
   text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
-const normalizeTag = (text: string): string => normalize(text).replace(/^#/, '')
 
 export function inScope(source: HtmlSource, context: GalleryContext): boolean {
   if (context.scope === 'session') {
@@ -61,23 +61,12 @@ function matches(entry: HtmlEntry, query: string, context: GalleryContext): bool
   if (!sources.length) {
     return false
   }
-  const tags = Array.from(query.matchAll(/(?:^|\s)#(?:"([^"]+)"|(\S+))/g), (match) =>
-    normalizeTag(match[1] ?? match[2])
-  )
-  if (!tags.every((tag) => entry.tags.some((value) => normalizeTag(value) === tag))) {
-    return false
-  }
-  const words = normalize(query.replace(/(?:^|\s)#(?:"[^"]+"|\S+)/g, ' ')).split(' ')
-  const text = normalize(
-    [
-      entryTitle(entry),
-      entry.summary ?? entry.revisions.at(-1)?.suggestedSummary ?? entry.revisions.at(-1)?.summary,
-      entry.group,
-      ...entry.tags,
-      ...sources.map((source) => source.path)
-    ].join(' ')
-  )
-  return words.every((word) => text.includes(word))
+  return matchesTagQuery(query, entry.tags, [
+    entryTitle(entry),
+    entry.summary ?? entry.revisions.at(-1)?.suggestedSummary ?? entry.revisions.at(-1)?.summary,
+    entry.group,
+    ...sources.map((source) => source.path)
+  ])
 }
 
 function foldKey(entry: HtmlEntry, context: GalleryContext): string | undefined {

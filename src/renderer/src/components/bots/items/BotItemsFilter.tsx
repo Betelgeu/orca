@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ListFilter, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { parseTagQuery, formatTagQuery } from '../../../../../shared/tags/tags'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -205,6 +207,17 @@ export function BotItemsFilterButton({
           <span className="flex-1">{t('bots.items.filter.needsYou', 'Needs you only')}</span>
           <span className="text-2xs tabular-nums text-muted-foreground">{needsYou}</span>
         </DropdownMenuCheckboxItem>
+        <DropdownMenuSeparator />
+        <div className="p-1" onKeyDown={(event) => event.stopPropagation()}>
+          <Input
+            aria-label={t('htmlLibrary.tags', 'Tags')}
+            placeholder={t('htmlLibrary.tagSearchPlaceholder', '#tag')}
+            defaultValue={(filter.tags ?? []).map(formatTagQuery).join(' ')}
+            onChange={(event) =>
+              onFilter({ ...filter, tags: parseTagQuery(event.target.value).tags })
+            }
+          />
+        </div>
         {group && on ? (
           <>
             <DropdownMenuSeparator />
@@ -252,11 +265,20 @@ export function BotItemsFilterChips({
   // Another person than the viewer's own, the default: by name, removing back to the viewer's own.
   const own = people?.entries[0]
   const other = people ? (botPickedOther(people.pick, people.entries)?.label ?? null) : null
-  if (!filter.needsYou && !other) {
+  if (!filter.needsYou && !other && !filter.tags?.length) {
     return null
   }
   return (
     <div className="flex flex-wrap gap-1 px-2">
+      {filter.tags?.map((tag) => (
+        <FilterChip
+          key={tag}
+          name={formatTagQuery(tag)}
+          onRemove={() =>
+            onFilter({ ...filter, tags: filter.tags?.filter((value) => value !== tag) })
+          }
+        />
+      ))}
       {other && people && own ? (
         <FilterChip name={other} onRemove={() => people.onPick(own.pick)} />
       ) : null}

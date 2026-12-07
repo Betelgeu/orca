@@ -57,6 +57,7 @@ export type BotChatPerson = { accountId: string; name: string }
 export type BotChatWhose = 'owner' | BotChatPerson
 
 export type BotChatTreeChat = {
+  tags?: string[]
   chatId: string
   /** Canonical source chat, for a conversation fork; absent on older hosts. */
   forkSourceId?: string

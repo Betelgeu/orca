@@ -5,6 +5,10 @@ import { AGENT_SESSION_ATTACHMENTS_DIR_NAME } from '../../shared/agent-session/a
 import { hardenSqliteDatabaseFiles } from '../sqlite/harden-database-files'
 import { BotItemError } from './bot-item-error'
 import { ensureKeptWaitingAsks, hasKeptWaitingAsks } from './bot-item-waiting-ask-keep'
+import { applyTagDelta, tagKey, type TagDelta } from '../../shared/tags/tags'
+import { assertBotItemVersion } from './bot-items-edits'
+import type { BotItemActor } from '../../shared/bots/bot-items'
+import type { BotItemRecord } from './bot-items-schema'
 import { migrateBotItems } from './bot-items-schema'
 import { BotItemsOwner } from './bot-items-owner'
 import {
@@ -43,6 +47,38 @@ const OWED_ATTACHMENT_COMMENTS = `mail = 'owed' AND kind = 'commented'
     OR instr(lower(json_extract(data, '$.text')), '${AGENT_SESSION_ATTACHMENTS_DIR_NAME}') > 0)`
 
 export class BotItemsStore extends BotItemsOwner {
+  tags(uid: string, actor: BotItemActor, delta: TagDelta, expectedVersion?: number): BotItemRecord {
+    return this.transaction(() => {
+      const item = this.requireItem(uid)
+      if (actor.kind !== 'owner' && (actor.kind !== 'bot' || actor.botId !== item.ownerBotId)) {
+        throw new BotItemError('not_owner', 'Item belongs to another bot.')
+      }
+      assertBotItemVersion(item, expectedVersion)
+      const next = applyTagDelta(item, delta, actor.kind === 'owner' ? 'manual' : 'bot')
+      if (
+        JSON.stringify(next) ===
+        JSON.stringify({
+          tags: item.tags ?? [],
+          tagSources: item.tagSources ?? [],
+          suppressedTags: item.suppressedTags ?? []
+        })
+      ) {
+        return item
+      }
+      this.db
+        .prepare(
+          'UPDATE items SET tags_json = ?, tag_sources_json = ?, suppressed_tags_json = ?, tag_keys_json = ?, version = version + 1 WHERE uid = ?'
+        )
+        .run(
+          JSON.stringify(next.tags),
+          JSON.stringify(next.tagSources),
+          JSON.stringify(next.suppressedTags),
+          JSON.stringify(next.tags.map(tagKey)),
+          uid
+        )
+      return this.requireItem(uid)
+    })
+  }
   private readonly needsYouCounts = new BotItemNeedsYouCounts(this.db)
   private readonly prWatches = new BotPrWatchTables(this.db, this.readOnly, (write) =>
     this.transaction(write)

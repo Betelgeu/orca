@@ -84,6 +84,36 @@ async function liveChat(
   })
 }
 
+it('persists incremental session tags without changing a live lease or reviving manual deletions', async () => {
+  const store = await openTestAgentSessionRecordStore(root)
+  const original = await liveChat(store, 'chat-tag-0001')
+  const add = { operation: 'add', tags: ['架构', 'SSH'] } as const
+  await store.updateRecord(original.sessionId, {
+    kind: 'tags',
+    delta: { ...add, tags: [...add.tags] },
+    source: 'bot'
+  })
+  await store.updateRecord(original.sessionId, {
+    kind: 'tags',
+    delta: { operation: 'remove', tags: ['ssh'] },
+    source: 'manual'
+  })
+  await store.updateRecord(original.sessionId, {
+    kind: 'tags',
+    delta: { operation: 'add', tags: ['ＳＳＨ'] },
+    source: 'bot'
+  })
+  const record = (await openTestAgentSessionRecordStore(root, { mode: 'observe' })).getRecord(
+    original.sessionId
+  )
+  expect(record).toMatchObject({
+    tags: ['架构'],
+    suppressedTags: ['ssh'],
+    lease: original.lease,
+    providerHandleChain: original.providerHandleChain
+  })
+})
+
 describe('a receipt', () => {
   const operationId = `${NOW}-${'7'.repeat(32)}`
   const outcome = { status: 'succeeded' as const, sessionId: 'chat-a-0001' }

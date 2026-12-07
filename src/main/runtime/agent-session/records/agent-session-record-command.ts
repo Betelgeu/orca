@@ -3,6 +3,7 @@ import type {
   AgentSessionProviderConversationTitle,
   AgentSessionRecord
 } from '../../../../shared/agent-session/lifecycle/agent-session-record'
+import { applyTagDelta, type TagDelta, type TagSource } from '../../../../shared/tags/tags'
 import type { AgentSessionOptionsReplacement } from '../../../../shared/agent-session/options/protocol/agent-session-options-replacement'
 import {
   cancelAgentSessionUsageLimitContinue,
@@ -61,6 +62,7 @@ import {
 type WithoutRecord<F extends (...args: never[]) => unknown> = Omit<Parameters<F>[0], 'record'>
 
 export type AgentSessionRecordCommand =
+  | { kind: 'tags'; delta: TagDelta; source: TagSource }
   | { kind: 'name'; name: string | null; now: number }
   | {
       kind: 'provider-title'
@@ -142,6 +144,9 @@ export function applyAgentSessionRecordCommand(
 } {
   let next: AgentSessionRecord
   switch (command.kind) {
+    case 'tags':
+      next = { ...record, ...applyTagDelta(record, command.delta, command.source) }
+      break
     case 'name':
       next = setAgentSessionRecordConversationName(record, command.name, command.now)
       break

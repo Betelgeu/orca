@@ -80,6 +80,7 @@ const workerSchema = lazyZodSchema(() =>
 const chatSchema = lazyZodSchema(() =>
   z.looseObject({
     chatId: z.string(),
+    tags: z.array(z.string()).optional(),
     title: z.string(),
     // A newer origin draws as a side chat.
     origin: openEnum(ORIGINS, 'side'),

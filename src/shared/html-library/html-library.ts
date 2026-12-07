@@ -1,3 +1,5 @@
+import type { TagDelta, TagMetadata } from '../tags/tags'
+
 export type HtmlSourceKind = 'visual' | 'attachment' | 'session' | 'manual' | 'directory'
 
 export type HtmlSource = {
@@ -7,6 +9,8 @@ export type HtmlSource = {
   workspaceId?: string
   sessionId?: string
   messageId?: string
+  turnId?: string
+  itemUid?: string
   delivery?: boolean
   botId?: string
   observedAt: number
@@ -25,7 +29,7 @@ export type HtmlRevision = {
   createdAt: number
 }
 
-export type HtmlEntry = {
+export type HtmlEntry = TagMetadata & {
   id: string
   revisions: HtmlRevision[]
   title?: string
@@ -55,10 +59,11 @@ export type HtmlLibrarySnapshot = {
 
 export type HtmlMetadata = Pick<
   HtmlEntry,
-  'title' | 'summary' | 'tags' | 'group' | 'pinned' | 'favorite' | 'hidden'
+  'title' | 'summary' | 'group' | 'pinned' | 'favorite' | 'hidden'
 >
 
 export type HtmlLibraryAction =
+  | { kind: 'tags'; id: string; delta: TagDelta }
   | { kind: 'update'; id: string; metadata: Partial<HtmlMetadata> }
   | {
       kind: 'updateMany'

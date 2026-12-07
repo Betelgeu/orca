@@ -817,6 +817,8 @@
     "bots.items.reassign",
     "bots.items.set",
     "bots.items.show",
+    "bots.tags",
+    "bots.tags.search",
     "bots.kickoff.retry",
     "bots.linear.setDefaultBot",
     "bots.linear.unlink",

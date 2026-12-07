@@ -62,6 +62,8 @@ export const MOBILE_BOT_RPC_METHODS = [
   'bots.import.sources',
   'bots.items.owner.comment',
   'bots.items.owner.list',
+  'bots.tags',
+  'bots.tags.search',
   'bots.items.owner.opened',
   'bots.items.owner.show',
   'bots.items.owner.snooze',

@@ -24,6 +24,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAiVaultAssociationObservation } from '../scanning/ai-vault-association-observation'
 import { aiVaultSearchHitToSession } from './ai-vault-search-session'
 import { terminalSessionsNamed } from '@/lib/agent-session/history/session-names/terminal-session-name-search'
+import { parseTagQuery } from '../../../../../../shared/tags/tags'
 
 type SearchIdentity = {
   request: AiVaultSearchRequest | null
@@ -232,8 +233,9 @@ export function useAiVaultPanelSearch(
     executionHostScope === ALL_EXECUTION_HOSTS_SCOPE ? ALL_EXECUTION_HOSTS_SCOPE : host
   const trimmed = query.trim()
   const hasQuery = trimmed.length > 0
+  const tagged = parseTagQuery(trimmed).tags.length > 0
   const needsLocalConsent =
-    executionHostScope === 'local' && !isWebClientLocation() && !policy.enabled
+    !tagged && executionHostScope === 'local' && !isWebClientLocation() && !policy.enabled
   const policyKey = JSON.stringify(policy)
   const [undebouncedFor, setUndebouncedFor] = useState(() =>
     submitted && !needsLocalConsent && scope ? { scope, policyKey } : null
@@ -248,7 +250,7 @@ export function useAiVaultPanelSearch(
   // A client cannot enable another host’s index; fall back to title filtering when it reports search off (#22453).
   const [titleOnlyScope, setTitleOnlyScope] = useState<ExecutionHostScope | null>(null)
   const titleOnly =
-    scope !== null && scope !== ALL_EXECUTION_HOSTS_SCOPE && titleOnlyScope === scope
+    !tagged && scope !== null && scope !== ALL_EXECUTION_HOSTS_SCOPE && titleOnlyScope === scope
   const searching = hasQuery && !needsLocalConsent && !titleOnly
   // Callers must memoize within; new objects restart the search before it can settle.
   const request = useMemo(() => {

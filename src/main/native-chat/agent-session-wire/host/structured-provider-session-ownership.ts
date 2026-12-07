@@ -19,6 +19,7 @@ export type StructuredProviderSessionOwnership = {
   providerSessionId: string
   conversationName?: string
   leaseNeverAcquired: boolean
+  tags?: string[]
   ownerObservation: AgentSessionOwnerObservation
   /** `head`: the conversation the chat continues now; `earlier`: one its chain held before. */
   role: 'head' | 'earlier'
@@ -46,6 +47,7 @@ export function listStructuredProviderSessionOwnership(
                   providerSessionId: history.rowSessionId(link),
                   conversationName: record.conversationName,
                   leaseNeverAcquired: record.leaseNeverAcquired,
+                  tags: record.tags,
                   ownerObservation: record.ownerObservation,
                   // A repeat resume link of the head's id is the head too.
                   role: keysMayMatch(key, headKey) ? ('head' as const) : ('earlier' as const),

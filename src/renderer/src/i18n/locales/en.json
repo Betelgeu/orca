@@ -58,6 +58,8 @@
     "hide": "Hide",
     "search": "Search reports or #tag",
     "tags": "Tags",
+    "tagSearchPlaceholder": "#tag",
+    "tagError": "Could not update tags (2–20 characters, up to 10 tags).",
     "groups": "Groups",
     "empty": "No HTML reports in this view. Import a file or drop it here.",
     "removeFolder": "Remove",

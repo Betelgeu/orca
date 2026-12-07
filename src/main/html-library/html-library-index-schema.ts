@@ -11,6 +11,8 @@ const source = lazyZodSchema(() =>
     workspaceId: z.string().optional(),
     sessionId: z.string().optional(),
     messageId: z.string().optional(),
+    turnId: z.string().optional(),
+    itemUid: z.string().optional(),
     delivery: z.boolean().optional(),
     botId: z.string().optional(),
     observedAt: z.number()
@@ -37,6 +39,10 @@ const entry = lazyZodSchema(() =>
     title: z.string().optional(),
     summary: z.string().optional(),
     tags: z.array(z.string()),
+    tagSources: z
+      .array(z.object({ tag: z.string(), source: z.enum(['manual', 'bot', 'inherited', 'ai']) }))
+      .optional(),
+    suppressedTags: z.array(z.string()).optional(),
     tagsEdited: z.boolean().optional(),
     group: z.string(),
     pinned: z.boolean(),

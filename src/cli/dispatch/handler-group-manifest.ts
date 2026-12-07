@@ -19,6 +19,11 @@ export type HandlerGroup = {
 }
 
 export const HANDLER_GROUPS: readonly HandlerGroup[] = [
+  {
+    name: 'tag',
+    keys: ['tag add', 'tag rm', 'tag list'],
+    load: async () => (await import('../tag.js')).TAG_HANDLERS
+  },
   JIRA_HANDLER_GROUP,
   LINEAR_HANDLER_GROUP,
   REFERENCE_HANDLER_GROUP,

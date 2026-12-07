@@ -21,8 +21,12 @@ import {
   AI_VAULT_SEARCH_NAMED_SESSIONS_MAX,
   type AiVaultSearchNamedSession
 } from '../../shared/ai-vault/search/ai-vault-search-title-match'
-import { AI_VAULT_AGENTS } from '../../shared/ai-vault/contracts/ai-vault-types'
+import { AI_VAULT_AGENTS, isAiVaultAgent } from '../../shared/ai-vault/contracts/ai-vault-types'
 import { compatibleSearchAgents } from '../../shared/ai-vault/search/ai-vault-search-agent-compatibility'
+import { matchesTagQuery, parseTagQuery } from '../../shared/tags/tags'
+import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { isPathInsideOrEqual } from '../../shared/file-access/cross-platform-path'
+import { isPersonWorkspaceKey } from '../../shared/workspace/identity/person-workspace-key'
 
 let service: SessionSearchService | null = null
 
@@ -42,7 +46,8 @@ export async function searchSessionService(
 ): Promise<AiVaultSearchResponse> {
   const parsed = AiVaultSearchRequestSchema.parse(raw)
   const current = service
-  if (!current) {
+  const tagQuery = parseTagQuery(parsed.query)
+  if (!current && !tagQuery.tags.length) {
     return { kind: 'unavailable', reason: 'no-service' }
   }
   // Let the service answer disabled/not-ready before scope errors.
@@ -87,6 +92,70 @@ export async function searchSessionService(
   const hostScope = within
     ? resolveSessionSearchScope(within, sessionSearchScopeCatalog())
     : undefined
+  if (tagQuery.tags.length) {
+    if (hostScope?.kind === 'unknown') {
+      return { kind: 'unavailable', reason: 'scope-unknown' }
+    }
+    if (request.cursor) {
+      return { kind: 'malformed-cursor' }
+    }
+    const paths = hostScope?.kind === 'resolved' ? hostScope.paths : request.filters?.scopePaths
+    const records = (getStructuredAgentSessionHost()?.deps.store.listConversations() ?? [])
+      .filter(
+        (record) =>
+          !isPersonWorkspaceKey(record.location.workspaceId) &&
+          isAiVaultAgent(record.provider) &&
+          compatibleAgents.includes(record.provider) &&
+          (!request.filters?.since || record.updatedAt >= Date.parse(request.filters.since)) &&
+          (!paths?.length ||
+            (record.launchDirectory &&
+              paths.some((path) => isPathInsideOrEqual(path, record.launchDirectory!)))) &&
+          matchesTagQuery(request.query, record.tags, [
+            record.conversationName,
+            record.launchDirectory
+          ])
+      )
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+    const hits = records.slice(0, request.limit).flatMap((record) =>
+      isAiVaultAgent(record.provider)
+        ? [
+            {
+              agent: record.provider,
+              sessionId: record.sessionId,
+              structuredSession: {
+                sessionId: record.sessionId,
+                workspaceId: record.location.workspaceId
+              },
+              title: record.conversationName ?? record.provider,
+              tags: record.tags,
+              cwd: record.launchDirectory ?? null,
+              branch: null,
+              updatedAt: new Date(record.updatedAt).toISOString(),
+              messageCount: 0,
+              score: 1,
+              source: { presence: 'present' as const },
+              evidence: null
+            }
+          ]
+        : []
+    )
+    return {
+      kind: 'results',
+      hits,
+      page: { cursor: null, hasMore: false },
+      generation: 0,
+      durationMs: 0,
+      truncated: {
+        candidates: records.length > hits.length,
+        snippets: 0,
+        query: false,
+        freshness: false
+      }
+    }
+  }
+  if (!current) {
+    return { kind: 'unavailable', reason: 'no-service' }
+  }
   const retrievalScope =
     compatibleAgents.length === 0 && hostScope?.kind !== 'unknown'
       ? { kind: 'resolved' as const, paths: [''] }
