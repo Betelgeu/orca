@@ -31912,7 +31912,7 @@
       "onlyPinned": "仅显示已置顶会话",
       "managementFailed": "无法更新会话",
       "clearUnpinned": "清空未置顶会话",
-      "clearDescription": "删除 {{count}} 个未置顶会话？主聊天和已置顶会话将保留，开始运行的会话也会跳过。此操作无法撤销。",
+      "clearDescription": "删除 {{count}} 个未置顶会话？主聊天和已置顶会话将保留，正在运行的会话也会跳过。此操作无法撤销。",
       "clearRunning": "将跳过 {{count}} 个正在运行的会话。",
       "clearAction": "清空会话",
       "clearNone": "没有可清空的未置顶空闲会话",
