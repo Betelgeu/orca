@@ -23467,6 +23467,7 @@
       },
       "explicitChatWindows": "此智能体的聊天暂不支持 Windows。请改为在终端中打开",
       "forkGroup": {
+        "childCount_other": "{{count}} 个分支",
         "newFork": "在此分组创建分支",
         "edit": "编辑分组",
         "name": "分组名称",

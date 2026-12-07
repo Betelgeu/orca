@@ -16,7 +16,7 @@ import {
 } from '../../../../shared/bots/bot-sidebar-tree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { BotChatTree } from './use-bot-chat-tree'
-import { BotSidebarChat, chatTitle } from './BotSidebarChat'
+import { BotSidebarChat } from './BotSidebarChat'
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import {
   findFoldedRevealChatId,
@@ -25,9 +25,7 @@ import {
 } from './bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle } from './BotSidebarOlderChats'
 import { ForkChatGroup } from '../native-chat/messages/actions/ForkChatGroup'
-import { requestForkFromGroup } from '../native-chat/messages/actions/native-chat-fork-group-intent'
 import { groupForkChats } from '../../../../shared/native-chat/fork-chat-groups'
-import { openBotChatTab } from './bot-session-open'
 import { botSidebarChatMatchesPinFilter } from '../../../../shared/bots/bot-chat-management'
 import {
   useBotHomeFrontTab,
@@ -258,12 +256,7 @@ export function BotSidebarChats({
     [...recent, ...older].map((member) => ({
       id: member.chat.chatId,
       parent:
-        member.chat.pinned ||
-        member.chat.origin === 'home' ||
-        recent.some(
-          ({ chat }) =>
-            chat.chatId === member.chat.forkSourceId && (chat.pinned || chat.origin === 'home')
-        )
+        member.chat.pinned || member.chat.origin === 'home'
           ? null
           : (member.chat.forkSourceId ?? null),
       view: member
@@ -276,23 +269,15 @@ export function BotSidebarChats({
     if (group.members.length === 1) {
       return chatRow(group.members[0]!.view, folded)
     }
-    const root = group.members.find(({ id }) => id === group.rootId) ?? group.members[0]!
+    const [root, ...branches] = group.members
     return (
       <ForkChatGroup
         key={group.rootId}
         groupKey={JSON.stringify([bot.hostId, bot.id, group.rootId])}
-        title={chatTitle(t, root.view.chat)}
-        count={group.members.length}
-        onFork={() => {
-          const sessionId = root.view.chat.liveSessionId ?? root.id
-          void openBotChatTab(bot, sessionId).then((opened) => {
-            if (opened) {
-              requestForkFromGroup(sessionId)
-            }
-          })
-        }}
+        root={chatRow(root!.view, folded, true)}
+        compact
       >
-        {group.members.map(({ view: member }) => chatRow(member, folded, true))}
+        {branches.map(({ view: member }) => chatRow(member, folded, true))}
       </ForkChatGroup>
     )
   }

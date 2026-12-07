@@ -52,7 +52,11 @@ const chats = [
 ]
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-function managementFixture(pinnedOnly: boolean, action?: 'menu' | 'picker' | 'clear' | 'config') {
+function managementFixture(
+  pinnedOnly: boolean,
+  action?: 'menu' | 'picker' | 'clear' | 'config' | 'fork-expanded' | 'fork-collapsed'
+) {
+  const forks = action === 'fork-expanded' || action === 'fork-collapsed'
   return defineFixture({
     width: 920,
     store: {
@@ -64,7 +68,14 @@ function managementFixture(pinnedOnly: boolean, action?: 'menu' | 'picker' | 'cl
       stubBotPanel(
         { workers: [], inProgress: [], completed: [], automations: [], waits: [] },
         { ...bot, onlyShowPinnedChats: pinnedOnly },
-        chats
+        forks
+          ? [
+              chats[0]!,
+              { ...chats[1]!, forkSourceId: 'chat-cos' },
+              { ...chats[3]!, forkSourceId: 'chat-cos' },
+              { ...chats[4]!, forkSourceId: 'chat-cos' }
+            ]
+          : chats
       )()
       const runtime = window.api.runtime
       const call = runtime.call.bind(runtime)
@@ -91,7 +102,12 @@ function managementFixture(pinnedOnly: boolean, action?: 'menu' | 'picker' | 'cl
     interact: async (frame) => {
       await setRendererUiLanguage('zh')
       await pause(500)
-      if (action === 'clear') {
+      if (forks) {
+        const toggle = frame.querySelector<HTMLButtonElement>('button[aria-label="2 个分支"]')
+        if (toggle && toggle.getAttribute('aria-expanded') !== String(action === 'fork-expanded')) {
+          toggle.click()
+        }
+      } else if (action === 'clear') {
         frame.querySelector<HTMLButtonElement>('button[aria-label="清空未置顶会话"]')?.click()
       } else if (action === 'config') {
         frame
@@ -125,3 +141,5 @@ export const picker = managementFixture(false, 'picker')
 export const clear = managementFixture(false, 'clear')
 export const pinnedOnly = managementFixture(true)
 export const config = managementFixture(true, 'config')
+export const forksExpanded = managementFixture(false, 'fork-expanded')
+export const forksCollapsed = managementFixture(false, 'fork-collapsed')

@@ -20,9 +20,7 @@ import {
 import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
 import { ForkChatGroup } from '../native-chat/messages/actions/ForkChatGroup'
-import { requestForkFromGroup } from '../native-chat/messages/actions/native-chat-fork-group-intent'
 import { groupForkChats } from '../../../../shared/native-chat/fork-chat-groups'
-import { openBotChatTab } from './bot-session-open'
 import {
   BotUsageLimitStopsContext,
   indexUsageLimitStops,
@@ -235,13 +233,7 @@ export function BotChatsTab({
             chatHits.map(({ chat }) => ({
               id: chat.chatId,
               parent:
-                searching ||
-                chat.pinned ||
-                chat.origin === 'home' ||
-                chatHits.some(
-                  ({ chat: other }) =>
-                    other.chatId === chat.forkSourceId && (other.pinned || other.origin === 'home')
-                )
+                searching || chat.pinned || chat.origin === 'home'
                   ? null
                   : (chat.forkSourceId ?? null),
               chat
@@ -262,24 +254,13 @@ export function BotChatsTab({
             if (group.members.length === 1) {
               return rows
             }
-            const source =
-              group.members.find(({ id }) => id === group.rootId)?.chat ?? group.members[0]!.chat
             return (
               <ForkChatGroup
                 key={group.rootId}
                 groupKey={JSON.stringify([bot.hostId, bot.id, group.rootId])}
-                title={source.origin === 'home' ? t('bots.chats.home', 'Home Chat') : source.title}
-                count={group.members.length}
-                onFork={() => {
-                  const sessionId = source.liveSessionId ?? source.chatId
-                  void openBotChatTab(bot, sessionId).then((opened) => {
-                    if (opened) {
-                      requestForkFromGroup(sessionId)
-                    }
-                  })
-                }}
+                root={rows[0]}
               >
-                {rows}
+                {rows.slice(1)}
               </ForkChatGroup>
             )
           })}

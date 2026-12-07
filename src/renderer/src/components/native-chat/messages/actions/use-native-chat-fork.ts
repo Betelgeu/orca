@@ -44,7 +44,6 @@ import {
   useNativeChatSideChat,
   type NativeChatSideChat
 } from '@/components/native-chat/messages/actions/use-native-chat-side-chat'
-import { useForkGroupIntent } from './native-chat-fork-group-intent'
 
 /** What an offered row's button needs; the same object while support and pending hold. */
 export type NativeChatForkRowAction = {
@@ -227,12 +226,6 @@ export function useNativeChatFork(input: {
     [readPending, request]
   )
   const supportKind = support.kind
-  const hasForkPoint = inventory.forkableItemIds.size > 0
-  const runGroupFork = useCallback(
-    () => supportKind === 'known' && hasForkPoint && forkLatest() !== 'none',
-    [supportKind, forkLatest, hasForkPoint]
-  )
-  useForkGroupIntent(input.sessionId, runGroupFork)
   const fork = support.kind === 'known' ? support.fork : undefined
   const inheritedOriginal = support.kind === 'known' && support.inheritedOriginal === true
   const rowAction = useMemo<NativeChatForkRowAction>(
