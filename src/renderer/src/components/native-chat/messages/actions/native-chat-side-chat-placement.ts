@@ -1,214 +1,192 @@
-import { useAppStore } from '@/store'
-import type { AppState } from '@/store/types'
-import { findSiblingGroupId } from '../../../../../../shared/workspace-layout/tab-groups/tab-group-layout-tree'
-import { findStructuredLaunchTab } from '@/lib/agent-session/launch/structured-agent-session-launch-surface'
-import { afterPendingTab } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
-import { requestNativeChatComposerFocus } from '../../composer/focus/native-chat-composer-focus-intent'
+import { useSyncExternalStore } from 'react'
+import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
+import { temporarySideChatSessionId } from '../../../../../../shared/native-chat/temporary-side-chat'
+import { AGENT_SESSION_TEMPORARY_SIDE_CHAT_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
+import { structuredAgentSessionCreateParams } from '../../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
+import { structuredAgentSessionTabId } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import type {
+  AgentSessionAttachResult,
+  AgentSessionMutationResult
+} from '../../../../../../shared/agent-session/agent-session-wire'
+import type { OrcaChatDeleteResult } from '../../../../../../shared/agent-session/chat-deletion/orca-chat-delete'
+import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import {
-  moveTabToGroup,
-  moveTabToNewPaneColumn
-} from '../../../tab-bar/pane-actions/tab-move-to-pane-column'
-import type { TabDropCompletion } from '../../../../runtime/workspace-layout/commands/tab-group-layout-owner-commands'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+  runtimeEnvironmentCapabilityProof,
+  type RuntimeCapabilityProof
+} from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
+import { deleteNativeChatComposerDraft } from '../../drafts/native-chat-composer-draft-removal'
+import { structuredAgentSessionDraftScopeKey } from '../../drafts/native-chat-draft-scope'
+import type { NativeChatForkRequest } from './native-chat-fork-launch'
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { createTemporaryChatState } from './temporary-native-chat-state'
 
-// Moving a late tab would yank a pane the user may already be reading.
-const SIDE_CHAT_MOVE_MS = 5_000
-const SIDE_CHAT_WATCH_MS = 60_000
-
-type SideChat = { sessionId: string; executionHostId: ExecutionHostId }
-type SelectionState = Pick<AppState, 'activeGroupIdByWorktree' | 'groupsByWorktree'>
-
-/** One `/btw` request's claim on the screen, from Send until its side chat is placed. */
-export type NativeChatSideChatPlacement = {
-  /** The side chat to place once its tab is drawn; undefined when there is nothing to place. */
-  settle: (chat: SideChat | undefined) => void
-}
-
-/** Starts at Send: any other selection in the workspace, or leaving it, retires the claim for good,
- *  and the side chat then stays in the background. Once drawn, it is moved beside its source as
- *  dragging it there would, then selected and focused where the move lands; a refused move leaves it
- *  selected where Fork puts it. The claim holds until then, however long main takes to draw the move. */
-export function beginNativeChatSideChatPlacement(
-  worktreeId: string,
+export type TemporaryNativeChat = {
   sourceTabId: string
-): NativeChatSideChatPlacement {
-  const initial = useAppStore.getState()
-  const before = selectionOf(initial, worktreeId, undefined, undefined)
-  const activeWorktreeId = initial.activeWorktreeId
-  let chat: SideChat | undefined
-  let settledAt = 0
-  let lookingUp = false
-  // The side chat's tab once found, and, while main draws its move, the pane it is leaving.
-  let forkTabId: string | undefined
-  let movingFrom: string | undefined
-  let retired = false
+  sessionId: string
+  tabId: string
+  worktreeId: string
+  target: RuntimeClientTarget
+  agent: AgentType
+  ready: boolean
+  proof?: RuntimeCapabilityProof
+}
 
-  const moving = (): Moving | undefined =>
-    forkTabId && movingFrom ? { forkTabId, from: movingFrom } : undefined
-  const retire = (): void => {
-    if (!retired) {
-      retired = true
-      unsubscribe()
-      clearTimeout(expiry)
+export type TemporaryNativeChatOpenResult =
+  | { kind: 'opened'; side: TemporaryNativeChat; questionSent: boolean }
+  | { kind: 'cancelled' | 'failed' }
+
+const state = createTemporaryChatState<TemporaryNativeChat>()
+const changed = new EventTarget()
+
+function subscribe(listener: () => void): () => void {
+  changed.addEventListener('change', listener)
+  return () => changed.removeEventListener('change', listener)
+}
+
+export function useTemporaryNativeChat(sourceTabId: string): TemporaryNativeChat | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => state.get(sourceTabId),
+    () => null
+  )
+}
+
+export function temporaryNativeChatOwner(tabId: string): string | null {
+  return state.owner(tabId)
+}
+
+async function disposeSide(side: TemporaryNativeChat): Promise<void> {
+  const options = pinnedOptions(side.proof)
+  const close = () =>
+    callStructuredAgentSession(
+      side.target,
+      'agentSession.close',
+      { sessionId: side.sessionId },
+      options
+    )
+  try {
+    const result = await callStructuredAgentSession<OrcaChatDeleteResult>(
+      side.target,
+      'agentSession.delete',
+      { sessionId: side.sessionId },
+      options
+    )
+    if (result.outcome !== 'deleted') {
+      await close()
     }
+  } catch {
+    await close().catch(() => {})
   }
-  /** Select and focus the side chat where it is now, if the claim and the tab still exist. */
-  const finish = (): void => {
-    if (retired || !forkTabId) {
-      return
-    }
-    const tabId = forkTabId
-    // Our own selection below is not the user's.
-    retire()
-    const state = useAppStore.getState()
-    if (!state.unifiedTabsByWorktree[worktreeId]?.some((tab) => tab.id === tabId)) {
-      return
-    }
-    state.activateTab(tabId, { worktreeId })
-    // Typing goes to the side chat once its composer shows.
-    requestNativeChatComposerFocus(tabId)
-  }
-  const completion: TabDropCompletion = {
-    refused: finish,
-    moveHere: (move) => {
-      if (!retired) {
-        move()
-        finish()
+  deleteNativeChatComposerDraft(structuredAgentSessionDraftScopeKey(side.sessionId))
+}
+
+function pinnedOptions(proof: RuntimeCapabilityProof | undefined) {
+  return proof
+    ? {
+        expectedEnvironmentRuntimeId: proof.runtimeId,
+        expectedEnvironmentPairingRevision: proof.pairingRevision
       }
-    }
+    : {}
+}
+
+export function closeTemporaryNativeChat(sourceTabId: string): void {
+  const side = state.close(sourceTabId)
+  if (!side) {
+    return
   }
-  const place = (tabId: string): void => {
-    if (retired) {
-      return
-    }
-    forkTabId = tabId
-    const tabs = useAppStore.getState().unifiedTabsByWorktree[worktreeId] ?? []
-    const fork = tabs.find((tab) => tab.id === tabId)
-    const sourceGroupId = tabs.find((tab) => tab.id === sourceTabId)?.groupId
-    // Already in another pane, or the source is gone: where it is now is beside enough.
-    if (
-      !fork ||
-      !sourceGroupId ||
-      fork.groupId !== sourceGroupId ||
-      Date.now() - settledAt > SIDE_CHAT_MOVE_MS
-    ) {
-      finish()
-      return
-    }
-    // From here the move's own changes are the request's, whether this window draws them now or
-    // main's frame does later; an 'owner' move finishes once drawn, or when main refuses.
-    movingFrom = sourceGroupId
-    if (moveBeside(tabId, sourceGroupId) !== 'owner') {
-      finish()
-    }
-  }
-  const moveBeside = (tabId: string, sourceGroupId: string): 'owner' | 'moved' | false => {
-    const layout = useAppStore.getState().layoutByWorktree[worktreeId]
-    const sibling = layout ? findSiblingGroupId(layout, sourceGroupId) : null
-    return sibling
-      ? moveTabToGroup({ worktreeId, unifiedTabId: tabId, groupId: sibling }, undefined, completion)
-      : moveTabToNewPaneColumn({
-          worktreeId,
-          unifiedTabId: tabId,
-          groupId: sourceGroupId,
-          direction: 'right',
-          completion
-        })
-  }
-  const lookUp = (): void => {
-    const tab = chat && findStructuredLaunchTab({ worktreeId, ...chat })
-    if (tab) {
-      lookingUp = false
-      // Main may still be drawing it; place the tab its frame shows.
-      afterPendingTab(tab.id, (drawn) => (drawn ? place(drawn) : retire()))
-    }
-  }
-  const onChange = (state: AppState, previous: AppState): void => {
-    if (
-      state.activeWorktreeId !== activeWorktreeId ||
-      !state.groupsByWorktree[worktreeId] ||
-      ((state.groupsByWorktree[worktreeId] !== previous.groupsByWorktree[worktreeId] ||
-        state.activeGroupIdByWorktree[worktreeId] !==
-          previous.activeGroupIdByWorktree[worktreeId]) &&
-        selectionOf(state, worktreeId, moving(), before).key !== before.key)
-    ) {
-      retire()
-      return
-    }
-    const tabs = state.unifiedTabsByWorktree[worktreeId]
-    if (tabs === previous.unifiedTabsByWorktree[worktreeId]) {
-      return
-    }
-    if (lookingUp) {
-      lookUp()
-    } else if (
-      movingFrom &&
-      tabs?.some((tab) => tab.id === forkTabId && tab.groupId !== movingFrom)
-    ) {
-      finish()
-    }
-  }
-  const unsubscribe = useAppStore.subscribe(onChange)
-  let expiry: ReturnType<typeof setTimeout> | undefined
-  return {
-    settle: (next) => {
-      if (retired || chat || !next) {
-        retire()
-        return
-      }
-      chat = next
-      settledAt = Date.now()
-      // However long the fork took to open, its tab gets the same time to be drawn and moved.
-      // Main never drew or answered its move: select it where Fork put it.
-      expiry = setTimeout(() => (movingFrom ? finish() : retire()), SIDE_CHAT_WATCH_MS)
-      lookingUp = true
-      lookUp()
-    }
+  changed.dispatchEvent(new Event('change'))
+  // A pending create owns retirement when its answer arrives.
+  if (side.ready) {
+    void disposeSide(side)
   }
 }
 
-type Selection = {
-  key: string
-  activeGroupId: string | undefined
-  activeTabByGroup: ReadonlyMap<string, string | null>
-}
-
-/** The side chat on its way out of `from`, while main draws its move. */
-type Moving = { forkTabId: string; from: string }
-
-/** The workspace's selection (its active pane and each pane's active tab). While main moves the side
- *  chat, what that move changes reads as it was at Send: a new pane holding only the side chat, or
- *  another pane showing it. Selecting it in the pane it is leaving is still the user's. */
-function selectionOf(
-  state: SelectionState,
-  worktreeId: string,
-  moving: Moving | undefined,
-  before: Selection | undefined
-): Selection {
-  const shownByMove = (group: { id: string; activeTabId: string | null }): boolean =>
-    moving !== undefined && group.id !== moving.from && group.activeTabId === moving.forkTabId
-  const groups = (state.groupsByWorktree[worktreeId] ?? []).filter(
-    (group) =>
-      before?.activeTabByGroup.has(group.id) !== false ||
-      !(
-        shownByMove(group) &&
-        group.tabOrder.length === 1 &&
-        group.tabOrder[0] === moving?.forkTabId
+export async function openTemporaryNativeChat(
+  sourceTabId: string,
+  request: NativeChatForkRequest,
+  question?: string
+): Promise<TemporaryNativeChatOpenResult> {
+  const { target, agent, worktreeId } = request
+  closeTemporaryNativeChat(sourceTabId)
+  const sessionId = temporarySideChatSessionId(createNonSecureContextUuid())
+  const tabId = structuredAgentSessionTabId(sessionId)
+  const opening: TemporaryNativeChat = {
+    sourceTabId,
+    sessionId,
+    tabId,
+    target,
+    agent,
+    worktreeId,
+    ready: false
+  }
+  state.open(opening)
+  changed.dispatchEvent(new Event('change'))
+  let createSent = false
+  try {
+    if (target.kind === 'environment') {
+      const proof = await runtimeEnvironmentCapabilityProof(
+        target.environmentId,
+        AGENT_SESSION_TEMPORARY_SIDE_CHAT_RUNTIME_CAPABILITY
       )
-  )
-  const activeTabByGroup = new Map(
-    groups.map((group) => [
-      group.id,
-      shownByMove(group)
-        ? (before?.activeTabByGroup.get(group.id) ?? null)
-        : (group.activeTabId ?? null)
-    ])
-  )
-  const active = state.activeGroupIdByWorktree[worktreeId]
-  const activeGroup = (state.groupsByWorktree[worktreeId] ?? []).find(
-    (group) => group.id === active
-  )
-  const activeGroupId = activeGroup && shownByMove(activeGroup) ? before?.activeGroupId : active
-  const tabs = [...activeTabByGroup].map(([id, tab]) => `${id}:${tab ?? ''}`)
-  return { key: `${activeGroupId ?? ''}|${tabs.join(',')}`, activeGroupId, activeTabByGroup }
+      opening.proof = proof
+      if (!proof.supported) {
+        if (state.get(sourceTabId) !== opening) {
+          return { kind: 'cancelled' }
+        }
+        closeTemporaryNativeChat(sourceTabId)
+        return { kind: 'failed' }
+      }
+    }
+    if (state.get(sourceTabId) !== opening) {
+      return { kind: 'cancelled' }
+    }
+    createSent = true
+    const result = await callStructuredAgentSession<
+      AgentSessionMutationResult<AgentSessionAttachResult>
+    >(
+      target,
+      'agentSession.create',
+      structuredAgentSessionCreateParams({
+        sessionId,
+        worktree: toRuntimeWorktreeSelector(worktreeId),
+        agent,
+        forkFrom: request.forkFrom,
+        ...(question
+          ? {
+              firstMessage: {
+                clientMessageId: createNonSecureContextUuid(),
+                body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: question }] }
+              }
+            }
+          : {}),
+        randomUuid: createNonSecureContextUuid
+      }),
+      pinnedOptions(opening.proof)
+    )
+    if (!result.ok) {
+      throw new Error(result.refusal.message)
+    }
+    const ready = state.settle(opening)
+    if (!ready) {
+      await disposeSide(opening)
+      return { kind: 'cancelled' }
+    }
+    changed.dispatchEvent(new Event('change'))
+    return {
+      kind: 'opened',
+      side: ready,
+      questionSent: !question || Boolean(result.value.firstMessage)
+    }
+  } catch {
+    const current = state.get(sourceTabId) === opening
+    if (current) {
+      closeTemporaryNativeChat(sourceTabId)
+    }
+    if (createSent) {
+      await disposeSide(opening)
+    }
+    return { kind: current ? 'failed' : 'cancelled' }
+  }
 }

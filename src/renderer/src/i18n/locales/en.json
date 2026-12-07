@@ -24757,6 +24757,23 @@
         "turnWorking": "Wait for this chat's turn to finish."
       },
       "creationChatNotOpened": "Your worktree is ready, but the chat could not open. Retry to open it with your message.",
+      "forkGroup": {
+        "newFork": "New fork in group",
+        "edit": "Edit group",
+        "name": "Group name",
+        "color": "Group color",
+        "done": "Done",
+        "branch": "Fork",
+        "closeChat": "Close chat",
+        "colors": {
+          "blue": "Blue",
+          "purple": "Purple",
+          "green": "Green",
+          "amber": "Amber",
+          "red": "Red",
+          "gray": "Gray"
+        }
+      },
       "fork": {
         "action": "Fork from this response",
         "pending": "Forking this chat…",
@@ -24770,7 +24787,6 @@
         "commandDescription": "Fork this chat from its latest response",
         "commandWorking": "Can’t fork while {{agent}} is replying. Run /fork again when it finishes.",
         "commandNothing": "There’s no response to fork yet.",
-        "commandTakesNoText": "Send /fork on its own, then write in the new chat.",
         "mark": "Fork ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "Fork: {{name}}",
@@ -24961,6 +24977,10 @@
       "splitRight": "Split Right",
       "splitDown": "Split Down",
       "sideChat": {
+        "title": "Side chat",
+        "close": "Close side chat",
+        "opening": "Opening side chat…",
+        "openFailed": "Couldn't open temporary side chat",
         "description": "Ask a side question in a fork beside this chat",
         "argumentHint": "<question>",
         "pill": "Side chat",

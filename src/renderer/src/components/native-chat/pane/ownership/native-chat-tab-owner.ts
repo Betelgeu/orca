@@ -3,6 +3,7 @@ import {
   chatWorkspaceByTabId as findTerminalTabWorktreeId
 } from '../../../../lib/agent-session/tab-identity/structured-chat-tab-index'
 import type { AppState } from '../../../../store/types'
+import { temporaryNativeChatOwner } from '../../messages/actions/native-chat-side-chat-placement'
 
 type NativeChatTabOwnerState = Pick<AppState, 'tabsByWorktree'> & {
   unifiedTabsByWorktree?: AppState['unifiedTabsByWorktree']
@@ -14,6 +15,7 @@ export function findNativeChatTabOwnerWorktreeId(
   tabId: string
 ): string | null {
   return (
+    temporaryNativeChatOwner(tabId) ??
     findTerminalTabWorktreeId(state.tabsByWorktree, tabId) ??
     chatWorkspaceByTabId(state.unifiedTabsByWorktree, tabId)
   )

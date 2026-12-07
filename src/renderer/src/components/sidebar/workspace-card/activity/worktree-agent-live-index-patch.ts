@@ -7,6 +7,7 @@ import {
 import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { isWebTerminalSurfaceTabId } from '../../../../../../shared/workspace-layout/terminal-surface-id'
 import { chatPaneKeySessionId } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { isTemporarySideChatSessionId } from '../../../../../../shared/native-chat/temporary-side-chat'
 
 // Local completed orphans stay hidden; remote rows await host retraction, not tab hydration.
 export function liveEntryWorktreeId(
@@ -15,6 +16,10 @@ export function liveEntryWorktreeId(
   tabIdToWorktreeId: Pick<ReadonlyMap<string, string>, 'get'>,
   representedTabs?: Pick<ReadonlyMap<string, Tab>, 'get'>
 ): string | undefined {
+  const chatSessionId = chatPaneKeySessionId(paneKey)
+  if (chatSessionId && isTemporarySideChatSessionId(chatSessionId)) {
+    return undefined
+  }
   const representedTab = representedTabs?.get(paneKey)
   const parsed = parseAgentStatusPaneIdentity(paneKey, representedTab)
   if (!parsed) {
@@ -25,7 +30,7 @@ export function liveEntryWorktreeId(
   if (remote) {
     return resolveAgentStatusWorktreeId(entry, tabIdToWorktreeId) ?? undefined
   }
-  if (chatPaneKeySessionId(paneKey) !== null) {
+  if (chatSessionId !== null) {
     if (!representedTab && entry.state === 'done') {
       return undefined
     }
