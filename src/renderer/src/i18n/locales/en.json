@@ -33834,7 +33834,7 @@
       "onlyPinned": "Only show pinned chats",
       "managementFailed": "Could not update the chat",
       "clearUnpinned": "Clear unpinned chats",
-      "clearDescription": "Delete {{count}} unpinned chats? Home Chat and pinned chats will be kept. Chats that become active will also be skipped. This cannot be undone.",
+      "clearDescription": "Delete {{count}} unpinned chats? Home Chat and pinned chats will be kept. Active chats will also be skipped. This cannot be undone.",
       "clearRunning": "{{count}} active chats will be skipped.",
       "clearAction": "Clear chats",
       "clearNone": "No unpinned idle chats to clear",

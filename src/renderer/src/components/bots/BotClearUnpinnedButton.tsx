@@ -54,7 +54,7 @@ export function BotClearUnpinnedButton({
           title,
           description: t(
             'bots.chats.clearDescription',
-            'Delete {{count}} unpinned chats? Home Chat and pinned chats will be kept. Chats that become active will also be skipped. This cannot be undone.',
+            'Delete {{count}} unpinned chats? Home Chat and pinned chats will be kept. Active chats will also be skipped. This cannot be undone.',
             { count: candidates.length }
           ),
           details:
