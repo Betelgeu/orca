@@ -8,7 +8,7 @@ import {
   structuredAgentSessionTargetForHost
 } from '../session-ownership/structured-agent-session-owner'
 import { getStructuredAgentSessionStatusFeed } from '../status/structured-agent-session-status-feed'
-import { structuredChatShownName } from './structured-chat-shown-name'
+import { structuredChatShownName, structuredChatForkSourceId } from './structured-chat-shown-name'
 
 type ChatTabNameSource = Pick<
   Tab,
@@ -28,9 +28,11 @@ export function resolveStructuredChatTabName(
   const note = feed?.getNamingSnapshot().get(tab.entityId)
   const name = feed ? structuredChatShownName(feed, tab.entityId) : undefined
   const conversationName = isAgentSessionConversationName(name) ? name : null
+  const forkSourceId = structuredChatForkSourceId(note)
   return {
     owner,
     sessionId: tab.entityId,
+    ...(forkSourceId ? { forkSourceId } : {}),
     savedName:
       structuredChatDisplayName(
         tab.customLabel,
@@ -44,6 +46,7 @@ export function resolveStructuredChatTabName(
 export type StructuredChatTabName = Readonly<{
   owner: ExecutionHostId | null
   sessionId: string
+  forkSourceId?: string | null
   savedName: string | null
 }>
 export type StructuredChatTabNames = ReadonlyMap<Tab, StructuredChatTabName>

@@ -58,6 +58,8 @@ export type BotChatWhose = 'owner' | BotChatPerson
 
 export type BotChatTreeChat = {
   chatId: string
+  /** Canonical source chat, for a conversation fork; absent on older hosts. */
+  forkSourceId?: string
   title: string
   origin: BotChatOrigin
   /** The thread's place or the automation's name, e.g. '#orca'. */
