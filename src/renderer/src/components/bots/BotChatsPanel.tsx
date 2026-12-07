@@ -20,6 +20,10 @@ import {
 } from '../../../../shared/bots/use-bot-chat-search'
 import type { BotChatSearchResult } from '../../../../shared/bots/bot-chat-search'
 import { BotChatTreeGroup } from './BotChatTreeGroup'
+import { ForkChatGroup } from '../native-chat/messages/actions/ForkChatGroup'
+import { requestForkFromGroup } from '../native-chat/messages/actions/native-chat-fork-group-intent'
+import { groupForkChats } from '../../../../shared/native-chat/fork-chat-groups'
+import { openBotChatTab } from './bot-session-open'
 import {
   BotUsageLimitStopsContext,
   indexUsageLimitStops,
@@ -215,18 +219,49 @@ export function BotChatsTab({
                 : t('bots.chats.noneFromYou', 'No chats from you.')}
             </p>
           ) : null}
-          {chatHits.map(({ chat }) => (
-            <BotChatTreeGroup
-              key={chat.chatId}
-              bot={bot}
-              workspaceId={workspaceId}
-              chat={chat}
-              hidePerson={!entries || pick.kind !== 'everyone'}
-              unfolded={searching ? null : unfolded.has(chat.chatId)}
-              onFold={(open) => fold(chat.chatId, open)}
-              loadMore={tree.loadMore}
-            />
-          ))}
+          {groupForkChats(
+            chatHits.map(({ chat }) => ({
+              id: chat.chatId,
+              parent: searching ? null : (chat.forkSourceId ?? null),
+              chat
+            }))
+          ).map((group) => {
+            const rows = group.members.map(({ chat }) => (
+              <BotChatTreeGroup
+                key={chat.chatId}
+                bot={bot}
+                workspaceId={workspaceId}
+                chat={chat}
+                hidePerson={!entries || pick.kind !== 'everyone'}
+                unfolded={searching ? null : unfolded.has(chat.chatId)}
+                onFold={(open) => fold(chat.chatId, open)}
+                loadMore={tree.loadMore}
+              />
+            ))
+            if (group.members.length === 1) {
+              return rows
+            }
+            const source =
+              group.members.find(({ id }) => id === group.rootId)?.chat ?? group.members[0]!.chat
+            return (
+              <ForkChatGroup
+                key={group.rootId}
+                groupKey={JSON.stringify([bot.hostId, bot.id, group.rootId])}
+                title={source.origin === 'home' ? t('bots.chats.home', 'Home Chat') : source.title}
+                count={group.members.length}
+                onFork={() => {
+                  const sessionId = source.liveSessionId ?? source.chatId
+                  void openBotChatTab(bot, sessionId).then((opened) => {
+                    if (opened) {
+                      requestForkFromGroup(sessionId)
+                    }
+                  })
+                }}
+              >
+                {rows}
+              </ForkChatGroup>
+            )
+          })}
           {workerHits.length > 0 ? (
             <>
               <div className={HEADING}>{t('bots.chats.workers', 'Workers')}</div>

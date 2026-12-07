@@ -1,5 +1,5 @@
 // A bot chat's row glyphs, the same in the Activity panel and the sidebar; never the bot's picture.
-import { CalendarClock, House, MessageSquare } from 'lucide-react'
+import { CalendarClock, GitFork, House, MessageSquare } from 'lucide-react'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
@@ -21,12 +21,15 @@ const ORIGIN_ICONS = {
   side: MessageSquare
 } as const
 
-type ChatKind = Pick<BotChatTreeChat, 'origin' | 'homeOf'>
+type ChatKind = Pick<BotChatTreeChat, 'origin' | 'homeOf' | 'forkSourceId'>
 
-function useChatKindLabel({ origin, homeOf }: ChatKind): string {
+function useChatKindLabel({ origin, homeOf, forkSourceId }: ChatKind): string {
   const t = useTranslate()
   if (homeOf) {
     return t('bots.chats.personHome', '{{name}}’s Home', { name: homeOf })
+  }
+  if (forkSourceId) {
+    return t('components.native-chat.forkGroup.branch', 'Fork')
   }
   switch (origin) {
     case 'home':
@@ -56,7 +59,7 @@ function useBotChatStateLabel(live: BotChatTreeChat['live']): string | null {
 
 /** A chat row's spoken name: title · kind · state, the kind skipped when the title already says it. */
 export function useBotChatLabel(
-  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>,
+  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'forkSourceId'>,
   title: string
 ): string {
   const kind = useChatKindLabel(chat)
@@ -79,7 +82,7 @@ export function BotChatStatusSlot({
   stop = null,
   onClick
 }: {
-  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf'>
+  chat: Pick<BotChatTreeChat, 'origin' | 'live' | 'homeOf' | 'forkSourceId'>
   className?: string
   iconClassName?: string
   /** Stopped on its usage limit while quiet: the corner shows the stopped mark. */
@@ -92,7 +95,7 @@ export function BotChatStatusSlot({
   const stopped = liveState === null && stop !== null
   const state = stopped ? usageLimitStopTip(t, stop) : liveState
   // Another person's Home Chat draws a house, as the viewer's own does.
-  const Icon = ORIGIN_ICONS[chat.homeOf ? 'home' : chat.origin]
+  const Icon = chat.forkSourceId ? GitFork : ORIGIN_ICONS[chat.homeOf ? 'home' : chat.origin]
   return (
     <StateIndicatorTooltip label={state ? `${kind} · ${state}` : kind}>
       {/* The row's label carries kind and state. */}
