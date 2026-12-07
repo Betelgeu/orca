@@ -150,6 +150,7 @@ export function BotItemsSection({
         now={now}
         focusUid={focusUid}
         onOpen={onOpen}
+        onTag={(tag) => onFilter({ ...filter, tags: [tag] })}
         asks={asks}
         offline={offline}
         focusFallback={focusFallback}

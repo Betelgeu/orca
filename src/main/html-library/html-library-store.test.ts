@@ -24,6 +24,38 @@ describe('HTML library durable state', () => {
   const capture = (path: string, observedAt: number, sessionId: string) =>
     library.capture({ host: 'local', path, kind: 'session', observedAt, sessionId }, sources)
 
+  it('persists a human tag tombstone through same-turn capture and AI organization', async () => {
+    const path = join(sources, 'tagged.html')
+    await writeFile(path, '<h1>Report</h1>')
+    const source = {
+      host: 'local',
+      path,
+      kind: 'visual' as const,
+      observedAt: 1,
+      sessionId: 'a',
+      turnId: 'turn-a'
+    }
+    await library.capture(source, sources, ['架构'])
+    const entry = (await library.list()).entries[0]
+    expect(entry.tags).toEqual(['架构'])
+    await library.action({
+      kind: 'tags',
+      id: entry.id,
+      delta: { operation: 'remove', tags: ['架构'] }
+    })
+    await library.capture(source, sources, ['架构', '性能'])
+    library = new HtmlLibraryStore(library.root)
+    await library.organizeRevision(entry.revisions[0].hash, async () => ({
+      title: 'AI',
+      summary: 'AI',
+      tags: ['架构']
+    }))
+    expect((await library.list()).entries[0]).toMatchObject({
+      tags: ['性能'],
+      suppressedTags: ['架构']
+    })
+  })
+
   it('exports only verified bytes belonging to the requested entry even after the source changes', async () => {
     const path = join(sources, 'original.html')
     const original = Buffer.from('<title>CON.html</title><h1>Original</h1>')
@@ -102,8 +134,10 @@ describe('HTML library durable state', () => {
     await library.action({
       kind: 'update',
       id: a.id,
-      metadata: { title: 'Manual', summary: 'Mine', tags: ['keep'], group: 'notes', pinned: true }
+      metadata: { title: 'Manual', summary: 'Mine', group: 'notes', pinned: true }
     })
+    await library.action({ kind: 'tags', id: a.id, delta: { operation: 'add', tags: ['keep'] } })
+    await library.action({ kind: 'tags', id: a.id, delta: { operation: 'remove', tags: ['AI'] } })
     await library.organizeRevision(a.revisions[0].hash, async () => ({
       title: 'AI',
       summary: 'AI',

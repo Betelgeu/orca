@@ -151,9 +151,12 @@ export function loadAgentSessionStoreRows(
     clearPredecessors.add(state, sessionId)
   }
   for (const row of db
-    .prepare('SELECT operation_key, row_json FROM agent_session_operations ORDER BY rowid')
+    .prepare(
+      'SELECT CAST(operation_key AS BLOB) AS key, row_json FROM agent_session_operations ORDER BY rowid'
+    )
     .all()) {
-    const key = text(row, 'operation_key')
+    // Node SQLite truncates TEXT reads at the operation key's NUL separator.
+    const key = row.key instanceof Uint8Array ? Buffer.from(row.key).toString('utf8') : null
     const parsed = parseJson(text(row, 'row_json'))
     if (key !== null && parsed.ok && isReadableAgentSessionStoreOperation(key, parsed.value)) {
       state.operations.set(key, parsed.value)

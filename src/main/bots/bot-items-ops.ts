@@ -7,6 +7,7 @@ import { botItemStaleDays } from '../../shared/bots/bot-item-groups'
 
 export const BOT_ITEMS_OPS = [
   'get',
+  'tags',
   'getStatus',
   'byNumber',
   'newestNumber',

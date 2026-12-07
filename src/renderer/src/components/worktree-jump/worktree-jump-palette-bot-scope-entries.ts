@@ -7,6 +7,7 @@ import {
   type VisiblePaletteExtraSection
 } from './results/worktree-jump-palette-extra-list-entries'
 import { botScopeRecoveryText } from './use-worktree-jump-palette-bot-scope'
+import { parseTagQuery } from '../../../../shared/tags/tags'
 
 export type WorktreeJumpPaletteBotScopeEntries = {
   /** The whole list while showing only bots; null otherwise. */
@@ -40,12 +41,29 @@ export function useWorktreeJumpPaletteBotScopeEntries({
             t,
             handleExpandSection
           })
-        : null,
+        : parseTagQuery(query).tags.length
+          ? buildTagScopeEntries(visibleExtraSections, t, handleExpandSection)
+          : null,
     [botCatalogSize, handleExpandSection, query, scoped, t, visibleExtraSections]
   )
   return {
     botScopeEntries: scopedList?.entries ?? null,
     botScopeNote: scopedList?.note ?? null
+  }
+}
+
+function buildTagScopeEntries(
+  sections: readonly VisiblePaletteExtraSection[],
+  t: Translate,
+  handleExpandSection: (sectionKey: string) => void
+): { entries: PaletteListEntry[]; note: string | null } {
+  const tags = sections.filter(({ source }) => source.id === 'tags')
+  return {
+    entries: [
+      ...buildPaletteExtraSectionEntries(tags, 'leading', t, handleExpandSection),
+      ...buildPaletteExtraSectionEntries(tags, 'before-workspaces', t, handleExpandSection)
+    ],
+    note: null
   }
 }
 

@@ -74,20 +74,23 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     () => (groupChatIdsKey ? groupChatIdsKey.split('\n') : []),
     [groupChatIdsKey]
   )
+  const [tags, setTags] = useState<readonly string[]>([])
   const filter: BotItemFilter = useMemo(() => {
     // A member that left drops out of the filter.
     const shown = botIds?.filter((id) => members.some((bot) => bot.id === id)) ?? []
     return {
       chatIds: null,
       botIds: shown.length > 0 ? shown : null,
-      needsYou: needsYouOnly
+      needsYou: needsYouOnly,
+      tags
     }
-  }, [botIds, members, needsYouOnly])
+  }, [botIds, members, needsYouOnly, tags])
   const [returnTo, setReturnTo] = useState<string | null>(null)
   const setFilter = (next: BotItemFilter): void => {
     setReturnTo(null)
     setBotIds(next.botIds)
     setNeedsYouOnly(next.needsYou)
+    setTags(next.tags ?? [])
   }
   const setScope = (next: BotGroupItemsScope): void => {
     setReturnTo(null)
@@ -97,6 +100,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     setScope('group')
     setBotIds(null)
     setNeedsYouOnly(false)
+    setTags([])
   }
   const clock = useNow(60_000)
   const memberChatIds = useMemo(
@@ -134,7 +138,8 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
   const named = [
     ...(scope === 'all' ? [t('bots.groups.items.filterEverywhere', 'Everywhere')] : []),
     ...(filteredBots.length > 0 ? [filteredBots.map((bot) => bot.name).join(', ')] : []),
-    ...(filter.needsYou ? [t('bots.items.filter.needsYou', 'Needs you only')] : [])
+    ...(filter.needsYou ? [t('bots.items.filter.needsYou', 'Needs you only')] : []),
+    ...tags.map((tag) => `#${tag}`)
   ].join(' · ')
   const { uid: openUid, close } = walk
   const owner = openOwner?.uid === openUid ? openOwner : null
@@ -373,6 +378,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
               <BotItemsReadFailed stale onRetry={merged.failedRetry} />
             ) : null}
             <BotItemsList
+              onTag={(tag) => setFilter({ ...filter, tags: [tag] })}
               allClear={
                 allClear
                   ? renderBotGroupItemsAllClear(members, scope === 'group' ? group.name : undefined)

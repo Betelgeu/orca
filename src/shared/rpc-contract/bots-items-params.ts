@@ -128,6 +128,7 @@ export const BotItemsReassign = lazyZodSchema(() =>
 
 export const BotItemsList = lazyZodSchema(() =>
   z.object({
+    tags: z.array(z.string()).optional(),
     callerSessionId: OptionalString,
     botId: OptionalString,
     statuses: z.array(z.enum(BOT_ITEM_STATUSES)).optional(),
@@ -162,6 +163,7 @@ const Owner = {
 /** The owner's panel: one bot's own items, open ones all, closed ones by page. */
 export const BotItemsOwnerList = lazyZodSchema(() =>
   z.object({
+    tags: z.array(z.string()).optional(),
     botId: requiredString('Missing bot'),
     /** Only this chat's items, counts included. */
     chatId: OptionalString,

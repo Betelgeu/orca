@@ -2,6 +2,7 @@
 // and every worker by title. Pure, so the host runs it and a test can time it.
 import type { BotChatTreeChat } from './bot-chat-tree'
 import { isBotGroupMemberSession } from './bot-group'
+import { matchesTagQuery, parseTagQuery } from '../tags/tags'
 
 /** Chat blocks a search returns at most; the rest only count. */
 export const BOT_CHAT_SEARCH_LIMIT = 30
@@ -9,6 +10,7 @@ export const BOT_CHAT_SEARCH_LIMIT = 30
 export const BOT_CHAT_SEARCH_WORKERS_PER_CHAT = 8
 
 export type BotChatSearchChat = {
+  tags?: string[]
   chatId: string
   title: string
   originLabel?: string
@@ -53,14 +55,17 @@ export function matchBotChats(
   if (!needle) {
     return { matches: [], more: 0 }
   }
+  const tagged = parseTagQuery(query)
   const hit = (text: string | undefined): boolean =>
-    text !== undefined && text.toLocaleLowerCase().includes(needle)
+    text !== undefined && !tagged.tags.length && text.toLocaleLowerCase().includes(needle)
   const chatHit = (chat: BotChatSearchChat): boolean =>
     !isBotGroupMemberSession(chat.chatId) &&
-    (hit(chat.title) ||
-      hit(chat.originLabel) ||
-      hit(chat.preview) ||
-      (contentChatIds?.has(chat.chatId) ?? false))
+    (matchesTagQuery(query, chat.tags, [chat.title, chat.originLabel, chat.preview]) ||
+      (!tagged.tags.length &&
+        (hit(chat.title) ||
+          hit(chat.originLabel) ||
+          hit(chat.preview) ||
+          (contentChatIds?.has(chat.chatId) ?? false))))
   const workerHits = new Map<string, string[]>()
   for (const worker of workers) {
     if (hit(worker.title) || (worker.workerChat !== undefined && chatHit(worker.workerChat))) {

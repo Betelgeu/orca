@@ -27,9 +27,13 @@ import {
 } from '../contracts/ai-vault-types'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 import { sessionPreviewSearchText } from './ai-vault-session-display'
+import { matchesTagQuery, parseTagQuery } from '../../tags/tags'
 
 // Truly empty only: preview-inferred turns and queued/subagent recovery content keep lost conversations visible.
 export function isAiVaultSessionEmpty(session: AiVaultSession): boolean {
+  if (session.tags?.length) {
+    return false
+  }
   return !isAiVaultSessionResumableContent(session) && !isAiVaultSessionRecoverableEmpty(session)
 }
 
@@ -86,6 +90,7 @@ export function filterAiVaultSessions(
 
   const agentSet = new Set(filters.agents)
   const parsedQuery = parseVaultQuery(filters.query)
+  const tagQuery = parseTagQuery(filters.query)
   const inWorkspace = createAiVaultScopeCwdMatcher(
     filters.scope === 'workspace' ? filters.activeWorktreePaths : []
   )
@@ -110,7 +115,13 @@ export function filterAiVaultSessions(
         return false
       }
     }
-    return matchesQuery(session, parsedQuery, filters)
+    return tagQuery.tags.length
+      ? matchesTagQuery(filters.query, session.tags, [
+          session.title,
+          session.cwd,
+          sessionPreviewSearchText(session)
+        ])
+      : matchesQuery(session, parsedQuery, filters)
   })
   if (filtered.length < 2) {
     return filtered

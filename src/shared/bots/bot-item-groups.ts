@@ -2,6 +2,7 @@
 // Closed. Rows changed since the owner last opened the tab come first, then the latest change; Snoozed,
 // soonest back first.
 import type { BotItemsStale } from '../bot-types'
+import { matchesTagQuery, formatTagQuery } from '../tags/tags'
 import { shownRowCount } from '../list-overflow'
 import {
   BOT_ITEM_DEFAULT_STALE_DAYS,
@@ -60,6 +61,7 @@ export type BotItemGroups = Record<BotItemGroupId, BotItem[]>
 
 /** The tab's filter: chats and bots (null: all), and only what needs the owner. */
 export type BotItemFilter = {
+  tags?: readonly string[]
   chatIds: readonly string[] | null
   botIds: readonly string[] | null
   needsYou: boolean
@@ -68,7 +70,9 @@ export type BotItemFilter = {
 export const BOT_ITEM_NO_FILTER: BotItemFilter = { chatIds: null, botIds: null, needsYou: false }
 
 export function isBotItemFilterOn(filter: BotItemFilter): boolean {
-  return filter.chatIds !== null || filter.botIds !== null || filter.needsYou
+  return (
+    filter.chatIds !== null || filter.botIds !== null || filter.needsYou || !!filter.tags?.length
+  )
 }
 
 /** The bot's stale setting in days; null: never. */
@@ -112,11 +116,13 @@ export function botItemInChats(
 }
 
 export function filterBotItems(items: readonly BotItem[], filter: BotItemFilter): BotItem[] {
+  const tagQuery = (filter.tags ?? []).map(formatTagQuery).join(' ')
   return items.filter(
     (item) =>
       (filter.chatIds === null || botItemInChats(item, filter.chatIds)) &&
       (filter.botIds === null || filter.botIds.includes(item.owner.botId)) &&
-      (!filter.needsYou || item.status === 'needs_you')
+      (!filter.needsYou || item.status === 'needs_you') &&
+      (!tagQuery || matchesTagQuery(tagQuery, item.tags))
   )
 }
 

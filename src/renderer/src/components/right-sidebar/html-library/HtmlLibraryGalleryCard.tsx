@@ -21,23 +21,29 @@ import { downloadLibraryEntry, goToLibrarySourceChat, IconButton } from './html-
 import { HtmlLibraryThumbnail } from './HtmlLibraryThumbnail'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
 import { useHtmlLibraryView } from './html-library-view-state'
+import { TagChips } from '@/components/ui/tag-chips'
+import { TagEditorPopover } from '@/components/ui/tag-editor'
+import { Popover, PopoverAnchor } from '@/components/ui/popover'
 
 export function HtmlLibraryGalleryCard({
   card,
   context,
   quickLook,
   action,
-  onTag
+  onTag,
+  suggestions
 }: {
   card: GalleryCard
   context: GalleryContext
   quickLook: () => void
   action: (action: HtmlLibraryAction, undo?: boolean) => Promise<void>
   onTag: (tag: string) => void
+  suggestions?: string[]
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
   const [edit, setEdit] = useState(false)
+  const [editTags, setEditTags] = useState(false)
   const e = card.entry
   const latest = e.revisions.at(-1)!
   const source = preferredSource(latest, context)
@@ -81,65 +87,86 @@ export function HtmlLibraryGalleryCard({
           >
             <MessageSquare />
           </IconButton>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { favorite: !e.favorite } })
-                }
+          <Popover open={editTags} onOpenChange={setEditTags}>
+            <DropdownMenu modal={false}>
+              <PopoverAnchor asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+              </PopoverAnchor>
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(event) => {
+                  if (editTags) {
+                    event.preventDefault()
+                  }
+                }}
               >
-                {e.favorite
-                  ? t('htmlLibrary.unfavorite', 'Remove favorite')
-                  : t('htmlLibrary.favorite', 'Favorite')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
-                }
-              >
-                {e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setEdit(true)}>
-                {t('htmlLibrary.edit', 'Edit details')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={quickLook}>
-                {t('htmlLibrary.versionsSources', 'Versions and sources')}
-              </DropdownMenuItem>
-              {card.foldKey && (
-                <DropdownMenuItem onSelect={() => toggleLibraryFold(card)}>
-                  {card.separated
-                    ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
-                    : t('htmlLibrary.separateFold', 'Show separately')}
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void action({ kind: 'update', id: e.id, metadata: { favorite: !e.favorite } })
+                  }
+                >
+                  {e.favorite
+                    ? t('htmlLibrary.unfavorite', 'Remove favorite')
+                    : t('htmlLibrary.favorite', 'Favorite')}
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                onSelect={() =>
-                  void window.api.htmlLibrary
-                    ?.openSource(e.id, latest.hash, latest.sources.indexOf(source))
-                    .catch(reportError)
-                }
-              >
-                {t('htmlLibrary.openSource', 'Open source file')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
-              >
-                {t('htmlLibrary.copyPath', 'Copy source path')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { hidden: !e.hidden } }, true)
-                }
-              >
-                {e.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
+                  }
+                >
+                  {e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setEdit(true)}>
+                  {t('htmlLibrary.edit', 'Edit details')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setEditTags(true)}>
+                  {t('htmlLibrary.tags', 'Tags')}…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={quickLook}>
+                  {t('htmlLibrary.versionsSources', 'Versions and sources')}
+                </DropdownMenuItem>
+                {card.foldKey && (
+                  <DropdownMenuItem onSelect={() => toggleLibraryFold(card)}>
+                    {card.separated
+                      ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
+                      : t('htmlLibrary.separateFold', 'Show separately')}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void window.api.htmlLibrary
+                      ?.openSource(e.id, latest.hash, latest.sources.indexOf(source))
+                      .catch(reportError)
+                  }
+                >
+                  {t('htmlLibrary.openSource', 'Open source file')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void navigator.clipboard.writeText(source.path).catch(reportError)
+                  }
+                >
+                  {t('htmlLibrary.copyPath', 'Copy source path')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    void action({ kind: 'update', id: e.id, metadata: { hidden: !e.hidden } }, true)
+                  }
+                >
+                  {e.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <TagEditorPopover
+              tags={e.tags}
+              suggestions={suggestions}
+              onChange={(delta) => action({ kind: 'tags', id: e.id, delta }, false)}
+            />
+          </Popover>
         </div>
       </div>
       <button
@@ -151,17 +178,8 @@ export function HtmlLibraryGalleryCard({
         {title}
       </button>
       {e.tags.length ? (
-        <div className="mt-1 flex flex-wrap gap-1">
-          {e.tags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="max-w-full truncate rounded-full bg-muted px-1.5 text-2xs text-muted-foreground hover:bg-accent"
-              onClick={() => onTag(tag)}
-            >
-              #{tag.replace(/^#/, '')}
-            </button>
-          ))}
+        <div className="mt-1">
+          <TagChips tags={e.tags} onTag={onTag} />
         </div>
       ) : (
         <p className="mt-1 text-2xs text-muted-foreground">

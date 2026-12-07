@@ -103,6 +103,7 @@ export type BotChatBaseChat = Pick<
   'chatId' | 'origin' | 'originLabel' | 'lastActiveAt' | 'preview' | 'liveSessionId' | 'closed'
 > & {
   forkSourceId?: string
+  tags?: string[]
   /** The owner's Home Chat: owner-only work (extras, handed workspaces) binds to it alone. */
   home: boolean
   /** Whose Home Chat it is, the owner's or a teammate's; absent for any other chat. Host-internal:
@@ -195,6 +196,7 @@ function botChatBaseChatOfRow(
   return {
     chatId: row.id,
     ...(root?.forkedFrom ? { forkSourceId: build.rootOf(root.forkedFrom.sessionId) } : {}),
+    tags: live?.tags ?? record.tags,
     home: ownerHome,
     ...(row.homeOf ? { whoseHome: row.homeOf } : {}),
     title: ownerHome

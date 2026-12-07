@@ -11,10 +11,33 @@ import { HtmlLibraryCapture } from '../html-library/html-library-capture'
 import { HtmlLibraryOrganizer } from '../html-library/html-library-organizer'
 import { HtmlLibraryThumbnailer } from '../html-library/html-library-thumbnailer'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import {
+  formatOrcaSessionAddress,
+  isOrcaSessionId
+} from '../../shared/agent-session/identity/orca-session-address'
 
-export function registerHtmlLibraryHandlers(): void {
+export function registerHtmlLibraryHandlers(runtime: OrcaRuntimeService): void {
   const library = getHtmlLibrary()
-  const capture = new HtmlLibraryCapture(library)
+  const capture = new HtmlLibraryCapture(library, async (sessionId, observedAt) => {
+    if (!isOrcaSessionId(sessionId) || !runtime.bots.enabled()) {
+      return null
+    }
+    const rows = runtime
+      .getOrchestrationDb()
+      .getActiveDispatchMailboxOwners(formatOrcaSessionAddress(sessionId))
+      .filter(
+        (row) =>
+          row.assignee_orca_session_id === sessionId && Date.parse(row.created_at) <= observedAt
+      )
+    const refs = new Set(rows.map((row) => row.origin_ref))
+    const ref = refs.size === 1 ? [...refs][0] : null
+    if (!ref?.startsWith('bot-item:')) {
+      return null
+    }
+    const item = await runtime.botItems.store().get(ref.slice('bot-item:'.length))
+    return item ? { uid: item.uid, tags: item.tags ?? [] } : null
+  })
   const stopCapture = capture.start()
   const organizer = new HtmlLibraryOrganizer(library)
   const thumbnails = new HtmlLibraryThumbnailer(library)
