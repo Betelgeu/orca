@@ -116,7 +116,6 @@ export type AiVaultSessionSubagentInfo = {
 export type AiVaultSessionTitleKind = 'named' | 'fallback'
 
 export type AiVaultSession = {
-  tags?: string[]
   /** Recorded account home; null proves System default, absent means unknown. */
   accountHome?: AgentSessionAccountHome | null
   accountWslDistro?: string | null

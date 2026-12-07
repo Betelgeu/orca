@@ -1,7 +1,6 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
 import { Fragment, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { TagChips } from '@/components/ui/tag-chips'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -325,7 +324,6 @@ export function BotChatTreeGroup({
                 </span>
               ) : null}
               <span className="flex-1" />
-              <TagChips tags={chat.tags} />
               {/* The ⋯ takes the time's place on hover, flush to the same edge, so nothing moves. */}
               <span className="group/chat-end relative flex h-5 min-w-6 shrink-0 items-center justify-end">
                 {chat.lastActiveAt > 0 ? (

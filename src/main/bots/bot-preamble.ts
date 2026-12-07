@@ -55,7 +55,6 @@ const laterTurnRule = (agent: BotAgent): string =>
     : ''
 
 const botCoreRules = (agent: BotAgent, sharing: boolean, slackQuestionCards: boolean): string[] => [
-  '- When you reach a reusable conclusion, create a formal item or deliver a report, use `orca tag add <session:here|item:n|html:id> <tag>...` for 1–3 useful short search labels, reusing existing labels rather than tagging every message. Tags are for retrieval, not titles or status; never replace or restore labels your owner removed, and do not send a separate notification.',
   // A bot's home is on this computer, so its agent's shell is native Windows here.
   ...(process.platform === 'win32'
     ? [`- ${windowsSandboxCliEscalationRule(BOT_ORCA_CLI, `\`${BOT_ORCA_CLI} bot reply\``)}`]

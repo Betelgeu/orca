@@ -48,7 +48,7 @@ export async function ownerViews(
 export async function allOpenItems(
   store: BotItemsRemote,
   botId: string,
-  chat: Pick<BotItemListQuery, 'chatIds' | 'viaHandoff' | 'actsForAccounts' | 'tags'>,
+  chat: Pick<BotItemListQuery, 'chatIds' | 'viaHandoff' | 'actsForAccounts'>,
   statuses: readonly BotItemStatus[] = BOT_ITEM_OPEN_STATUSES
 ): Promise<BotItemRecord[]> {
   const open: BotItemRecord[] = []
@@ -86,7 +86,7 @@ export async function listOwnerItems(
     params.person === undefined
       ? botItemListScope(itemsAccess(context), params.everyone === true)
       : botItemListScope(botItemsOfPeople(params.person === null ? null : [params.person]))
-  const chat = { ...(chatIds ? { chatIds, viaHandoff: true } : {}), ...scope, tags: params.tags }
+  const chat = { ...(chatIds ? { chatIds, viaHandoff: true } : {}), ...scope }
   // Read after the rows, so a mark another device moved meanwhile is the one sent.
   const seenEventId = (): string =>
     botItemEventId(

@@ -4,15 +4,13 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
 const hash = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
 const source = lazyZodSchema(() =>
-  z.object({
+  z.looseObject({
     host: z.string(),
     path: z.string(),
     kind: z.enum(['visual', 'attachment', 'session', 'manual', 'directory']),
     workspaceId: z.string().optional(),
     sessionId: z.string().optional(),
     messageId: z.string().optional(),
-    turnId: z.string().optional(),
-    itemUid: z.string().optional(),
     delivery: z.boolean().optional(),
     botId: z.string().optional(),
     observedAt: z.number()
@@ -33,16 +31,12 @@ const revision = lazyZodSchema(() =>
   })
 )
 const entry = lazyZodSchema(() =>
-  z.object({
+  z.looseObject({
     id: z.string(),
     revisions: z.array(revision).min(1),
     title: z.string().optional(),
     summary: z.string().optional(),
     tags: z.array(z.string()),
-    tagSources: z
-      .array(z.object({ tag: z.string(), source: z.enum(['manual', 'bot', 'inherited', 'ai']) }))
-      .optional(),
-    suppressedTags: z.array(z.string()).optional(),
     tagsEdited: z.boolean().optional(),
     group: z.string(),
     pinned: z.boolean(),

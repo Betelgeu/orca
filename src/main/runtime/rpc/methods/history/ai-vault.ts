@@ -13,7 +13,6 @@ import {
   sessionSearchServiceStatus
 } from '../../../../ai-vault-search/session-search-service-registry'
 import { defineMethod } from '../../core'
-import { parseTagQuery } from '../../../../../shared/tags/tags'
 import { AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY } from '../../../../../shared/ai-vault/contracts/ai-vault-runtime-capabilities'
 import { conditionalAiVaultListResult } from '../../../../ai-vault/listing/session-list-fingerprint'
 import { restampAiVaultListResult } from '../../../../ai-vault/listing/session-list-results'
@@ -59,11 +58,6 @@ export const AI_VAULT_METHODS = [
     params: AiVaultSearchRequestSchema,
     handler: async (params, context) => {
       const transport = sessionSearchTransportForClient(context.clientKind)
-      if (parseTagQuery(params.query).tags.length && supportsStructuredAgentSessions(context)) {
-        await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
-          context.runtime.ensureStructuredAgentSessionHost()
-        )
-      }
       const search = (chatNamed?: AiVaultSearchNamedSession[]) =>
         searchSessionService(params, transport, undefined, { redact: false, chatNamed })
       // Suppress unowned journal hits before transport redaction strips source.filePath.

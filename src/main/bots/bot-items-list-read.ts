@@ -2,7 +2,6 @@
 import type { BotItemLinkKind, BotItemStatus } from '../../shared/bots/bot-items'
 
 export type BotItemListQuery = {
-  tags?: readonly string[]
   botId: string
   statuses: readonly BotItemStatus[]
   /** Only these chats' items, counts included. */

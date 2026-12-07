@@ -1,7 +1,6 @@
 import React from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { TagChips } from '@/components/ui/tag-chips'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { openBotHomeTab } from '@/lib/bot-catalog'
@@ -127,9 +126,6 @@ export function BotSidebarChat({
             )}
           >
             {title}
-          </span>
-          <span className="@max-[260px]:hidden">
-            <TagChips tags={chat.tags} limit={1} />
           </span>
           <BotChatRowEnd
             text={trailing}

@@ -147,7 +147,7 @@ export function structuredSummaryHostProgram(
 
 type StructuredSummaryNaming = Pick<
   AgentSessionStatusSummary,
-  'conversationName' | 'namingError' | 'conversationNameSource' | 'forkedFrom' | 'tags'
+  'conversationName' | 'namingError' | 'conversationNameSource' | 'forkedFrom'
 >
 
 /** The record's name, its provenance, and the failure to replace it only while that is still the
@@ -161,7 +161,6 @@ export function structuredSummaryConversationNaming(
   }
   const name = record.conversationName
   const provenance: StructuredSummaryNaming = {
-    tags: record.tags ?? [],
     forkedFrom: record.forkedFrom
       ? {
           sessionId: record.forkedFrom.sessionId,
@@ -194,7 +193,6 @@ export function renamedStructuredStatusSummary(
   const record = deps.getConversation(sessionId)
   const {
     conversationName: _name,
-    tags: _tags,
     namingError: _error,
     conversationNameSource: _source,
     forkedFrom: _forkedFrom,

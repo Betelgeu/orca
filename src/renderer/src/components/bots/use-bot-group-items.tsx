@@ -245,7 +245,7 @@ function useMemberReads(): {
 
 export function useBotGroupItems(
   members: readonly Bot[],
-  filter: Pick<BotItemFilter, 'botIds' | 'needsYou' | 'tags'>,
+  filter: Pick<BotItemFilter, 'botIds' | 'needsYou'>,
   now: number,
   chatIdsOf?: (bot: Bot) => readonly string[] | null,
   // Disconnects prune the visible filter, but only a new selection should cancel the whole page.
@@ -257,15 +257,10 @@ export function useBotGroupItems(
       new Map(
         members.map((b) => [
           botRefKey(b),
-          {
-            chatIds: chatIdsOf?.(b) ?? null,
-            botIds: null,
-            needsYou: filter.needsYou,
-            tags: filter.tags
-          }
+          { chatIds: chatIdsOf?.(b) ?? null, botIds: null, needsYou: filter.needsYou }
         ])
       ),
-    [members, chatIdsOf, filter.needsYou, filter.tags]
+    [members, chatIdsOf, filter.needsYou]
   )
   const readers = useMemo(
     () =>

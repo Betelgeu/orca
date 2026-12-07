@@ -279,7 +279,6 @@ export type BotItemEvent = {
 }
 
 export type BotItem = {
-  tags?: string[]
   uid: string
   number: number
   owner: { botId: string; name: string | null }

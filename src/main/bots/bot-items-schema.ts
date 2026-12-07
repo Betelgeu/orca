@@ -1,8 +1,7 @@
 // The bot items file: forward-only migrations by `user_version`, each one transaction, and its rows'
 // shapes. A newer Orca's file opens read-only unless every step this build lacks left its floor alone.
 import type SyncDatabase from '../sqlite/sync-database'
-import type { TagMetadata } from '../../shared/tags/tags'
-import { BOT_ITEMS_TAGS_STEP } from './bot-items-tags-migration'
+import { BOT_ITEMS_RETIRED_TAGS_STEP } from './bot-items-retired-tags-migration'
 import {
   migrateSqliteSchema,
   type SqliteMigration,
@@ -168,7 +167,7 @@ export const BOT_ITEMS_MIGRATIONS: readonly SqliteMigration[] = [
   BOT_ITEMS_PR_WATCH_STEP,
   SHARING_PREVIEW_CATCHUP_STEP,
   BOT_ITEMS_NEEDS_YOU_ACCOUNTS_INDEX_STEP,
-  BOT_ITEMS_TAGS_STEP
+  BOT_ITEMS_RETIRED_TAGS_STEP
 ]
 
 // Indexes only, applied on every open rather than as a step: a step would make this file read-only
@@ -282,7 +281,7 @@ export type BotItemSource = { kind: BotItemChatKind; title: string | null }
 export type BotItemMadeBy = { botId: string; chatId: string }
 
 /** An item row as stored. */
-export type BotItemRecord = TagMetadata & {
+export type BotItemRecord = {
   uid: string
   number: number
   ownerBotId: string

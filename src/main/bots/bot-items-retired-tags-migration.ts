@@ -4,7 +4,8 @@ const columns = ['tags_json', 'tag_sources_json', 'suppressed_tags_json', 'tag_k
 const alter = (column: (typeof columns)[number]): string =>
   `ALTER TABLE items ADD COLUMN ${column} TEXT NOT NULL DEFAULT '[]'`
 
-export const BOT_ITEMS_TAGS_STEP: SqliteMigration = {
+// Preserve the shipped v9 schema and its write floor without using the retired metadata.
+export const BOT_ITEMS_RETIRED_TAGS_STEP: SqliteMigration = {
   raisesWriteFloor: false,
   sql: columns.map(alter).join('; '),
   apply: (db) => {

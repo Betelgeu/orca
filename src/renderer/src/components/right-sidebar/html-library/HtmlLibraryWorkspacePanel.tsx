@@ -81,11 +81,8 @@ export default function HtmlLibraryWorkspacePanel(): React.JSX.Element {
           }
         })
       }
-    } catch (error) {
+    } catch {
       setError(true)
-      if (change.kind === 'tags') {
-        throw error
-      }
     }
   }
   const importFiles = (paths?: string[]): void => {

@@ -13,7 +13,7 @@
 <h2 align="center">为 Antigravity 深度增强的多智能体 IDE。</h2>
 
 <p align="center">
-  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊与统一标签。
+  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊。
 </p>
 
 <h3 align="center"><a href="#快速开始"><ins>快速开始</ins></a> &nbsp;·&nbsp; <a href="#核心增强一览"><ins>效果展示 ↓</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/docs"><ins>Orca 文档 →</ins></a></h3>
@@ -109,38 +109,6 @@
 </p>
 <p align="center">
   <a href="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png" alt="从 HTML 库精准跳转到会话中的原始报告交付消息并高亮" width="960" /></a>
-</p>
-
-### 统一标签（Unified Tagging · `orca tag` &amp; `#tag` Search）
-
-Bot 可主动给会话、任务和报告贴标；HTML 自动继承来源会话、任务的标签。人工编辑优先，人工移除的标签不会被 Bot 自动恢复。无需新增管理页。
-
-```bash
-orca tag add session:here 架构
-orca tag add item:1 架构
-orca tag add 'html:<id>' 架构  # 将 <id> 换为报告 ID
-```
-
-从左侧栏会话标签，到任务、聊天、HTML 库搜索框，输入 `#架构` 即可定位；`Cmd+J` 也支持按标签全局检索。
-
-<table>
-<tr>
-<td width="50%" valign="top" align="center">
-  <strong>任务标签与筛选</strong><br />
-  <a href="docs/assets/agy-powertools/tags-items-filter-2x.png"><img src="docs/assets/agy-powertools/tags-items-filter-2x.png" alt="任务列表中的架构标签及筛选" width="100%" /></a>
-</td>
-<td width="50%" valign="top" align="center">
-  <strong>聊天搜索与人工编辑</strong><br />
-  <a href="docs/assets/agy-powertools/tags-chats-popover-2x.png"><img src="docs/assets/agy-powertools/tags-chats-popover-2x.png" alt="聊天列表按标签搜索，直接在弹窗编辑标签" width="100%" /></a>
-</td>
-</tr>
-</table>
-
-<p align="center">
-  <a href="docs/assets/agy-powertools/tags-cmd-j-2x.png"><img src="docs/assets/agy-powertools/tags-cmd-j-2x.png" alt="Cmd+J 全局标签搜索同时定位任务和会话" width="960" /></a>
-</p>
-<p align="center">
-  <a href="docs/assets/agy-powertools/tags-html-inheritance-2x.png"><img src="docs/assets/agy-powertools/tags-html-inheritance-2x.png" alt="左侧会话标签与右侧 HTML 库自动继承的标签一致" width="960" /></a>
 </p>
 
 ### 跟上自己的 Fork

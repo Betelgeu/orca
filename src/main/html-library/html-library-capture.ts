@@ -8,7 +8,6 @@ import { nativeChatAttachmentPaths } from '../../shared/native-chat/attachments/
 import { isPersonWorkspaceKey } from '../../shared/workspace/identity/person-workspace-key'
 import { workspaceKeyOfRow } from '../../shared/workspace/identity/workspace-scope'
 import type { HtmlSourceKind } from '../../shared/html-library/html-library'
-import { tagKey } from '../../shared/tags/tags'
 import { botItemMailOwner } from '../../shared/bots/bot-item-owner'
 import { nativeChatScratchFolderFor } from '../native-chat/conversation-files/native-chat-scratch-folder'
 import {
@@ -113,13 +112,7 @@ export class HtmlLibraryCapture {
 
   private readonly monitor: HtmlLibrarySourceMonitor
 
-  constructor(
-    private readonly library: HtmlLibraryStore,
-    private readonly itemTags?: (
-      sessionId: string,
-      observedAt: number
-    ) => Promise<{ uid: string; tags: string[] } | null>
-  ) {
+  constructor(private readonly library: HtmlLibraryStore) {
     this.monitor = new HtmlLibrarySourceMonitor(library)
   }
 
@@ -234,9 +227,6 @@ export class HtmlLibraryCapture {
           const workspaceRoot = await host.deps
             .resolveWorkspacePath?.(record.location.workspaceId)
             .catch(() => undefined)
-          const sessionTags = (record.tags ?? []).filter(
-            (tag) => !record.suppressedTags?.some((value) => tagKey(value) === tagKey(tag))
-          )
           for (let pageNumber = 0; pageNumber < 20 && !this.stopped; pageNumber++) {
             const result = await host.history(
               { sessionId, direction: 'after', cursor, limit: 100 },
@@ -250,10 +240,6 @@ export class HtmlLibraryCapture {
               continue
             }
             for (const item of page.items) {
-              const linked =
-                item.turnScope?.kind === 'turn'
-                  ? await this.itemTags?.(sessionId, item.observedAt).catch(() => null)
-                  : null
               for (const candidate of htmlCandidates(
                 item,
                 scratch,
@@ -269,9 +255,6 @@ export class HtmlLibraryCapture {
                       sessionId,
                       workspaceId: workspaceKeyOfRow(record.location.workspaceId),
                       messageId: item.itemId,
-                      turnId:
-                        item.turnScope?.kind === 'turn' ? item.turnScope.turnItemId : undefined,
-                      itemUid: linked?.uid,
                       delivery: item.body.kind === 'message' && item.body.role === 'assistant',
                       botId:
                         item.body.kind === 'message'
@@ -279,8 +262,7 @@ export class HtmlLibraryCapture {
                           : undefined,
                       observedAt: item.observedAt
                     },
-                    candidate.root,
-                    [...sessionTags, ...(linked?.tags ?? [])]
+                    candidate.root
                   )
                   .catch(() => {})
               }

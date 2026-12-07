@@ -24,35 +24,28 @@ describe('HTML library durable state', () => {
   const capture = (path: string, observedAt: number, sessionId: string) =>
     library.capture({ host: 'local', path, kind: 'session', observedAt, sessionId }, sources)
 
-  it('persists a human tag tombstone through same-turn capture and AI organization', async () => {
-    const path = join(sources, 'tagged.html')
-    await writeFile(path, '<h1>Report</h1>')
-    const source = {
-      host: 'local',
-      path,
-      kind: 'visual' as const,
-      observedAt: 1,
-      sessionId: 'a',
-      turnId: 'turn-a'
-    }
-    await library.capture(source, sources, ['架构'])
+  it('reopens an index with retired metadata, preserving snapshots and opaque fields on save', async () => {
+    const path = join(sources, 'report.html')
+    const original = '<title>Report</title><h1>Kept snapshot</h1>'
+    await writeFile(path, original)
+    await capture(path, 1, 'chat-a')
     const entry = (await library.list()).entries[0]
-    expect(entry.tags).toEqual(['架构'])
-    await library.action({
-      kind: 'tags',
-      id: entry.id,
-      delta: { operation: 'remove', tags: ['架构'] }
+    const indexPath = join(library.root, 'index.json')
+    const index = JSON.parse(await readFile(indexPath, 'utf8'))
+    Object.assign(index.entries[0], {
+      tags: ['design'],
+      tagSources: [{ tag: 'design', source: 'manual' }],
+      suppressedTags: ['draft']
     })
-    await library.capture(source, sources, ['架构', '性能'])
+    Object.assign(index.entries[0].revisions[0].sources[0], { turnId: 'turn-a', itemUid: 'item-a' })
+    await writeFile(indexPath, JSON.stringify(index))
     library = new HtmlLibraryStore(library.root)
-    await library.organizeRevision(entry.revisions[0].hash, async () => ({
-      title: 'AI',
-      summary: 'AI',
-      tags: ['架构']
-    }))
-    expect((await library.list()).entries[0]).toMatchObject({
-      tags: ['性能'],
-      suppressedTags: ['架构']
+    expect((await library.list()).entries).toMatchObject([{ id: entry.id, tags: ['design'] }])
+    await library.action({ kind: 'update', id: entry.id, metadata: { favorite: true } })
+    expect((await library.read(entry.revisions[0].hash)).html).toBe(original)
+    expect(JSON.parse(await readFile(indexPath, 'utf8')).entries[0]).toMatchObject({
+      ...index.entries[0],
+      favorite: true
     })
   })
 
@@ -134,10 +127,8 @@ describe('HTML library durable state', () => {
     await library.action({
       kind: 'update',
       id: a.id,
-      metadata: { title: 'Manual', summary: 'Mine', group: 'notes', pinned: true }
+      metadata: { title: 'Manual', summary: 'Mine', tags: ['keep'], group: 'notes', pinned: true }
     })
-    await library.action({ kind: 'tags', id: a.id, delta: { operation: 'add', tags: ['keep'] } })
-    await library.action({ kind: 'tags', id: a.id, delta: { operation: 'remove', tags: ['AI'] } })
     await library.organizeRevision(a.revisions[0].hash, async () => ({
       title: 'AI',
       summary: 'AI',

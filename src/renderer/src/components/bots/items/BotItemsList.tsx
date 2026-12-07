@@ -63,7 +63,6 @@ export type BotItemsListProps = {
   /** The row to focus as the list shows (Back from its item): unfolded, shown and scrolled to. */
   focusUid?: string | null
   onOpen: (item: BotItem) => void
-  onTag?: (tag: string) => void
   /** Orca's asks, leading Needs you; they show whatever the item read says. */
   asks?: BotNeedsYouAsks
   /** The host is offline: Needs you shows every row, its footer being off with the panel. */
@@ -155,8 +154,6 @@ export function BotItemsList(props: BotItemsListProps): React.JSX.Element {
       onOpen(item)
     } else if (action.kind === 'done') {
       void move([item], 'done')
-    } else if (action.kind === 'tag') {
-      props.onTag?.(action.tag)
     } else {
       void move([item], 'canceled')
     }

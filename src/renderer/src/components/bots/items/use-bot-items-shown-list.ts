@@ -67,8 +67,8 @@ export function useBotItemsShownRead(
   whose: BotItemsWhose = 'default'
 ): BotItemsShownRead {
   // Some chats or one person shown: their own read, so counts and Closed pages are theirs.
-  const chatRead = useBotChatItems(bot, filter.chatIds, whose, filter.tags)
-  const scoped = filter.chatIds !== null || whose !== 'default' || !!filter.tags?.length
+  const chatRead = useBotChatItems(bot, filter.chatIds, whose)
+  const scoped = filter.chatIds !== null || whose !== 'default'
   return { read: scoped ? chatRead.read : botRead, scoped, chatRead }
 }
 

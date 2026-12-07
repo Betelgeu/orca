@@ -938,8 +938,6 @@ const ORCA_CLI_BOT_IMPORT_REFERENCE_MARKDOWN = [
 const ORCA_CLI_BOTS_REFERENCE_MARKDOWN = [
   "# Bots guide index",
   "",
-  "For reusable conclusions, items and delivered reports, use `ORCA tag add <session:here|item:n|html:id> <tag>...` for 1–3 short search labels; `tag list` reads them and `tag rm` removes only automation-owned labels. Owner edits win, and a removed owner label is never restored by automation.",
-
   "Two rules apply across every service:",
   "",
   "- **Where you were woken** (the GitHub issue or PR, Linear issue, or Slack thread Orca's note names): speak as yourself, the bot (`ORCA bot reply` or your final message). Never comment or post replies there with `gh`, `ORCA linear`, `ORCA slack`, or an MCP server. Labels, assignees, status, and other edits there are work done as your owner; approve, request changes, or merge a PR with `gh` only when your owner asks.",

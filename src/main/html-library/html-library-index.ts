@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { applyTagDelta, type TagSource } from '../../shared/tags/tags'
 import type { AgentJournalCursor } from '../../shared/agent-session/journal/agent-session-journal-identity'
 import type {
   HtmlEntry,
@@ -122,8 +121,7 @@ export function librarySnapshot(index: Index): HtmlLibrarySnapshot {
 export function applyLibraryAction(
   index: Index,
   action: HtmlLibraryAction,
-  undo: Pick<Index, 'entries' | 'ignored'> | undefined,
-  tagSource: TagSource = 'manual'
+  undo: Pick<Index, 'entries' | 'ignored'> | undefined
 ): Index {
   const next = structuredClone(index)
   const entry = (id: string): HtmlEntry => {
@@ -134,14 +132,6 @@ export function applyLibraryAction(
     return found
   }
   switch (action.kind) {
-    case 'tags': {
-      const target = entry(action.id)
-      if (target.tagsEdited && tagSource !== 'manual' && action.delta.operation === 'add') {
-        break
-      }
-      Object.assign(target, applyTagDelta(target, action.delta, tagSource))
-      break
-    }
     case 'update': {
       const target = entry(action.id)
       const fields = action.metadata
@@ -153,6 +143,13 @@ export function applyLibraryAction(
       }
       if (typeof fields.group === 'string') {
         target.group = fields.group.slice(0, 100)
+      }
+      if (Array.isArray(fields.tags)) {
+        target.tags = fields.tags
+          .filter((tag) => typeof tag === 'string')
+          .slice(0, 20)
+          .map((tag) => tag.slice(0, 50))
+        target.tagsEdited = true
       }
       for (const key of ['pinned', 'favorite', 'hidden'] as const) {
         if (typeof fields[key] === 'boolean') {
@@ -217,12 +214,6 @@ export function applyLibraryAction(
         // Keep captures that arrived after the operation; never discard durable versions.
         const previous = structuredClone(undo)
         for (const current of next.entries) {
-          const sameEntry = previous.entries.find((e) => e.id === current.id)
-          if (sameEntry) {
-            sameEntry.tags = current.tags
-            sameEntry.tagSources = current.tagSources
-            sameEntry.suppressedTags = current.suppressedTags
-          }
           for (const revision of current.revisions) {
             const old = previous.entries
               .flatMap((e) => e.revisions)

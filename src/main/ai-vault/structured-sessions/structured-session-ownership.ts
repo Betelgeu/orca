@@ -141,19 +141,6 @@ export function projectStructuredAiVaultSearchResponse(
       if (deleted?.(hit)) {
         return []
       }
-      if (hit.structuredSession && hit.tags && !hit.source.filePath) {
-        const { sessionId } = hit.structuredSession
-        const record = getStructuredAgentSessionHost()?.deps.store.getConversation(sessionId)
-        if (
-          !record ||
-          isTemporarySideChatSessionId(sessionId) ||
-          record.provider !== hit.agent ||
-          !opensChat(hit.agent)
-        ) {
-          return []
-        }
-        return [{ row: redactForTransport(hit, transport), ownership: null, filePath: undefined }]
-      }
       const filePath = hit.source.filePath
       const ownership = owner({ agent: hit.agent, sessionId: hit.sessionId, filePath })
       if (!ownership) {
@@ -230,8 +217,8 @@ function ownedRow(rowAgent: string, ownership: StructuredProviderSessionOwnershi
     ownership.conversationName ??
     (historyRowFallsBackToChatLabel(rowAgent) ? defaultAgentChatLabel(ownership.provider) : null)
   return title === null
-    ? { structuredSession, ...account, tags: ownership.tags }
-    : { title, structuredSession, ...account, tags: ownership.tags }
+    ? { structuredSession, ...account }
+    : { title, structuredSession, ...account }
 }
 
 function projectedAccountHome(ownership: StructuredProviderSessionOwnership) {
