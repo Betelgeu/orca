@@ -1,4 +1,5 @@
-import { app, dialog, ipcMain, shell, webContents } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, webContents } from 'electron'
+import { writeFile } from 'node:fs/promises'
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import type {
   HtmlLibraryAction,
@@ -103,6 +104,22 @@ export function registerHtmlLibraryHandlers(): void {
     return list()
   })
   handle('read', (hash: string) => library.read(hash))
+  ipcMain.handle('htmlLibrary:download', async (event, id: string, hash?: string) => {
+    if (!isTrustedBrowserRenderer(event.sender) || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('Untrusted HTML library request')
+    }
+    const { bytes, filename } = await library.downloadSnapshot(id, hash)
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const options = { defaultPath: filename, filters: [{ name: 'HTML', extensions: ['html'] }] }
+    const { canceled, filePath } = parent
+      ? await dialog.showSaveDialog(parent, options)
+      : await dialog.showSaveDialog(options)
+    if (canceled || !filePath) {
+      return false
+    }
+    await writeFile(filePath, bytes)
+    return true
+  })
   handle('readThumbnail', (hash: string, theme?: HtmlThumbnailTheme) =>
     thumbnails.read(hash, theme)
   )

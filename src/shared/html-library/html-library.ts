@@ -7,6 +7,7 @@ export type HtmlSource = {
   workspaceId?: string
   sessionId?: string
   messageId?: string
+  delivery?: boolean
   botId?: string
   observedAt: number
 }
@@ -88,6 +89,7 @@ export type HtmlLibraryApi = {
   addDirectory: () => Promise<HtmlLibrarySnapshot>
   action: (action: HtmlLibraryAction) => Promise<HtmlLibrarySnapshot>
   read: (hash: string) => Promise<{ html: string; path: string; revision: string }>
+  download: (entryId: string, hash?: string) => Promise<boolean>
   readThumbnail: (hash: string, theme?: HtmlThumbnailTheme) => Promise<string | null>
   onChanged: (listener: () => void) => () => void
   openSource: (id: string, hash: string, sourceIndex?: number) => Promise<void>

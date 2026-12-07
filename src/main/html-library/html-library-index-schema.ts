@@ -11,6 +11,7 @@ const source = lazyZodSchema(() =>
     workspaceId: z.string().optional(),
     sessionId: z.string().optional(),
     messageId: z.string().optional(),
+    delivery: z.boolean().optional(),
     botId: z.string().optional(),
     observedAt: z.number()
   })

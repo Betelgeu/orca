@@ -1,5 +1,5 @@
-import { CheckCircle2, Circle, Eye, Maximize2, MoreHorizontal, Pin, Star } from 'lucide-react'
 import { useState } from 'react'
+import { Download, MessageSquare, MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,83 +9,77 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
-import type { HtmlEntry, HtmlLibraryAction } from '../../../../../shared/html-library/html-library'
+import type { HtmlLibraryAction } from '../../../../../shared/html-library/html-library'
+import {
+  deliveryAnchor,
+  entryTitle,
+  preferredSource,
+  type GalleryCard,
+  type GalleryContext
+} from './html-library-gallery'
+import { downloadLibraryEntry, goToLibrarySourceChat, IconButton } from './html-library-display'
 import { HtmlLibraryThumbnail } from './HtmlLibraryThumbnail'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
-import {
-  entryTitle,
-  goToLibrarySourceChat,
-  htmlSourceLabels,
-  IconButton
-} from './html-library-display'
+import { useHtmlLibraryView } from './html-library-view-state'
 
 export function HtmlLibraryGalleryCard({
-  entry: e,
-  select,
+  card,
+  context,
   quickLook,
-  openWide,
   action,
-  isSelected
+  onTag
 }: {
-  entry: HtmlEntry
-  select: () => void
+  card: GalleryCard
+  context: GalleryContext
   quickLook: () => void
-  openWide: () => void
   action: (action: HtmlLibraryAction, undo?: boolean) => Promise<void>
-  isSelected?: boolean
+  onTag: (tag: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
-  const sourceLabels = htmlSourceLabels(t)
-  const latest = e.revisions.at(-1)!
-  const source = latest.sources[0]
-  const reportError = (): void => {
-    toast.error(t('htmlLibrary.error', 'Could not complete the operation. Try again.'))
-  }
   const [edit, setEdit] = useState(false)
+  const e = card.entry
+  const latest = e.revisions.at(-1)!
+  const source = preferredSource(latest, context)
+  const reportError = () =>
+    toast.error(t('htmlLibrary.error', 'Could not complete the operation. Try again.'))
+  const title = entryTitle(e)
+  const jumpLabel = deliveryAnchor(source)
+    ? t('htmlLibrary.goToChat', 'Go to delivery chat')
+    : t('htmlLibrary.openChat', 'Open source chat')
   return (
     <article className="group min-w-0">
       <div className="relative">
         <button
           type="button"
-          className="block w-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={entryTitle(e)}
-          aria-pressed={isSelected}
-          onClick={() => select()}
-          onKeyDown={(event) => {
-            if (event.key === ' ' && isSelected === undefined) {
-              event.preventDefault()
-              quickLook()
-            }
-          }}
+          aria-label={title}
+          onClick={quickLook}
+          className="block w-full overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
         >
           <HtmlLibraryThumbnail key={latest.hash} hash={latest.hash} />
         </button>
-        {isSelected !== undefined && (
-          <span className="pointer-events-none absolute right-2 top-2 rounded-full border bg-background/90 p-1">
-            {isSelected ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
-          </span>
-        )}
-        {(e.pinned || e.revisions.length > 1) && (
-          <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full border bg-background/90 px-2 py-0.5 text-2xs backdrop-blur">
-            {e.pinned && <Pin className="size-3" />}
-            {e.revisions.length > 1 && `v${e.revisions.length}`}
+        {(card.members.length > 1 || e.revisions.length > 1) && (
+          <span className="pointer-events-none absolute right-2 top-2 rounded-full border bg-background/90 px-2 py-0.5 text-2xs backdrop-blur">
+            {card.members.length > 1
+              ? t('htmlLibrary.sameNameCount', '{{value0}} same name', {
+                  value0: card.members.length
+                })
+              : `v${e.revisions.length}`}
           </span>
         )}
         <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full border bg-background/90 p-0.5 backdrop-blur transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-          <IconButton label={t('htmlLibrary.quickLook', 'Quick look')} onClick={() => quickLook()}>
-            <Eye />
-          </IconButton>
-          <IconButton label={t('htmlLibrary.wide', 'Wide preview')} onClick={() => openWide()}>
-            <Maximize2 />
+          <IconButton
+            label={t('htmlLibrary.download', 'Download')}
+            onClick={() => downloadLibraryEntry(e.id, latest.hash, t, reportError)}
+          >
+            <Download />
           </IconButton>
           <IconButton
-            label={e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
-            onClick={() =>
-              void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
-            }
+            label={jumpLabel}
+            disabled={!source.sessionId || !source.workspaceId}
+            onClick={() => goToLibrarySourceChat(source, reportError)}
           >
-            <Pin className={e.pinned ? 'fill-current' : ''} />
+            <MessageSquare />
           </IconButton>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -94,25 +88,49 @@ export function HtmlLibraryGalleryCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() =>
+                  void action({ kind: 'update', id: e.id, metadata: { favorite: !e.favorite } })
+                }
+              >
+                {e.favorite
+                  ? t('htmlLibrary.unfavorite', 'Remove favorite')
+                  : t('htmlLibrary.favorite', 'Favorite')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() =>
+                  void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
+                }
+              >
+                {e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setEdit(true)}>
                 {t('htmlLibrary.edit', 'Edit details')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={quickLook}>
-                {t('htmlLibrary.versions', 'Versions')} ·{' '}
-                {t('htmlLibrary.merge', 'Merge as versions')}
+                {t('htmlLibrary.versionsSources', 'Versions and sources')}
               </DropdownMenuItem>
+              {card.foldKey && (
+                <DropdownMenuItem onSelect={() => toggleLibraryFold(card)}>
+                  {card.separated
+                    ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
+                    : t('htmlLibrary.separateFold', 'Show separately')}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 onSelect={() =>
-                  void window.api.htmlLibrary?.openSource(e.id, latest.hash, 0).catch(reportError)
+                  void window.api.htmlLibrary
+                    ?.openSource(e.id, latest.hash, latest.sources.indexOf(source))
+                    .catch(reportError)
                 }
               >
                 {t('htmlLibrary.openSource', 'Open source file')}
               </DropdownMenuItem>
-              {source.sessionId && source.workspaceId && (
-                <DropdownMenuItem onSelect={() => goToLibrarySourceChat(source, reportError)}>
-                  {t('htmlLibrary.goToChat', 'Go to source chat')}
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem
+                onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
+              >
+                {t('htmlLibrary.copyPath', 'Copy source path')}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() =>
                   void action({ kind: 'update', id: e.id, metadata: { hidden: !e.hidden } }, true)
@@ -124,36 +142,32 @@ export function HtmlLibraryGalleryCard({
           </DropdownMenu>
         </div>
       </div>
-      <div className="mt-1.5 flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => select()}
-          className="min-w-0 flex-1 truncate text-left text-xs font-medium"
-          title={entryTitle(e)}
-        >
-          {entryTitle(e)}
-        </button>
-        <IconButton
-          label={
-            e.favorite
-              ? t('htmlLibrary.unfavorite', 'Remove favorite')
-              : t('htmlLibrary.favorite', 'Favorite')
-          }
-          onClick={() =>
-            void action({
-              kind: 'update',
-              id: e.id,
-              metadata: { favorite: !e.favorite }
-            })
-          }
-        >
-          <Star className={e.favorite ? 'fill-current' : ''} />
-        </IconButton>
-      </div>
-      <p className="truncate text-2xs text-muted-foreground" title={e.tags.join(' · ')}>
-        {sourceLabels[latest.sources[0].kind]} · {new Date(e.updatedAt).toLocaleDateString(locale)}
-        {e.tags.length > 0 && ` · ${e.tags.join(' · ')}`}
-      </p>
+      <button
+        type="button"
+        onClick={quickLook}
+        className="mt-1.5 line-clamp-2 w-full text-left text-xs font-medium"
+        title={title}
+      >
+        {title}
+      </button>
+      {e.tags.length ? (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {e.tags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className="max-w-full truncate rounded-full bg-muted px-1.5 text-2xs text-muted-foreground hover:bg-accent"
+              onClick={() => onTag(tag)}
+            >
+              #{tag.replace(/^#/, '')}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-1 text-2xs text-muted-foreground">
+          {new Date(e.updatedAt).toLocaleDateString(locale)}
+        </p>
+      )}
       {edit && (
         <HtmlLibraryEditDialog
           entry={e}
@@ -164,4 +178,16 @@ export function HtmlLibraryGalleryCard({
       )}
     </article>
   )
+}
+
+export function toggleLibraryFold(card: GalleryCard): void {
+  if (!card.foldKey) {
+    return
+  }
+  const { separated, update } = useHtmlLibraryView.getState()
+  update({
+    separated: separated.includes(card.foldKey)
+      ? separated.filter((key) => key !== card.foldKey)
+      : [...separated, card.foldKey]
+  })
 }

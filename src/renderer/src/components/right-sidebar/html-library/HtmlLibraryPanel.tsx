@@ -4,7 +4,7 @@ import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import HtmlLibraryWorkspacePanel from './HtmlLibraryWorkspacePanel'
 
-export default function HtmlLibraryPanel({ wide = false }: { wide?: boolean }): React.JSX.Element {
+export default function HtmlLibraryPanel(): React.JSX.Element {
   const t = useTranslate()
   const allowed = useAppStore((state) => {
     if (!state.activeWorktreeId) {
@@ -24,5 +24,5 @@ export default function HtmlLibraryPanel({ wide = false }: { wide?: boolean }): 
       </div>
     )
   }
-  return <HtmlLibraryWorkspacePanel wide={wide} />
+  return <HtmlLibraryWorkspacePanel />
 }

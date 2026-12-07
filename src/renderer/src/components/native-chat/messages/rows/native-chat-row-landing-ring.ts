@@ -3,3 +3,14 @@
  *  crosses them only while both show. */
 export const NATIVE_CHAT_ROW_LANDING_RING =
   'focus-visible:outline-none after:pointer-events-none after:absolute after:-inset-1 after:rounded-md after:ring-2 after:ring-ring not-data-[native-chat-reply-landed]:not-focus-visible:after:invisible'
+
+const deliveryTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>()
+
+export function markNativeChatDeliveryLanding(row: HTMLElement): void {
+  row.setAttribute('data-native-chat-delivery-landed', '')
+  clearTimeout(deliveryTimers.get(row))
+  deliveryTimers.set(
+    row,
+    setTimeout(() => row.removeAttribute('data-native-chat-delivery-landed'), 1500)
+  )
+}

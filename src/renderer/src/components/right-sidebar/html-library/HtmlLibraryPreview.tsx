@@ -1,63 +1,77 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Maximize2, MoreHorizontal, Pin, Star } from 'lucide-react'
+import { Download, MessageSquare, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import { NativeChatVisualFrame } from '@/components/native-chat/media/visuals/NativeChatVisualFrame'
 import type { NativeChatVisualDocument } from '@/components/native-chat/media/visuals/native-chat-visual-read-client'
 import type {
-  HtmlEntry,
   HtmlLibraryApi,
   HtmlLibraryAction,
   HtmlLibrarySnapshot
 } from '../../../../../shared/html-library/html-library'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
 import {
+  deliveryAnchor,
   entryTitle,
+  preferredSource,
+  type GalleryCard,
+  type GalleryContext
+} from './html-library-gallery'
+import {
+  downloadLibraryEntry,
   goToLibrarySourceChat,
   htmlSourceLabels,
-  IconButton,
-  openLibraryEntry,
   selectClass
 } from './html-library-display'
+import { toggleLibraryFold } from './HtmlLibraryGalleryCard'
 
 export function HtmlLibraryPreview({
-  entry,
+  card,
   data,
-  workspace,
+  context,
   api,
   selectBack,
   action,
-  reportError,
-  closeOnWide = false
+  reportError
 }: {
-  entry: HtmlEntry
+  card: GalleryCard
   data: HtmlLibrarySnapshot
-  workspace: string | null
+  context: GalleryContext
   api: HtmlLibraryApi
   selectBack: () => void
   action: (action: HtmlLibraryAction, undo?: boolean) => Promise<void>
   reportError: () => void
-  closeOnWide?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
-  const [revisionHash, setRevisionHash] = useState<string | null>(null)
-  const [sourceIndex, setSourceIndex] = useState(0)
+  const [selection, setSelection] = useState<{ id: string; hash: string } | null>(null)
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'follow'>('follow')
   const [visual, setVisual] = useState<NativeChatVisualDocument | null>(null)
   const [edit, setEdit] = useState(false)
   const [merge, setMerge] = useState(false)
   const theme = useRef<HTMLDivElement>(null)
-  const revision = entry.revisions.find((r) => r.hash === revisionHash) ?? entry.revisions.at(-1)!
+  const entry = card.members.find((e) => e.id === selection?.id) ?? card.entry
+  const revision =
+    entry.revisions.find((r) => r.hash === selection?.hash) ?? entry.revisions.at(-1)!
   const hash = revision.hash
-  const source = revision.sources[sourceIndex] ?? revision.sources[0]
+  const source = preferredSource(revision, context)
+  const options = card.members.flatMap((e) =>
+    e.revisions.map((r, index) => ({ entry: e, revision: r, index }))
+  )
+  const selectedIndex = options.findIndex(
+    (o) => o.entry.id === entry.id && o.revision.hash === hash
+  )
   useEffect(() => {
     setVisual(null)
     let alive = true
@@ -78,75 +92,67 @@ export function HtmlLibraryPreview({
     }
   }, [api, hash, reportError])
   const sourceLabels = htmlSourceLabels(t)
-  const openWide = (): void => {
-    openLibraryEntry(workspace, entry, revision.hash)
-    if (closeOnWide) {
-      selectBack()
-    }
+  const suggestedIds = new Set(
+    data.suggestions.flatMap((suggestion) =>
+      suggestion.first === entry.id
+        ? [suggestion.second]
+        : suggestion.second === entry.id
+          ? [suggestion.first]
+          : []
+    )
+  )
+  const jump = (target: typeof source): void => {
+    selectBack()
+    goToLibrarySourceChat(target, reportError)
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-1 border-b px-2 py-1.5">
-        <select
-          value={revision.hash}
-          className={selectClass}
-          aria-label={t('htmlLibrary.versions', 'Versions')}
-          onChange={(e) => {
-            setRevisionHash(e.target.value)
-            setSourceIndex(0)
-          }}
+    <>
+      <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2 pr-11">
+        <DialogTitle className="min-w-0 flex-1" title={entryTitle(entry)}>
+          <span className="block truncate">{entryTitle(entry)}</span>
+        </DialogTitle>
+        {options.length > 1 && (
+          <select
+            value={selectedIndex}
+            className={`${selectClass} max-w-48 rounded-full`}
+            aria-label={t('htmlLibrary.versions', 'Versions')}
+            onChange={(e) => {
+              const option = options[Number(e.target.value)]
+              if (option) {
+                setSelection({ id: option.entry.id, hash: option.revision.hash })
+              }
+            }}
+          >
+            {options.map((o, index) => (
+              <option key={`${o.entry.id}:${o.revision.hash}`} value={index}>
+                {card.members.length > 1
+                  ? `${card.members.indexOf(o.entry) + 1}/${card.members.length} · `
+                  : ''}
+                {o.entry.revisions.length > 1 ? `v${o.index + 1} · ` : ''}
+                {new Date(o.revision.createdAt).toLocaleString(locale)}
+              </option>
+            ))}
+          </select>
+        )}
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => downloadLibraryEntry(entry.id, hash, t, reportError)}
         >
-          {entry.revisions.map((r, index) => (
-            <option key={r.hash} value={r.hash}>
-              v{index + 1} · {new Date(r.createdAt).toLocaleDateString(locale)}
-            </option>
-          ))}
-        </select>
-        <select
-          className={selectClass}
-          value={themePreference}
-          aria-label={t('htmlLibrary.previewTheme', 'Preview theme')}
-          onChange={(e) => {
-            const value = e.target.value
-            if (value === 'light' || value === 'dark' || value === 'follow') {
-              setThemePreference(value)
-            }
-          }}
+          <Download />
+          {t('htmlLibrary.download', 'Download')}
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          disabled={!source.sessionId || !source.workspaceId}
+          onClick={() => jump(source)}
         >
-          <option value="follow">{t('htmlLibrary.followTheme', 'Follow app')}</option>
-          <option value="light">{t('htmlLibrary.lightTheme', 'Light')}</option>
-          <option value="dark">{t('htmlLibrary.darkTheme', 'Dark')}</option>
-        </select>
-        <span className="flex-1" />
-        <IconButton
-          label={
-            entry.favorite
-              ? t('htmlLibrary.unfavorite', 'Remove favorite')
-              : t('htmlLibrary.favorite', 'Favorite')
-          }
-          onClick={() =>
-            void action({ kind: 'update', id: entry.id, metadata: { favorite: !entry.favorite } })
-          }
-        >
-          <Star className={entry.favorite ? 'fill-current' : ''} />
-        </IconButton>
-        <IconButton
-          label={entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
-          onClick={() =>
-            void action({ kind: 'update', id: entry.id, metadata: { pinned: !entry.pinned } })
-          }
-        >
-          <Pin className={entry.pinned ? 'fill-current' : ''} />
-        </IconButton>
-        <IconButton label={t('htmlLibrary.wide', 'Wide preview')} onClick={openWide}>
-          <Maximize2 />
-        </IconButton>
-        <IconButton
-          label={t('htmlLibrary.external', 'Open in browser')}
-          onClick={() => void api.openExternal(revision.hash).catch(reportError)}
-        >
-          <ArrowUpRight />
-        </IconButton>
+          <MessageSquare />
+          {deliveryAnchor(source)
+            ? t('htmlLibrary.goToMessage', 'Go to delivery message')
+            : t('htmlLibrary.openChat', 'Open source chat')}
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
@@ -154,19 +160,13 @@ export function HtmlLibraryPreview({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuLabel className="max-w-64" title={source.path}>
+              <span className="block truncate">
+                {sourceLabels[source.kind]} · {source.path.split(/[\\/]/).at(-1)}
+              </span>
+            </DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setEdit(true)}>
               {t('htmlLibrary.edit', 'Edit details')}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() =>
-                void action({
-                  kind: 'update',
-                  id: entry.id,
-                  metadata: { pinned: !entry.pinned }
-                })
-              }
-            >
-              {entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
@@ -183,28 +183,91 @@ export function HtmlLibraryPreview({
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
-                void api.openSource(entry.id, revision.hash, sourceIndex).catch(reportError)
+                void action({ kind: 'update', id: entry.id, metadata: { pinned: !entry.pinned } })
+              }
+            >
+              {entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                {t('htmlLibrary.previewTheme', 'Preview theme')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onSelect={() => setThemePreference('follow')}>
+                  {t('htmlLibrary.followTheme', 'Follow app')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setThemePreference('light')}>
+                  {t('htmlLibrary.lightTheme', 'Light')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setThemePreference('dark')}>
+                  {t('htmlLibrary.darkTheme', 'Dark')}
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            {revision.sources.some((s) => s !== source && s.sessionId && s.workspaceId) && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  {t('htmlLibrary.otherDeliveries', 'Other delivery locations')}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {revision.sources.map(
+                    (s) =>
+                      s !== source &&
+                      s.sessionId &&
+                      s.workspaceId && (
+                        <DropdownMenuItem
+                          key={JSON.stringify([
+                            s.host,
+                            s.workspaceId,
+                            s.sessionId,
+                            s.messageId,
+                            s.path
+                          ])}
+                          onSelect={() => jump(s)}
+                        >
+                          {sourceLabels[s.kind]} · {s.path.split(/[\\/]/).at(-1)} ·{' '}
+                          {new Date(s.observedAt).toLocaleString(locale)}
+                        </DropdownMenuItem>
+                      )
+                  )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            <DropdownMenuItem
+              onSelect={() =>
+                void api
+                  .openSource(entry.id, hash, revision.sources.indexOf(source))
+                  .catch(reportError)
               }
             >
               {t('htmlLibrary.openSource', 'Open source file')}
             </DropdownMenuItem>
-            {source && (
-              <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(source.path)}>
-                {t('htmlLibrary.copyPath', 'Copy source path')}
-              </DropdownMenuItem>
-            )}
-            {source?.sessionId && source.workspaceId && (
-              <DropdownMenuItem onSelect={() => goToLibrarySourceChat(source, reportError)}>
-                {t('htmlLibrary.goToChat', 'Go to source chat')}
+            <DropdownMenuItem
+              onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
+            >
+              {t('htmlLibrary.copyPath', 'Copy source path')}
+            </DropdownMenuItem>
+            {card.foldKey && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  toggleLibraryFold(card)
+                  selectBack()
+                }}
+              >
+                {card.separated
+                  ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
+                  : t('htmlLibrary.separateFold', 'Show separately')}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => setMerge(true)}>
-              {t('htmlLibrary.merge', 'Merge as versions')}
+              {suggestedIds.size
+                ? t('htmlLibrary.similarMerge', 'Similar reports and merge')
+                : t('htmlLibrary.merge', 'Merge as versions')}
             </DropdownMenuItem>
             {entry.revisions.length > 1 && (
               <DropdownMenuItem
                 onSelect={() => {
-                  void action({ kind: 'split', id: entry.id, hash: revision.hash }, true)
+                  void action({ kind: 'split', id: entry.id, hash }, true)
                   selectBack()
                 }}
               >
@@ -224,30 +287,6 @@ export function HtmlLibraryPreview({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-      <div className="border-b px-3 py-1.5 text-xs text-muted-foreground">
-        {revision.sources.length > 1 ? (
-          <select
-            className={`${selectClass} w-full`}
-            aria-label={t('htmlLibrary.sources', 'Sources')}
-            value={sourceIndex}
-            onChange={(e) => setSourceIndex(Number(e.target.value))}
-          >
-            {revision.sources.map((s, index) => (
-              <option
-                key={JSON.stringify([s.host, s.path, s.workspaceId, s.sessionId, s.messageId])}
-                value={index}
-              >
-                {sourceLabels[s.kind]} · {s.path.split(/[\\/]/).at(-1)}{' '}
-                {s.sessionId ? `· ${s.sessionId.slice(0, 8)}` : ''}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div className="truncate" title={source.path}>
-            {sourceLabels[source.kind]} · {source.path.split(/[\\/]/).at(-1)}
-          </div>
-        )}
       </div>
       <div
         ref={theme}
@@ -281,6 +320,7 @@ export function HtmlLibraryPreview({
           <div className="scrollbar-sleek max-h-72 overflow-auto">
             {data.entries
               .filter((e) => e.id !== entry.id && !e.hidden)
+              .sort((a, b) => Number(suggestedIds.has(b.id)) - Number(suggestedIds.has(a.id)))
               .map((e) => (
                 <Button
                   className="w-full justify-start"
@@ -289,14 +329,20 @@ export function HtmlLibraryPreview({
                   onClick={() => {
                     void action({ kind: 'merge', first: entry.id, second: e.id }, true)
                     setMerge(false)
+                    selectBack()
                   }}
                 >
                   <span className="min-w-0 truncate">{entryTitle(e)}</span>
+                  {suggestedIds.has(e.id) && (
+                    <span className="ml-auto text-2xs text-muted-foreground">
+                      {t('htmlLibrary.similar', 'Similar')}
+                    </span>
+                  )}
                 </Button>
               ))}
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   )
 }
