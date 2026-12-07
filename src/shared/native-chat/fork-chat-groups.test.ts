@@ -16,4 +16,13 @@ describe('groupForkChats', () => {
       { rootId: 'other', members: [unrelated] }
     ])
   })
+  it('keeps visible children independent if their parent is absent', () => {
+    const a = { id: 'a', parent: 'hidden' }
+    const b = { id: 'b', parent: 'hidden' }
+    const c = { id: 'c', parent: 'a' }
+    expect(groupForkChats([c, b, a])).toEqual([
+      { rootId: 'a', members: [a, c] },
+      { rootId: 'b', members: [b] }
+    ])
+  })
 })

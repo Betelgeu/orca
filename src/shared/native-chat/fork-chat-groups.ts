@@ -14,7 +14,7 @@ export function groupForkChats<T extends ForkChatMember>(
     while (!visited.has(rootId)) {
       visited.add(rootId)
       const parent = byId.get(rootId)?.parent
-      if (!parent) {
+      if (!parent || !byId.has(parent)) {
         break
       }
       if (visited.has(parent)) {
