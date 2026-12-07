@@ -1,6 +1,5 @@
 import { isAgentSessionId } from '../identity/agent-session-id'
 import { isOptionalUsageLimitContinueCancel } from './stopping/agent-session-usage-limit-continue'
-import { validTagMetadata, type TagMetadata } from '../../tags/tags'
 import type { AgentSessionDeathEvidence } from './leases/agent-session-death-evidence'
 import {
   isAgentSessionRewindRecord,
@@ -123,7 +122,7 @@ export type AgentSessionLease = {
   deathEvidence: AgentSessionDeathEvidence | null
 }
 
-export type AgentSessionRecord = AgentSessionProviderSwitchFields & TagMetadata & {
+export type AgentSessionRecord = AgentSessionProviderSwitchFields & {
   schemaVersion: typeof AGENT_SESSION_RECORD_SCHEMA_VERSION
   sessionId: string
   location: AgentSessionExecutionLocation
@@ -319,7 +318,6 @@ export function isPersistedAgentSessionObservationRecord(
   if (
     !(
       record.schemaVersion === AGENT_SESSION_RECORD_SCHEMA_VERSION &&
-      validTagMetadata(record) &&
       isAgentSessionId(record.sessionId) &&
       isAgentSessionExecutionLocation(record.location) &&
       isStructuredAgentId(record.provider) &&

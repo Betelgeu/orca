@@ -45,7 +45,7 @@ it('folds only reports still visible after filtering, without crossing a convers
   const entries = [
     entry('a', 'ＲＦＣ  Review', 'chat-a', 1, ['design']),
     entry('b', ' rfc review ', 'chat-a', 2, ['design']),
-    entry('c', 'RFC Review', 'chat-a', 3, ['design-draft']),
+    entry('c', 'RFC Review', 'chat-a', 3, ['draft']),
     entry('d', 'RFC Review', 'chat-b', 4, ['design'])
   ]
   const context: GalleryContext = {
@@ -54,9 +54,9 @@ it('folds only reports still visible after filtering, without crossing a convers
     groupSessions: new Set(),
     groupWorkspaces: new Set()
   }
-  const folded = galleryCards(entries, context, '#design', [])
+  const folded = galleryCards(entries, context, 'design', [])
   expect(folded.map((card) => card.members.map((member) => member.id))).toEqual([['d'], ['b', 'a']])
-  const separated = galleryCards(entries, context, '#design', [folded[1].foldKey!])
+  const separated = galleryCards(entries, context, 'design', [folded[1].foldKey!])
   expect(separated.map((card) => card.entry.id)).toEqual(['d', 'b', 'a'])
   expect(
     galleryCards(entries, { ...context, scope: 'session', session: 'chat-a' }, '', []).map((card) =>

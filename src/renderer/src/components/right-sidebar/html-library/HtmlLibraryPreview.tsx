@@ -21,8 +21,6 @@ import type {
   HtmlLibrarySnapshot
 } from '../../../../../shared/html-library/html-library'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
-import { Popover, PopoverAnchor } from '@/components/ui/popover'
-import { TagEditorPopover } from '@/components/ui/tag-editor'
 import {
   deliveryAnchor,
   entryTitle,
@@ -61,7 +59,6 @@ export function HtmlLibraryPreview({
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'follow'>('follow')
   const [visual, setVisual] = useState<NativeChatVisualDocument | null>(null)
   const [edit, setEdit] = useState(false)
-  const [editTags, setEditTags] = useState(false)
   const [merge, setMerge] = useState(false)
   const theme = useRef<HTMLDivElement>(null)
   const entry = card.members.find((e) => e.id === selection?.id) ?? card.entry
@@ -156,159 +153,140 @@ export function HtmlLibraryPreview({
             ? t('htmlLibrary.goToMessage', 'Go to delivery message')
             : t('htmlLibrary.openChat', 'Open source chat')}
         </Button>
-        <Popover open={editTags} onOpenChange={setEditTags}>
-          <DropdownMenu modal={false}>
-            <PopoverAnchor asChild>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-            </PopoverAnchor>
-            <DropdownMenuContent
-              align="end"
-              onCloseAutoFocus={(event) => {
-                if (editTags) {
-                  event.preventDefault()
-                }
-              }}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel className="max-w-64" title={source.path}>
+              <span className="block truncate">
+                {sourceLabels[source.kind]} · {source.path.split(/[\\/]/).at(-1)}
+              </span>
+            </DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => setEdit(true)}>
+              {t('htmlLibrary.edit', 'Edit details')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                void action({
+                  kind: 'update',
+                  id: entry.id,
+                  metadata: { favorite: !entry.favorite }
+                })
+              }
             >
-              <DropdownMenuLabel className="max-w-64" title={source.path}>
-                <span className="block truncate">
-                  {sourceLabels[source.kind]} · {source.path.split(/[\\/]/).at(-1)}
-                </span>
-              </DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => setEdit(true)}>
-                {t('htmlLibrary.edit', 'Edit details')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setEditTags(true)}>
-                {t('htmlLibrary.tags', 'Tags')}…
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({
-                    kind: 'update',
-                    id: entry.id,
-                    metadata: { favorite: !entry.favorite }
-                  })
-                }
-              >
-                {entry.favorite
-                  ? t('htmlLibrary.unfavorite', 'Remove favorite')
-                  : t('htmlLibrary.favorite', 'Favorite')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: entry.id, metadata: { pinned: !entry.pinned } })
-                }
-              >
-                {entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
-              </DropdownMenuItem>
+              {entry.favorite
+                ? t('htmlLibrary.unfavorite', 'Remove favorite')
+                : t('htmlLibrary.favorite', 'Favorite')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                void action({ kind: 'update', id: entry.id, metadata: { pinned: !entry.pinned } })
+              }
+            >
+              {entry.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                {t('htmlLibrary.previewTheme', 'Preview theme')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onSelect={() => setThemePreference('follow')}>
+                  {t('htmlLibrary.followTheme', 'Follow app')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setThemePreference('light')}>
+                  {t('htmlLibrary.lightTheme', 'Light')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setThemePreference('dark')}>
+                  {t('htmlLibrary.darkTheme', 'Dark')}
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            {revision.sources.some((s) => s !== source && s.sessionId && s.workspaceId) && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  {t('htmlLibrary.previewTheme', 'Preview theme')}
+                  {t('htmlLibrary.otherDeliveries', 'Other delivery locations')}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  <DropdownMenuItem onSelect={() => setThemePreference('follow')}>
-                    {t('htmlLibrary.followTheme', 'Follow app')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setThemePreference('light')}>
-                    {t('htmlLibrary.lightTheme', 'Light')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setThemePreference('dark')}>
-                    {t('htmlLibrary.darkTheme', 'Dark')}
-                  </DropdownMenuItem>
+                  {revision.sources.map(
+                    (s) =>
+                      s !== source &&
+                      s.sessionId &&
+                      s.workspaceId && (
+                        <DropdownMenuItem
+                          key={JSON.stringify([
+                            s.host,
+                            s.workspaceId,
+                            s.sessionId,
+                            s.messageId,
+                            s.path
+                          ])}
+                          onSelect={() => jump(s)}
+                        >
+                          {sourceLabels[s.kind]} · {s.path.split(/[\\/]/).at(-1)} ·{' '}
+                          {new Date(s.observedAt).toLocaleString(locale)}
+                        </DropdownMenuItem>
+                      )
+                  )}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-              {revision.sources.some((s) => s !== source && s.sessionId && s.workspaceId) && (
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    {t('htmlLibrary.otherDeliveries', 'Other delivery locations')}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {revision.sources.map(
-                      (s) =>
-                        s !== source &&
-                        s.sessionId &&
-                        s.workspaceId && (
-                          <DropdownMenuItem
-                            key={JSON.stringify([
-                              s.host,
-                              s.workspaceId,
-                              s.sessionId,
-                              s.messageId,
-                              s.path
-                            ])}
-                            onSelect={() => jump(s)}
-                          >
-                            {sourceLabels[s.kind]} · {s.path.split(/[\\/]/).at(-1)} ·{' '}
-                            {new Date(s.observedAt).toLocaleString(locale)}
-                          </DropdownMenuItem>
-                        )
-                    )}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              )}
-              <DropdownMenuItem
-                onSelect={() =>
-                  void api
-                    .openSource(entry.id, hash, revision.sources.indexOf(source))
-                    .catch(reportError)
-                }
-              >
-                {t('htmlLibrary.openSource', 'Open source file')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
-              >
-                {t('htmlLibrary.copyPath', 'Copy source path')}
-              </DropdownMenuItem>
-              {card.foldKey && (
-                <DropdownMenuItem
-                  onSelect={() => {
-                    toggleLibraryFold(card)
-                    selectBack()
-                  }}
-                >
-                  {card.separated
-                    ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
-                    : t('htmlLibrary.separateFold', 'Show separately')}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={() => setMerge(true)}>
-                {suggestedIds.size
-                  ? t('htmlLibrary.similarMerge', 'Similar reports and merge')
-                  : t('htmlLibrary.merge', 'Merge as versions')}
-              </DropdownMenuItem>
-              {entry.revisions.length > 1 && (
-                <DropdownMenuItem
-                  onSelect={() => {
-                    void action({ kind: 'split', id: entry.id, hash }, true)
-                    selectBack()
-                  }}
-                >
-                  {t('htmlLibrary.split', 'Split this version')}
-                </DropdownMenuItem>
-              )}
+            )}
+            <DropdownMenuItem
+              onSelect={() =>
+                void api
+                  .openSource(entry.id, hash, revision.sources.indexOf(source))
+                  .catch(reportError)
+              }
+            >
+              {t('htmlLibrary.openSource', 'Open source file')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
+            >
+              {t('htmlLibrary.copyPath', 'Copy source path')}
+            </DropdownMenuItem>
+            {card.foldKey && (
               <DropdownMenuItem
                 onSelect={() => {
-                  void action(
-                    { kind: 'update', id: entry.id, metadata: { hidden: !entry.hidden } },
-                    true
-                  )
+                  toggleLibraryFold(card)
                   selectBack()
                 }}
               >
-                {entry.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
+                {card.separated
+                  ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
+                  : t('htmlLibrary.separateFold', 'Show separately')}
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <TagEditorPopover
-            tags={entry.tags}
-            suggestions={[...new Set(card.members.flatMap((member) => member.tags))]}
-            onChange={(delta) => action({ kind: 'tags', id: entry.id, delta }, false)}
-          />
-        </Popover>
+            )}
+            <DropdownMenuItem onSelect={() => setMerge(true)}>
+              {suggestedIds.size
+                ? t('htmlLibrary.similarMerge', 'Similar reports and merge')
+                : t('htmlLibrary.merge', 'Merge as versions')}
+            </DropdownMenuItem>
+            {entry.revisions.length > 1 && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  void action({ kind: 'split', id: entry.id, hash }, true)
+                  selectBack()
+                }}
+              >
+                {t('htmlLibrary.split', 'Split this version')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onSelect={() => {
+                void action(
+                  { kind: 'update', id: entry.id, metadata: { hidden: !entry.hidden } },
+                  true
+                )
+                selectBack()
+              }}
+            >
+              {entry.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <div
         ref={theme}

@@ -45,7 +45,6 @@ export async function botItemViewsFromRows(
           ? { kind: 'owner' }
           : { kind: 'bot', botId: item.ownerBotId, name: ownerName },
       title: item.title,
-      tags: item.tags,
       description: summary ? null : item.description,
       doneMeans: summary ? null : item.doneMeans,
       status: item.status,

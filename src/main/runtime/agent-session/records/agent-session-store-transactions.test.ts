@@ -84,33 +84,33 @@ async function liveChat(
   })
 }
 
-it('persists incremental session tags without changing a live lease or reviving manual deletions', async () => {
+it('reopens a session with retired metadata without discarding the record or its operation', async () => {
   const store = await openTestAgentSessionRecordStore(root)
   const original = await liveChat(store, 'chat-tag-0001')
-  const add = { operation: 'add', tags: ['架构', 'SSH'] } as const
-  await store.updateRecord(original.sessionId, {
-    kind: 'tags',
-    delta: { ...add, tags: [...add.tags] },
-    source: 'bot'
-  })
-  await store.updateRecord(original.sessionId, {
-    kind: 'tags',
-    delta: { operation: 'remove', tags: ['ssh'] },
-    source: 'manual'
-  })
-  await store.updateRecord(original.sessionId, {
-    kind: 'tags',
-    delta: { operation: 'add', tags: ['ＳＳＨ'] },
-    source: 'bot'
-  })
-  const record = (await openTestAgentSessionRecordStore(root, { mode: 'observe' })).getRecord(
-    original.sessionId
+  await closeTestAgentSessionRecordStores()
+  await withTestAgentSessionDatabase(root, (db) =>
+    db
+      .prepare(`UPDATE agent_session_records SET record_json = json_set(record_json,
+      '$.tags', json('["design"]'), '$.tagSources', json('[{"tag":"design","source":"manual"}]'),
+      '$.suppressedTags', json('["draft"]')) WHERE session_id = ?`)
+      .run(original.sessionId)
   )
-  expect(record).toMatchObject({
-    tags: ['架构'],
-    suppressedTags: ['ssh'],
-    lease: original.lease,
-    providerHandleChain: original.providerHandleChain
+  const reopened = await openTestAgentSessionRecordStore(root)
+  expect(reopened.getRecord(original.sessionId)).toMatchObject({
+    sessionId: original.sessionId,
+    providerHandleChain: original.providerHandleChain,
+    lease: { runtimeFence: original.lease.runtimeFence },
+    tags: ['design'],
+    suppressedTags: ['draft']
+  })
+  await reopened.setConversationName(original.sessionId, 'Still readable')
+  await closeTestAgentSessionRecordStores()
+  const after = await openTestAgentSessionRecordStore(root, { mode: 'observe' })
+  expect(after.getRecord(original.sessionId)).toMatchObject({
+    conversationName: 'Still readable',
+    tags: ['design'],
+    tagSources: [{ tag: 'design', source: 'manual' }],
+    suppressedTags: ['draft']
   })
 })
 

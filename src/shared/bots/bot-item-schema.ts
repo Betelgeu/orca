@@ -147,7 +147,6 @@ export const BotItemEventSchema: z.ZodType<BotItemEvent, unknown> = lazyZodSchem
 export const BotItemSchema: z.ZodType<BotItem, unknown> = lazyZodSchema(() =>
   z.looseObject({
     uid: z.string(),
-    tags: z.array(z.string()).optional(),
     number: z.number(),
     owner: z.looseObject({ botId: z.string(), name: z.string().nullable() }),
     assignee: salvagedOptional(

@@ -27,7 +27,6 @@ export function overlayBotChats(
       return {
         chatId: chat.chatId,
         ...(chat.forkSourceId ? { forkSourceId: chat.forkSourceId } : {}),
-        tags: chat.tags,
         ...(chat.whoseHome ? { whoseHome: chat.whoseHome } : {}),
         title: chat.whoseHome ? chat.title : live.tabTitles.get(chat.chatId) || chat.title,
         origin: chat.origin,

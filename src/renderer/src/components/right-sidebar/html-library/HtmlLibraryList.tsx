@@ -14,7 +14,6 @@ import {
   type Scope
 } from './html-library-gallery'
 import { useHtmlLibraryView } from './html-library-view-state'
-import { formatTagQuery } from '../../../../../shared/tags/tags'
 
 export function HtmlLibraryList({
   data,
@@ -38,13 +37,6 @@ export function HtmlLibraryList({
   const separated = useHtmlLibraryView((s) => s.separated)
   const update = useHtmlLibraryView((s) => s.update)
   const cards = galleryCards(data.entries, context, query, separated)
-  const suggestions = [
-    ...new Set(
-      galleryCards(data.entries, context, '', []).flatMap((card) =>
-        card.members.flatMap((entry) => entry.tags)
-      )
-    )
-  ]
   const scopes: [Scope, string][] = [
     ['session', t('htmlLibrary.session', 'Current chat')],
     ['workspace', workspaceLabel],
@@ -80,7 +72,7 @@ export function HtmlLibraryList({
             adornment="clearButton"
             value={query}
             onChange={(e) => update({ query: e.target.value })}
-            placeholder={t('htmlLibrary.search', 'Search reports or #tag')}
+            placeholder={t('htmlLibrary.search', 'Search reports')}
           />
           {query && (
             <Button
@@ -104,8 +96,6 @@ export function HtmlLibraryList({
               context={context}
               quickLook={() => quickLook(card)}
               action={action}
-              onTag={(tag) => update({ query: formatTagQuery(tag) })}
-              suggestions={suggestions}
             />
           ))}
         </div>

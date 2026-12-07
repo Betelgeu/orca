@@ -52,15 +52,13 @@ const noMoreItems = async (): Promise<BotItemsRead | null> => null
 function listCall(
   bot: BotRef,
   chatIds: readonly string[] | null,
-  whose: BotItemsWhose,
-  tags: readonly string[] = []
+  whose: BotItemsWhose
 ): BotItemsListCall {
   return (params) =>
     callBotRpc<BotItemsRead>(bot, 'bots.items.owner.list', {
       botId: bot.id,
       ...chatScope(chatIds),
       ...botItemsWhoseParams(whose),
-      ...(tags.length ? { tags: [...tags] } : {}),
       ...SUMMARY,
       ...params
     })
@@ -160,8 +158,7 @@ export function useStableBotItemChats(chatIds: readonly string[] | null): readon
 export function useBotChatItems(
   bot: BotRef,
   chatIds: readonly string[] | null,
-  whose: BotItemsWhose = 'default',
-  tagFilter: readonly string[] = []
+  whose: BotItemsWhose = 'default'
 ): {
   read: BotItemsRead | null
   failed: boolean
@@ -173,10 +170,7 @@ export function useBotChatItems(
 } {
   const { hostId, id } = bot
   const chats = useStableBotItemChats(chatIds)
-  const tagKey = tagFilter.map(encodeURIComponent).join('\n')
-  const tags = useMemo(() => (tagKey ? tagKey.split('\n').map(decodeURIComponent) : []), [tagKey])
-  const baseScopeKey = scopedBotItemsReadKey({ hostId, id }, chats, whose)
-  const scopeKey = tags.length ? JSON.stringify([baseScopeKey, tags]) : baseScopeKey
+  const scopeKey = scopedBotItemsReadKey({ hostId, id }, chats, whose)
   type Scoped = { key: string; value: BotItemsRead; readMore: () => Promise<BotItemsRead | null> }
   const [read, setRead] = useState<Scoped | null>(null)
   // Keyed by scope, like `landed`: a failure is the scope's that failed, never the next pick's.
@@ -186,14 +180,14 @@ export function useBotChatItems(
   // The last read of this exact full scope outlives a Retry, so it keeps its loaded Closed depth.
   const kept = useRef<Scoped | null>(null)
   useEffect(() => {
-    if ((chats === null && whose === 'default' && !tags.length) || chats?.length === 0) {
+    if ((chats === null && whose === 'default') || chats?.length === 0) {
       kept.current = null
       setRead(null)
       setFailedKey(null)
       setLandedKey(null)
       return
     }
-    const call = listCall({ hostId, id }, chats, whose, tags)
+    const call = listCall({ hostId, id }, chats, whose)
     const key = scopeKey
     let live = true
     const scopeLease = acquireActiveScopedBotItemsRead(
@@ -286,14 +280,10 @@ export function useBotChatItems(
     kept.current = last ? { key, value: last, readMore } : null
     setRead(kept.current)
     load(null)
-    const stop = onBotsChanged(
-      (_host, change) => load(tags.length ? null : botItemsNoticeParts(change, id)),
-      hostId,
-      {
-        botId: id,
-        kinds: ITEMS_KINDS
-      }
-    )
+    const stop = onBotsChanged((_host, change) => load(botItemsNoticeParts(change, id)), hostId, {
+      botId: id,
+      kinds: ITEMS_KINDS
+    })
     return () => {
       live = false
       stop()
@@ -303,7 +293,7 @@ export function useBotChatItems(
       more.splice(0).forEach((told) => told(null))
       scopeLease.release(last)
     }
-  }, [hostId, id, chats, whose, tags, scopeKey, attempt])
+  }, [hostId, id, chats, whose, scopeKey, attempt])
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
   const empty = chats?.length === 0
   const current = read?.key === scopeKey ? read : null

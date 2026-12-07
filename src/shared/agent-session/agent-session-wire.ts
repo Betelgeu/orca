@@ -288,7 +288,6 @@ export type AgentSessionStatusSummary = {
   providerSession?: AgentProviderSessionMetadata
   /** Retain the saved conversation name beyond tab closure; absent while unnamed or on older hosts. */
   conversationName?: string
-  tags?: string[]
   /** `'user'` once the user named the chat. Absent from older hosts. */
   conversationNameSource?: 'user'
   /** The chat's source, null when not a fork; current hosts always send it, making the naming

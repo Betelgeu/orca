@@ -13,7 +13,6 @@ type BotItemMarkReach = 'none' | 'uid' | 'add' | 'ownerStatus' | 'ownerSnooze' |
 const OP_MARK_REACH: Record<BotItemsOp, BotItemMarkReach> = {
   // Reads
   get: 'none',
-  tags: 'uid',
   getStatus: 'none',
   byNumber: 'none',
   newestNumber: 'none',

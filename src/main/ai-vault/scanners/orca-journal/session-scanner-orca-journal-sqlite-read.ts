@@ -307,15 +307,7 @@ export function parseOrcaJournalSqliteSession(args: OrcaJournalReadArgs): AiVaul
         onSnapshot: args.onSnapshot
       })
       const session = finalizeSession(accumulator, args.platform)
-      return (
-        session && {
-          ...session,
-          resumeCommand: '',
-          tags: Array.isArray(parsedRecord.tags)
-            ? parsedRecord.tags.filter((tag): tag is string => typeof tag === 'string')
-            : []
-        }
-      )
+      return session && { ...session, resumeCommand: '' }
     }
   })
 }

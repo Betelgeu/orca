@@ -12,7 +12,6 @@ import { useMenuPointerExitClose } from '@/components/ui/menu-pointer-exit-close
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { TagChips } from '@/components/ui/tag-chips'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { botItemActivityAt, type BotItem } from '../../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -64,7 +63,6 @@ const ITEM_FIELD_RULES: Record<keyof BotItem, ItemFieldEqual> = {
   owner: (a, b) => structuralValuesEqual(a.owner, b.owner),
   assignee: (a, b) => structuralValuesEqual(a.assignee, b.assignee),
   title: (a, b) => a.title === b.title,
-  tags: (a, b) => structuralValuesEqual(a.tags, b.tags),
   description: skipped,
   doneMeans: skipped,
   status: (a, b) => a.status === b.status,
@@ -123,11 +121,7 @@ function sameRowProps(prev: BotItemRowProps, next: BotItemRowProps): boolean {
   )
 }
 
-export type BotItemRowAction =
-  | { kind: 'open' }
-  | { kind: 'done' }
-  | { kind: 'cancel' }
-  | { kind: 'tag'; tag: string }
+export type BotItemRowAction = { kind: 'open' } | { kind: 'done' } | { kind: 'cancel' }
 
 function BotItemRowView({
   item,
@@ -193,7 +187,6 @@ function BotItemRowView({
         />
       </span>
       {face ? <BotItemRowFace bot={face} /> : null}
-      <div className="min-w-0 flex-1">
       <BotRowHoverCard
         card={
           question ? (
@@ -213,73 +206,66 @@ function BotItemRowView({
           ) : null
         }
       >
+        <button
+          type="button"
+          data-bot-item-open=""
+          tabIndex={tabbable ? undefined : -1}
+          title={hasHoverCard ? undefined : item.title}
+          aria-describedby={hasHoverCard ? questionId : undefined}
+          className="min-w-0 flex-1 cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          onClick={() => onAction(item, { kind: 'open' })}
         >
-          <button
-            type="button"
-            data-bot-item-open=""
-            tabIndex={tabbable ? undefined : -1}
-            title={question || wait ? undefined : item.title}
-            aria-describedby={question || wait ? questionId : undefined}
-            className="min-w-0 w-full cursor-pointer rounded-sm text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            onClick={() => onAction(item, { kind: 'open' })}
-          >
-            <span className="flex min-w-0 items-start">
-              <BotItemNumberColumn number={item.number} />
-              <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={cn(
-                      'min-w-0 flex-1 truncate text-[13px] leading-5',
-                      closed ? 'text-muted-foreground' : 'text-foreground'
-                    )}
-                  >
-                    {item.title}
-                  </span>
-                  {/* Only open rows have hover actions, so only they give the age up to them. */}
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center gap-2',
-                      !closed &&
-                        'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
-                    )}
-                  >
-                    {unseen ? (
-                      <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
-                    ) : null}
-                    {person ? (
-                      <span className="max-w-28 truncate text-xs text-muted-foreground">
-                        {person}
-                      </span>
-                    ) : null}
-                    {snoozed && item.snoozedUntil !== null ? (
-                      <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                        {t('bots.items.snooze.rowUntil', 'until {{when}}', {
-                          when: formatBotItemSnoozeTime(item.snoozedUntil, now)
-                        })}
-                      </span>
-                    ) : (
-                      <span className="text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
-                        {formatUiShortTimeAgo(botItemActivityAt(item, now), intlLocale, now)}
-                      </span>
-                    )}
-                  </span>
+          <span className="flex min-w-0 items-start">
+            <BotItemNumberColumn number={item.number} />
+            <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate text-[13px] leading-5',
+                    closed ? 'text-muted-foreground' : 'text-foreground'
+                  )}
+                >
+                  {item.title}
                 </span>
-                {/* A group's list names the chat a row is from on a quiet second line. */}
-                {place ? (
-                  <span className="block truncate text-xs leading-4 text-muted-foreground">
-                    {place}
-                  </span>
-                ) : null}
+                {/* Only open rows have hover actions, so only they give the age up to them. */}
+                <span
+                  className={cn(
+                    'flex shrink-0 items-center gap-2',
+                    !closed &&
+                      'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
+                  )}
+                >
+                  {unseen ? (
+                    <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
+                  ) : null}
+                  {person ? (
+                    <span className="max-w-28 truncate text-xs text-muted-foreground">
+                      {person}
+                    </span>
+                  ) : null}
+                  {snoozed && item.snoozedUntil !== null ? (
+                    <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                      {t('bots.items.snooze.rowUntil', 'until {{when}}', {
+                        when: formatBotItemSnoozeTime(item.snoozedUntil, now)
+                      })}
+                    </span>
+                  ) : (
+                    <span className="text-xs tabular-nums text-muted-foreground @max-[284px]:hidden">
+                      {formatUiShortTimeAgo(botItemActivityAt(item, now), intlLocale, now)}
+                    </span>
+                  )}
+                </span>
               </span>
+              {/* A group's list names the chat a row is from on a quiet second line. */}
+              {place ? (
+                <span className="block truncate text-xs leading-4 text-muted-foreground">
+                  {place}
+                </span>
+              ) : null}
             </span>
-          </button>
-        </BotRowHoverCard>
-        {item.tags?.length ? (
-          <div className="flex items-center gap-1 pl-[calc(var(--bot-item-number-chars,3)*1ch+0.375rem)]">
-            <TagChips tags={item.tags} onTag={(tag) => onAction(item, { kind: 'tag', tag })} />
-          </div>
-        ) : null}
-      </div>
+          </span>
+        </button>
+      </BotRowHoverCard>
       {hasHoverCard ? (
         <span id={questionId} hidden>
           {question

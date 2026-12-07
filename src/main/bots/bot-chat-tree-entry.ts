@@ -20,7 +20,6 @@ export function botChatRecordShown(record: AgentSessionConversationView): string
   return JSON.stringify([
     record.location.workspaceId,
     record.conversationName ?? null,
-    record.tags ?? [],
     record.conversationNameSource ?? null,
     record.forkedFrom?.sessionId ?? null,
     record.conversationCommand ?? null,

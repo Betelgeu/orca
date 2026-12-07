@@ -2,11 +2,6 @@
 // Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
 // Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
-import { useState } from 'react'
-import { TagEditorPopover } from '@/components/ui/tag-editor'
-import { Popover, PopoverAnchor } from '@/components/ui/popover'
-import { useBotChatTree } from './use-bot-chat-tree'
-import { callBotRpc } from '@/lib/bot-hosts'
 import { ArrowUpRight, Ellipsis, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,14 +34,12 @@ function BotChatMenuItems({
   bot,
   chat,
   kind,
-  onOpen,
-  onTags
+  onOpen
 }: {
   bot: Bot
   chat: BotChatTreeChat
   kind: MenuKind
   onOpen: () => void
-  onTags: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const deleteChat = useDeleteOrcaChat()
@@ -60,7 +53,6 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
-      <Item onSelect={onTags}>{t('htmlLibrary.tags', 'Tags')}…</Item>
       {botChatOffersDelete(chat) ? (
         <>
           <Separator />
@@ -73,24 +65,6 @@ function BotChatMenuItems({
         </>
       ) : null}
     </>
-  )
-}
-
-function ChatTagEditor({ bot, chat }: { bot: Bot; chat: BotChatTreeChat }): React.JSX.Element {
-  const [tags, setTags] = useState(chat.tags ?? [])
-  const suggestions = [...new Set(useBotChatTree(bot).chats.flatMap((row) => row.tags ?? []))]
-  return (
-    <TagEditorPopover
-      tags={tags}
-      suggestions={suggestions}
-      onChange={async (delta) => {
-        const result = await callBotRpc<{ tags: string[] }>(bot, 'bots.tags', {
-          target: `session:${chat.liveSessionId ?? chat.chatId}`,
-          delta
-        })
-        setTags(result.tags)
-      }}
-    />
   )
 }
 
@@ -138,35 +112,16 @@ export function BotChatContextMenu({
   onOpen: () => void
   children: React.ReactElement
 }): React.JSX.Element {
-  const [editing, setEditing] = useState(false)
   if (!botChatHasMenu(chat)) {
     return children
   }
   return (
-    <Popover open={editing} onOpenChange={setEditing}>
-      <ContextMenu>
-        <PopoverAnchor asChild>
-          <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-        </PopoverAnchor>
-        <ContextMenuContent
-          className="w-44"
-          onCloseAutoFocus={(event) => {
-            if (editing) {
-              event.preventDefault()
-            }
-          }}
-        >
-          <BotChatMenuItems
-            bot={bot}
-            chat={chat}
-            kind="context"
-            onOpen={onOpen}
-            onTags={() => setEditing(true)}
-          />
-        </ContextMenuContent>
-      </ContextMenu>
-      {editing && <ChatTagEditor bot={bot} chat={chat} />}
-    </Popover>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent className="w-44">
+        <BotChatMenuItems bot={bot} chat={chat} kind="context" onOpen={onOpen} />
+      </ContextMenuContent>
+    </ContextMenu>
   )
 }
 
@@ -183,59 +138,42 @@ export function BotChatMoreButton({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [editing, setEditing] = useState(false)
   if (!botChatHasMenu(chat)) {
     return null
   }
   return (
-    <Popover open={editing} onOpenChange={setEditing}>
-      <DropdownMenu modal={false}>
-        {/* Shown on hover, focus or while open. */}
-        <PopoverAnchor asChild>
-          <span
-            data-chat-menu=""
-            className={cn(
-              'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
-              className
-            )}
+    <DropdownMenu modal={false}>
+      {/* Shown on hover, focus or while open. */}
+      <span
+        data-chat-menu=""
+        className={cn(
+          'opacity-0 group-hover/bot-chat:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100',
+          className
+        )}
+      >
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost-on-accent"
+            size="icon-xs"
+            aria-label={t('bots.chats.actions', 'Chat actions')}
+            // Positioned, so it sits over a row's own full-size button.
+            className="relative"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
           >
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost-on-accent"
-                size="icon-xs"
-                aria-label={t('bots.chats.actions', 'Chat actions')}
-                // Positioned, so it sits over a row's own full-size button.
-                className="relative"
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => event.stopPropagation()}
-              >
-                <Ellipsis />
-              </Button>
-            </DropdownMenuTrigger>
-          </span>
-        </PopoverAnchor>
-        {/* React bubbles portal events to the row, which would open the chat on a menu pick. */}
-        <DropdownMenuContent
-          align="end"
-          className="w-44"
-          onCloseAutoFocus={(event) => {
-            if (editing) {
-              event.preventDefault()
-            }
-          }}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          <BotChatMenuItems
-            bot={bot}
-            chat={chat}
-            kind="dropdown"
-            onOpen={onOpen}
-            onTags={() => setEditing(true)}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {editing && <ChatTagEditor bot={bot} chat={chat} />}
-    </Popover>
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+      </span>
+      {/* React bubbles portal events to the row, which would open the chat on a menu pick. */}
+      <DropdownMenuContent
+        align="end"
+        className="w-44"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <BotChatMenuItems bot={bot} chat={chat} kind="dropdown" onOpen={onOpen} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -130,7 +130,7 @@ export async function registerCoreHandlers(
     )
     registerLazyAccountAndDiagnosticIpcHandlers(rateLimits)
     registerAgyPowertoolsHandlers({ rateLimits })
-    registerHtmlLibraryHandlers(runtime)
+    registerHtmlLibraryHandlers()
     registerLazyRateLimitHandlers(rateLimits, codexAccounts, () => store.getSettings())
     registerGitHubHandlers(store, stats, runtime)
     registerLazyGitLabHandlers(store)

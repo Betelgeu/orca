@@ -1,7 +1,6 @@
 // Item reads beyond one row: a bot's list with exact counts, links by what they point at, and the rows
 // item views need in one round trip.
 import type { BotItemActor, BotItemLinkKind, BotItemStatus } from '../../shared/bots/bot-items'
-import { tagKey } from '../../shared/tags/tags'
 import {
   eventRecordOf,
   itemRecordOf,
@@ -24,7 +23,6 @@ import { readNextWaitingCheckBackAt } from './bot-item-waiting-check-back-sql'
 import { readChatsHoldingItems, readOpenChatBotItems } from './bot-items-open-chat-read'
 
 export type BotItemListQuery = {
-  tags?: readonly string[]
   botId: string
   statuses: readonly BotItemStatus[]
   /** Only these chats' items, counts included. */
@@ -170,17 +168,13 @@ export class BotItemsReads extends BotItemsTables {
       ? ' AND uid IN (SELECT item_uid FROM item_links WHERE kind = ? AND ref = ?)'
       : ''
     const person = peopleScope(query)
-    const tag = query.tags?.length
-      ? ' AND NOT EXISTS (SELECT 1 FROM json_each(?) wanted WHERE wanted.value NOT IN (SELECT value FROM json_each(items.tag_keys_json)))'
-      : ''
-    const scope = `owner_bot_id = ?${chat}${person.sql}${link}${tag}`
+    const scope = `owner_bot_id = ?${chat}${person.sql}${link}`
     const chatJson = query.chatIds ? JSON.stringify(query.chatIds) : null
     const scopeArgs = [
       query.botId,
       ...(chatJson !== null ? (query.viaHandoff ? [chatJson, chatJson] : [chatJson]) : []),
       ...person.args,
-      ...(query.link ? [query.link.kind, query.link.ref] : []),
-      ...(query.tags?.length ? [JSON.stringify(query.tags.map(tagKey))] : [])
+      ...(query.link ? [query.link.kind, query.link.ref] : [])
     ]
     const counts: Partial<Record<BotItemStatus, number>> = {}
     if (!query.skipCounts) {

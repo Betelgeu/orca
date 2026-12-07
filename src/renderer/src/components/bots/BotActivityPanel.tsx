@@ -285,7 +285,7 @@ function BotActivityTab({
           offline={offline}
           readOnly={readOnly}
           filter={
-            list.read && (list.read.items.length > 0 || personPick || filter.tags?.length) ? (
+            list.read && (list.read.items.length > 0 || personPick) ? (
               <BotItemsFilterButton
                 items={list.items}
                 filter={filter}

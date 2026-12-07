@@ -3,7 +3,6 @@ import type {
   HtmlRevision,
   HtmlSource
 } from '../../../../../shared/html-library/html-library'
-import { matchesTagQuery } from '../../../../../shared/tags/tags'
 
 export type Scope = 'session' | 'workspace' | 'all' | 'favorites' | 'hidden'
 export type GalleryContext = {
@@ -61,12 +60,17 @@ function matches(entry: HtmlEntry, query: string, context: GalleryContext): bool
   if (!sources.length) {
     return false
   }
-  return matchesTagQuery(query, entry.tags, [
-    entryTitle(entry),
-    entry.summary ?? entry.revisions.at(-1)?.suggestedSummary ?? entry.revisions.at(-1)?.summary,
-    entry.group,
-    ...sources.map((source) => source.path)
-  ])
+  const words = normalize(query).split(' ')
+  const text = normalize(
+    [
+      entryTitle(entry),
+      entry.summary ?? entry.revisions.at(-1)?.suggestedSummary ?? entry.revisions.at(-1)?.summary,
+      entry.group,
+      ...entry.tags,
+      ...sources.map((source) => source.path)
+    ].join(' ')
+  )
+  return words.every((word) => text.includes(word))
 }
 
 function foldKey(entry: HtmlEntry, context: GalleryContext): string | undefined {

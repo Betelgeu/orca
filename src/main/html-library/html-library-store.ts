@@ -8,9 +8,6 @@ import type {
   HtmlRevision,
   HtmlSource
 } from '../../shared/html-library/html-library'
-import { applyTagDelta, type TagDelta, type TagSource } from '../../shared/tags/tags'
-import { inheritHtmlTags, validTags } from './html-library-tags'
-import { downloadFilename } from './html-library-download-name'
 import { describeHtml, digest, readLibraryHtml } from './html-library-snapshot'
 import { htmlLibraryIndexSchema } from './html-library-index-schema'
 
@@ -23,6 +20,31 @@ import {
   type Index,
   type Organization
 } from './html-library-index'
+
+function downloadFilename(...candidates: (string | undefined)[]): string {
+  for (const candidate of [...candidates, 'report']) {
+    let stem = candidate
+      ?.normalize('NFKC')
+      .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '_')
+      .trim()
+      .replace(/[. ]+$/, '')
+      .replace(/(?:\.html)+$/i, '')
+      .replace(/[. ]+$/, '')
+    if (!stem) {
+      continue
+    }
+    if (
+      /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|conin\$|conout\$)$/i.test(stem.split('.')[0].trimEnd())
+    ) {
+      stem = `_${stem}`
+    }
+    return `${Array.from(stem)
+      .slice(0, 60)
+      .join('')
+      .replace(/[. ]+$/, '')}.html`
+  }
+  return 'report.html'
+}
 
 async function atomicWrite(path: string, bytes: Buffer | string): Promise<void> {
   const tmp = join(dirname(path), `.${randomUUID()}.tmp`)
@@ -119,10 +141,7 @@ export class HtmlLibraryStore {
           revision.suggestedSummary = result.summary
           revision.suggestedTags = result.tags
           if (!entry.tagsEdited && entry.revisions.at(-1) === revision) {
-            Object.assign(
-              entry,
-              applyTagDelta(entry, { operation: 'add', tags: validTags(result.tags) }, 'ai')
-            )
+            entry.tags = result.tags
           }
         }
       }
@@ -148,7 +167,7 @@ export class HtmlLibraryStore {
     })
   }
 
-  capture(source: HtmlSource, root?: string, inheritedTags: string[] = []): Promise<void> {
+  capture(source: HtmlSource, root?: string): Promise<void> {
     return this.run(async (index) => {
       const file = await readLibraryHtml(source.path, root)
       const revision = await describeHtml(file.bytes, { ...source, path: file.path })
@@ -169,16 +188,8 @@ export class HtmlLibraryStore {
       const existing = entry?.revisions.find((r) => r.hash === revision.hash)
       if (existing) {
         const count = existing.sources.length
-        const sameTurn =
-          source.turnId &&
-          existing.sources.some(
-            (s) => s.sessionId === source.sessionId && s.turnId === source.turnId
-          )
         combineRevision(existing, revision)
-        if (sameTurn && entry) {
-          inheritHtmlTags(entry, inheritedTags)
-        }
-        if (!sameTurn && count === existing.sources.length) {
+        if (count === existing.sources.length) {
           return
         }
       } else {
@@ -186,38 +197,13 @@ export class HtmlLibraryStore {
           await atomicWrite(join(this.root, 'blobs', `${revision.hash}.html`), file.bytes)
         }
         if (entry) {
-          if (
-            source.turnId &&
-            entry.revisions.some((r) =>
-              r.sources.some((s) => s.sessionId === source.sessionId && s.turnId === source.turnId)
-            )
-          ) {
-            inheritHtmlTags(entry, inheritedTags)
-          }
           entry.revisions.push(revision)
           entry.updatedAt = revision.createdAt
         } else {
-          const target = newEntry(revision)
-          inheritHtmlTags(target, inheritedTags)
-          next.entries.push(target)
+          next.entries.push(newEntry(revision))
         }
       }
       await this.save(next)
-    })
-  }
-
-  tags(id: string, delta?: TagDelta, source: TagSource = 'bot'): Promise<string[]> {
-    return this.run(async (index) => {
-      const entry = index.entries.find((value) => value.id === id)
-      if (!entry) {
-        throw new Error('Unknown HTML entry')
-      }
-      if (!delta) {
-        return entry.tags
-      }
-      const next = applyLibraryAction(index, { kind: 'tags', id, delta }, undefined, source)
-      await this.save(next)
-      return next.entries.find((value) => value.id === id)!.tags
     })
   }
 
@@ -285,9 +271,7 @@ export class HtmlLibraryStore {
       const undo =
         action.kind === 'undo'
           ? undefined
-          : action.kind === 'tags'
-            ? this.undo
-            : structuredClone({ entries: index.entries, ignored: index.ignored })
+          : structuredClone({ entries: index.entries, ignored: index.ignored })
       await this.save(next)
       this.undo = undo
       return librarySnapshot(next)

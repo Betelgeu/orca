@@ -54,7 +54,6 @@ export function structuredStatusSummariesEqual(
     a.hostProgram === b.hostProgram &&
     a.ownLogin === b.ownLogin &&
     a.conversationName === b.conversationName &&
-    JSON.stringify(a.tags ?? []) === JSON.stringify(b.tags ?? []) &&
     a.conversationNameSource === b.conversationNameSource &&
     agentSessionForkNamingEqual(a.forkedFrom, b.forkedFrom) &&
     a.sleptAt === b.sleptAt &&

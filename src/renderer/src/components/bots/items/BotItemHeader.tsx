@@ -2,12 +2,8 @@
 // stays at the top of the item's scroll the whole time (CSS sticky, nothing read on scroll), so the
 // links are in view while the owner reads the activity or answers a question below.
 import { useEffect, useRef } from 'react'
-import { AlarmClock, Check, ChevronDown, Ellipsis } from 'lucide-react'
+import { AlarmClock, Check, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { TagChips } from '@/components/ui/tag-chips'
-import { TagEditorPopover } from '@/components/ui/tag-editor'
-import { Popover, PopoverTrigger } from '@/components/ui/popover'
-import { callBotRpc } from '@/lib/bot-hosts'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +32,6 @@ import { BOTS_ITEM_WAITING_CAPABILITY } from '../../../../../shared/bot-runtime-
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { cn } from '@/lib/class-names'
 import { BOT_ITEM_GUTTER } from './bot-item-gutter'
-import { botItemsLastRead } from './use-bot-items'
 
 export function BotItemHeader({
   bot,
@@ -123,34 +118,6 @@ export function BotItemHeader({
         ) : null}
       </div>
       <BotItemLinkChips bot={bot} links={item.links} chat={chatTitle} />
-      <div className="flex items-center gap-2">
-        <TagChips tags={item.tags} />
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={t('htmlLibrary.tags', 'Tags')}
-              title={t('htmlLibrary.tags', 'Tags')}
-            >
-              <Ellipsis />
-            </Button>
-          </PopoverTrigger>
-          <TagEditorPopover
-            tags={item.tags ?? []}
-            suggestions={[
-              ...new Set((botItemsLastRead(bot) ?? []).flatMap((entry) => entry.tags ?? []))
-            ]}
-            onChange={(delta) =>
-              callBotRpc(bot, 'bots.tags', {
-                target: `item:${item.uid}`,
-                delta,
-                expectedVersion: item.version
-              })
-            }
-          />
-        </Popover>
-      </div>
     </div>
   )
 }

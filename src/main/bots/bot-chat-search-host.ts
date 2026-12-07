@@ -23,7 +23,6 @@ import { sessionSearchPolicy } from '../ai-vault-search/session-search-policy'
 import { searchWithStructuredOwners } from '../ai-vault/structured-sessions/structured-session-ownership'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { SESSION_SEARCH_LIMIT_MAX } from '../../shared/ai-vault/search/ai-vault-search-limit'
-import { parseTagQuery } from '../../shared/tags/tags'
 import {
   readBotChatTreeParts,
   runtimeBotChatTreeHost,
@@ -171,9 +170,7 @@ export async function searchBotChats(
   }
   const [parts, content] = await Promise.all([
     host.treeParts(bot.id),
-    parseTagQuery(params.query).tags.length
-      ? Promise.resolve([])
-      : host.contentMatches(bot, params.query).catch(() => [])
+    host.contentMatches(bot, params.query).catch(() => [])
   ])
   const { chats, byId, shown, workers, placedByKey, rootOf } = searchIndexOf(parts, {
     ...viewer,

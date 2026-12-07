@@ -1,4 +1,3 @@
-import { parseTagQuery } from '../../../shared/tags/tags'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -153,9 +152,6 @@ async function searchByExecutionHostScope(
 }
 
 async function searchLocalSessions(request: AiVaultSearchRequest): Promise<AiVaultSearchResponse> {
-  if (parseTagQuery(request.query).tags.length) {
-    await handlerOptions.ensureStructuredSessionOwnership?.().catch(() => undefined)
-  }
   return searchWithStructuredOwners(
     (chatNamed) => searchSessionService(request, 'ipc', undefined, { chatNamed }),
     {

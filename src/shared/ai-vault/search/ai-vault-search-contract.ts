@@ -86,7 +86,6 @@ export const AiVaultSearchHitSchema = lazyZodSchema(() =>
       executionHostId: executionHostIdSchema.optional(),
       sessionId: z.string(),
       title: z.string(),
-      tags: z.array(z.string()).optional(),
       cwd: z.string().nullable(),
       branch: z.string().nullable(),
       updatedAt: z.string().nullable(),

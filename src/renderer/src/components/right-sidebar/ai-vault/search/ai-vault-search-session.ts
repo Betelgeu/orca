@@ -18,7 +18,6 @@ export function aiVaultSearchHitToSession(
     agent: hit.agent,
     sessionId: hit.sessionId,
     title: hit.title,
-    tags: hit.tags,
     cwd: hit.cwd,
     branch: hit.branch,
     model: null,

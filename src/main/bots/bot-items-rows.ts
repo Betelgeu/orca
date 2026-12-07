@@ -1,7 +1,6 @@
 // Item rows as SQLite holds them, read loosely: a field a later build wrote, or one it can't read,
 // falls back instead of throwing.
 import { resolve } from 'node:path'
-import { readTagMetadata } from '../../shared/tags/tags'
 import type { SqliteRow } from '../sqlite/sqlite-statement'
 import {
   BOT_ITEM_EVENT_KINDS,
@@ -153,11 +152,6 @@ function accountsOf(value: unknown): readonly string[] | null {
 
 export function itemRecordOf(row: SqliteRow): BotItemRecord {
   return {
-    ...readTagMetadata({
-      tags: json(row, 'tags_json'),
-      tagSources: json(row, 'tag_sources_json'),
-      suppressedTags: json(row, 'suppressed_tags_json')
-    }),
     uid: text(row, 'uid'),
     number: integer(row, 'number'),
     ownerBotId: text(row, 'owner_bot_id'),
