@@ -46,9 +46,8 @@ export function TagEditor({
       setValue('')
     } catch {
       setError(true)
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
   return (
     <div className="space-y-2">
