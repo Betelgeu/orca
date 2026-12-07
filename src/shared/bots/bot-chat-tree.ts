@@ -4,6 +4,7 @@ import {
   type ConnectorSource
 } from '../connectors/external-conversation-link'
 import { isBotGroupMemberSession } from './bot-group'
+import type { BotChatPresentation } from './bot-chat-management'
 
 /** What a chat row's icon shows: Home Chat, an outside thread's mark, an automation or a side chat. */
 export type BotChatOrigin = 'home' | ConnectorSource | 'automation' | 'side'
@@ -56,7 +57,7 @@ export type BotChatPerson = { accountId: string; name: string }
 /** Whose work a chat or worker is: one teammate's, else the owner's (whose workspace runs it). */
 export type BotChatWhose = 'owner' | BotChatPerson
 
-export type BotChatTreeChat = {
+export type BotChatTreeChat = BotChatPresentation & {
   chatId: string
   /** Canonical source chat, for a conversation fork; absent on older hosts. */
   forkSourceId?: string
@@ -95,6 +96,8 @@ export type BotChatTreeChat = {
   /** Needs-you first, then newest; up to the page the host was asked for. */
   running: BotChatTreeWorker[]
   runningTotal: number
+  /** An open dispatch still belongs to this chat, even while its worker is shown under Home. */
+  hasOpenWorker?: true
   /** Newest settled first; the last `finishedShown`, or a later page. */
   finished: BotChatTreeWorker[]
   finishedTotal: number
@@ -139,7 +142,7 @@ function orderRank(chat: BotChatTreeChat): number {
 }
 
 /** Home pinned, then chats waiting on the owner, then replying, then newest; closed last. */
-export function orderBotChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
+export function orderBotChats<T extends BotChatTreeChat>(chats: readonly T[]): T[] {
   return [...chats].sort((a, b) => orderRank(a) - orderRank(b) || b.lastActiveAt - a.lastActiveAt)
 }
 

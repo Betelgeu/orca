@@ -5,6 +5,8 @@ import {
   BellMinus,
   BellOff,
   BellRing,
+  Check,
+  Pin,
   Copy,
   LogIn,
   Pause,
@@ -36,7 +38,10 @@ import {
   useWindowOwnershipIndex
 } from '@/lib/workspace/ownership/window-ownership-index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  isSharedBotHost,
+  useSharedBotHostOf
+} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import {
@@ -219,6 +224,22 @@ export function BotRowMenuItems({
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
       </ContextMenuItem>
+      {!isSharedBotHost(bot.hostId) ? (
+        <ContextMenuItem
+          role="menuitemcheckbox"
+          aria-checked={bot.onlyShowPinnedChats === true}
+          disabled={offline}
+          onSelect={() =>
+            void updateBot(bot, { onlyShowPinnedChats: !bot.onlyShowPinnedChats }).catch(() =>
+              toast.error(t('bots.chats.managementFailed', 'Could not update the chat'))
+            )
+          }
+        >
+          <Pin className="size-3.5" />
+          <span className="flex-1">{t('bots.chats.onlyPinned', 'Only show pinned chats')}</span>
+          {bot.onlyShowPinnedChats ? <Check className="size-3.5" /> : null}
+        </ContextMenuItem>
+      ) : null}
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>
           <UserPlus className="size-3.5" />

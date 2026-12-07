@@ -28,6 +28,7 @@ import type {
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { stubBots } from './fixture-bots'
 import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 
 export const fixtureCos: Bot = {
   id: 'bot-cos',
@@ -230,7 +231,9 @@ export function BotPanelFrame(): React.JSX.Element {
           <SidebarToggleIcon side="right" size={16} />
         </span>
       </div>
-      {tab === 'bot-chats' ? <BotChatsPanel /> : <BotActivityPanel />}
+      <ConfirmationDialogProvider>
+        {tab === 'bot-chats' ? <BotChatsPanel /> : <BotActivityPanel />}
+      </ConfirmationDialogProvider>
     </div>
   )
 }

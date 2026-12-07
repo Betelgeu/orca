@@ -11,8 +11,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import {
   botChatListView,
   botChatMoreMatchesNote,
-  botChatTreeStepIsPartial,
-  orderChatsTab
+  botChatTreeStepIsPartial
 } from '../../../../shared/bots/bot-chat-tree-view'
 import {
   createBotChatSearchHook,
@@ -40,6 +39,11 @@ import { updateBotReporting } from './bot-update-reporting'
 import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { BotChatsPersonFilter } from './BotChatsPersonFilter'
+import { BotClearUnpinnedButton } from './BotClearUnpinnedButton'
+import {
+  botChatWithPresentation,
+  orderManagedBotChats
+} from '../../../../shared/bots/bot-chat-management'
 import { botPersonPickName, useBotPeoplePick } from './BotPersonPickItems'
 import {
   botChatPickParam,
@@ -101,7 +105,7 @@ export function BotChatsTab({
   const pick = botPersonPick(entries, picked)
   const own = entries?.[0] !== undefined && sameBotPersonPick(pick, entries[0].pick)
   const pickName = entries && !own ? botPersonPickName(pick, entries) : null
-  const chats = useMemo(() => orderChatsTab(tree.chats), [tree.chats])
+  const chats = useMemo(() => orderManagedBotChats(tree.chats), [tree.chats])
   // Its home's chats and runs, and each listed worker's own workspace.
   const stopWorkspaces = useMemo(
     () => [
@@ -159,7 +163,9 @@ export function BotChatsTab({
 
   const searching = query.trim() !== ''
   // A search lists the chats it found by their own words, then the workers it found by title.
-  const chatHits = found.filter((hit) => hit.matches === null)
+  const chatHits = found
+    .filter((hit) => hit.matches === null)
+    .map((hit) => ({ ...hit, chat: botChatWithPresentation(hit.chat, bot.chatPresentation) }))
   const workerHits = found.flatMap(({ chat, matches }) =>
     matches
       ? [...chat.running, ...chat.finished]
@@ -175,8 +181,8 @@ export function BotChatsTab({
       >
         {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
         {offline ? <OfflineHeader bot={bot} /> : null}
-        <div className="relative px-0.5 pb-2">
-          <div className="relative min-w-0">
+        <div className="relative flex items-center gap-1 px-0.5 pb-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
@@ -199,6 +205,12 @@ export function BotChatsTab({
               />
             ) : null}
           </div>
+          <BotClearUnpinnedButton
+            bot={bot}
+            tree={tree}
+            offline={offline}
+            workspaceId={workspaceId}
+          />
         </div>
         <fieldset disabled={offline} className="contents">
           {chats.length === 0 && tree.state !== 'ready' ? (
@@ -222,7 +234,16 @@ export function BotChatsTab({
           {groupForkChats(
             chatHits.map(({ chat }) => ({
               id: chat.chatId,
-              parent: searching ? null : (chat.forkSourceId ?? null),
+              parent:
+                searching ||
+                chat.pinned ||
+                chat.origin === 'home' ||
+                chatHits.some(
+                  ({ chat: other }) =>
+                    other.chatId === chat.forkSourceId && (other.pinned || other.origin === 'home')
+                )
+                  ? null
+                  : (chat.forkSourceId ?? null),
               chat
             }))
           ).map((group) => {

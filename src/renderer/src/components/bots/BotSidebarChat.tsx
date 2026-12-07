@@ -1,5 +1,5 @@
 import React from 'react'
-import { X } from 'lucide-react'
+import { Pin, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
@@ -22,7 +22,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import { BotChatStatusSlot, useBotChatLabel } from './BotChatOriginIcon'
 import { BotChatPaging, BotChatRowEnd, useBotChatPress } from './BotChatRowControls'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
-import { openBotSession } from './bot-session-open'
+import { openBotSession, openWorkspaceChatRow } from './bot-session-open'
 
 export function chatTitle(t: ReturnType<typeof useTranslate>, chat: BotChatTreeChat): string {
   return chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
@@ -82,7 +82,9 @@ export function BotSidebarChat({
     if (active) {
       highlight()
     }
-    if (chat.origin === 'home') {
+    if (chat.closed) {
+      openWorkspaceChatRow(bot, chat)
+    } else if (chat.origin === 'home') {
       void openBotHomeTab(bot)
     } else {
       openBotSession(bot, chat.chatId)
@@ -127,6 +129,12 @@ export function BotSidebarChat({
           >
             {title}
           </span>
+          {chat.pinned ? (
+            <Pin
+              aria-label={t('bots.chats.pinned', 'Pinned')}
+              className="size-3 shrink-0 text-muted-foreground"
+            />
+          ) : null}
           <BotChatRowEnd
             text={trailing}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}

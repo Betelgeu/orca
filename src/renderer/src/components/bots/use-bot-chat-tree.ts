@@ -9,7 +9,6 @@ import type { Bot } from '../../../../shared/bot-types'
 import {
   CHAT_TREE_CAPS,
   botOwnChatTree,
-  orderBotChats,
   type BotChatTreeRead,
   type BotChatTreeWorker
 } from '../../../../shared/bots/bot-chat-tree'
@@ -24,6 +23,10 @@ import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import { sharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { withViewerChatTabs } from '../../../../shared/bots/bot-sidebar-chat-groups'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import {
+  botChatWithPresentation,
+  orderManagedBotChats
+} from '../../../../shared/bots/bot-chat-management'
 
 /** Work changes come in bursts, so reads start at most this often. */
 const CHAT_TREE_MIN_READ_GAP_MS = 1000
@@ -264,23 +267,26 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
     const runningKeys = Object.keys(byChat).length
       ? new Set(entries.flatMap((chat) => chat.running.map((worker) => worker.key)))
       : undefined
-    return orderBotChats(
+    return orderManagedBotChats(
       entries.map((chat) => {
         const loaded = byChat[chat.chatId]
         const { turnDone } = chat
-        return {
-          ...chat,
-          // The host can't see this client's acks, so unread is read against them here.
-          unread: turnDone ? (ackOf.get(turnDone.paneKey) ?? 0) < turnDone.at : chat.unread,
-          ...(loaded
-            ? {
-                finished: mergeShownFinished(chat.finished, loaded, runningKeys)
-              }
-            : {})
-        }
+        return botChatWithPresentation(
+          {
+            ...chat,
+            // The host can't see this client's acks, so unread is read against them here.
+            unread: turnDone ? (ackOf.get(turnDone.paneKey) ?? 0) < turnDone.at : chat.unread,
+            ...(loaded
+              ? {
+                  finished: mergeShownFinished(chat.finished, loaded, runningKeys)
+                }
+              : {})
+          },
+          bot?.chatPresentation
+        )
       })
     )
-  }, [read, byChat, turnPanes, acks, sharedHome, localTabs])
+  }, [read, byChat, turnPanes, acks, sharedHome, localTabs, bot?.chatPresentation])
   const loading = useRef(new Set<string>())
 
   const hostId = bot?.hostId ?? null
