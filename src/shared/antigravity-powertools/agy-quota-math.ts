@@ -111,29 +111,27 @@ export function buildDualRingQuotaSnapshot(
     }
   })
 
-  const fiveHourRemainingPercent =
-    rateLimits.session !== null
-      ? clampPercent(100 - rateLimits.session.usedPercent)
-      : pools.filter((p) => p.window === '5h').length > 0
-        ? Math.min(...pools.filter((p) => p.window === '5h').map((p) => p.remainingPercent))
-        : null
-
-  const fiveHourResetsAtMs =
-    rateLimits.session?.resetsAt ??
-    pools.find((p) => p.window === '5h' && p.resetsAtMs !== null)?.resetsAtMs ??
-    null
-
-  const weeklyRemainingPercent =
-    rateLimits.weekly !== null
-      ? clampPercent(100 - rateLimits.weekly.usedPercent)
-      : pools.filter((p) => p.window === 'weekly').length > 0
-        ? Math.min(...pools.filter((p) => p.window === 'weekly').map((p) => p.remainingPercent))
-        : null
-
-  const weeklyResetsAtMs =
-    rateLimits.weekly?.resetsAt ??
-    pools.find((p) => p.window === 'weekly' && p.resetsAtMs !== null)?.resetsAtMs ??
-    null
+  const tightestPool = (window: AgyQuotaPoolBucket['window']): AgyQuotaPoolBucket | undefined =>
+    pools
+      .filter((pool) => pool.window === window)
+      .reduce<AgyQuotaPoolBucket | undefined>(
+        (worst, pool) => (!worst || pool.usedPercent > worst.usedPercent ? pool : worst),
+        undefined
+      )
+  const fiveHourPool = tightestPool('5h')
+  const weeklyPool = tightestPool('weekly')
+  const fiveHourRemainingPercent = rateLimits.session
+    ? clampPercent(100 - rateLimits.session.usedPercent)
+    : (fiveHourPool?.remainingPercent ?? null)
+  const fiveHourResetsAtMs = rateLimits.session
+    ? rateLimits.session.resetsAt
+    : (fiveHourPool?.resetsAtMs ?? null)
+  const weeklyRemainingPercent = rateLimits.weekly
+    ? clampPercent(100 - rateLimits.weekly.usedPercent)
+    : (weeklyPool?.remainingPercent ?? null)
+  const weeklyResetsAtMs = rateLimits.weekly
+    ? rateLimits.weekly.resetsAt
+    : (weeklyPool?.resetsAtMs ?? null)
 
   const status: AgyDualRingQuotaSnapshot['status'] =
     rateLimits.status === 'ok'

@@ -138,6 +138,18 @@ describe('Dual-ring quota math & weekly cycle window', () => {
     expect(cycle.startMs).toBe(weeklyReset - 7 * 24 * 60 * 60 * 1000)
     expect(formatQuotaResetCountdown(weeklyReset, nowMs)).toBe('3d 0h')
   })
+
+  it('keeps the reset time paired with the same most-consumed fallback quota bucket', () => {
+    const quota = buildDualRingQuotaSnapshot({
+      ...sampleLimits,
+      weekly: null,
+      buckets: sampleLimits.buckets?.map((bucket) =>
+        bucket.group === 'Claude / GPT' ? { ...bucket, resetsAt: weeklyReset + 60_000 } : bucket
+      )
+    })
+    expect(quota.weeklyRemainingPercent).toBe(8)
+    expect(quota.weeklyResetsAtMs).toBe(weeklyReset + 60_000)
+  })
 })
 
 describe('Weekly-cycle analytics, pricing, 53-week heatmap, and model health', () => {

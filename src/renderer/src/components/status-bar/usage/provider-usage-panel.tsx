@@ -152,8 +152,10 @@ export function ProviderPanel({
         )}
         <div className={mutedClass}>
           {antigravityChatBillingSource(p.usageMetadata?.chatBilledMethod, t)?.detail ||
-            formatRateLimitUserFacingError(p.error, t) ||
-            t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable')}
+            (p.provider === 'antigravity' && p.error
+              ? getProviderUsageErrorMessage(p, t)
+              : formatRateLimitUserFacingError(p.error, t) ||
+                t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable'))}
         </div>
       </div>
     )
@@ -288,7 +290,8 @@ export function ProviderPanel({
           }
           message={
             formatKimiSessionExpired(p, t) ??
-            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
+            (p.provider === 'antigravity' ||
+            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token')
               ? getProviderUsageErrorMessage(p, t)
               : p.error)
           }

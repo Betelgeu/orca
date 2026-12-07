@@ -70,7 +70,7 @@ export function extractCloudCodeProject(payload: unknown): string | null {
 function parseCloudCodeBucketList(
   rawBuckets: unknown[],
   groupName: string
-): AntigravityUsageBucket[] {
+): AntigravityUsageBucket[] | null {
   const enabled = rawBuckets.filter(
     (bucket): bucket is Record<string, unknown> => isRecord(bucket) && bucket.disabled !== true
   )
@@ -88,9 +88,10 @@ function parseCloudCodeBucketList(
       groupName,
       enabled.length
     )
-    if (normalized) {
-      parsed.push(normalized)
+    if (!normalized) {
+      return null
     }
+    parsed.push(normalized)
   }
   return parsed
 }
@@ -120,12 +121,20 @@ export function parseCloudCodeQuotaSummary(payload: unknown): AntigravityUsageRe
       if (buckets.length > 0) {
         hadBuckets = true
       }
-      parsed.push(...parseCloudCodeBucketList(buckets, groupName))
+      const groupBuckets = parseCloudCodeBucketList(buckets, groupName)
+      if (!groupBuckets) {
+        return null
+      }
+      parsed.push(...groupBuckets)
     }
   }
   if (parsed.length === 0 && topBuckets && topBuckets.length > 0) {
     hadBuckets = true
-    parsed.push(...parseCloudCodeBucketList(topBuckets, 'Antigravity'))
+    const buckets = parseCloudCodeBucketList(topBuckets, 'Antigravity')
+    if (!buckets) {
+      return null
+    }
+    parsed.push(...buckets)
   }
   return hadBuckets && parsed.length === 0
     ? null

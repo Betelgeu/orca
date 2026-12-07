@@ -122,7 +122,6 @@ export function renderAccountsSettingsSection(
         'Orca uses your existing logins. Add accounts here to switch between them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
-      hideHeaderDivider
       hideHeader={model.accountsSubPage !== null}
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (

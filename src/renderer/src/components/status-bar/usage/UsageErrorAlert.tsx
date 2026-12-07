@@ -16,7 +16,9 @@ import { getUsageRosterRowState } from './usage-roster-row-state'
 export function getUsageChipDescription(p: ProviderRateLimits, t: Translate): string | null {
   const describe =
     p.status === 'unavailable' ||
-    (p.status === 'error' && !isUsageWaitingForCli(p) && !hasUsageData(p))
+    (p.status === 'error' &&
+      !isUsageWaitingForCli(p) &&
+      (p.provider === 'antigravity' || !hasUsageData(p)))
   if (!describe) {
     return null
   }
