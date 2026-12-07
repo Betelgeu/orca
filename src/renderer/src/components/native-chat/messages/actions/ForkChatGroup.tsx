@@ -59,7 +59,8 @@ export function ForkChatGroup({
   )
   const count = children.length
   const label = t('auto.components.sidebar.WorktreeList.childCount', '{{count}} children', {
-    count
+    count,
+    defaultValue_one: '{{count}} child'
   })
   const x = compact ? 12 : 16
   const to = x + 12
