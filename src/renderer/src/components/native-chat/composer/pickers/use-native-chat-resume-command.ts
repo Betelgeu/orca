@@ -128,13 +128,8 @@ export function useNativeChatResumeCommand(args: {
 
   const runFork = useCallback(
     (draft: string): void => {
-      // Why: a message after /fork has nowhere to go yet; dropping it silently would lose it.
-      const notice = FORK_DRAFT.exec(draft.trim())?.[1]?.trim()
-        ? translate(
-            'components.native-chat.fork.commandTakesNoText',
-            'Send /fork on its own, then write in the new chat.'
-          )
-        : (fork?.run() ?? null)
+      const name = FORK_DRAFT.exec(draft.trim())?.[1]?.trim()
+      const notice = fork?.run(name || undefined) ?? null
       setNotice(notice)
       if (notice !== null) {
         return

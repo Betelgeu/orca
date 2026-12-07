@@ -23460,6 +23460,23 @@
         "turnWorking": "请等待此聊天回合完成"
       },
       "explicitChatWindows": "此智能体的聊天暂不支持 Windows。请改为在终端中打开",
+      "forkGroup": {
+        "newFork": "在此分组创建分支",
+        "edit": "编辑分组",
+        "name": "分组名称",
+        "color": "分组颜色",
+        "done": "完成",
+        "branch": "分支",
+        "closeChat": "关闭聊天",
+        "colors": {
+          "blue": "蓝色",
+          "purple": "紫色",
+          "green": "绿色",
+          "amber": "琥珀色",
+          "red": "红色",
+          "gray": "灰色"
+        }
+      },
       "fork": {
         "action": "从此回复创建分支",
         "pending": "正在为此聊天创建分支…",
@@ -23477,8 +23494,7 @@
         "sourceTooltip": "{{name}} 的分支",
         "unknownSourceTooltip": "另一个聊天的分支",
         "commandDescription": "从最新回复为此聊天创建分支",
-        "commandNothing": "还没有可用于创建分支的回复",
-        "commandTakesNoText": "请单独发送 /fork，然后在新聊天中输入内容"
+        "commandNothing": "还没有可用于创建分支的回复"
       },
       "importPlan": {
         "comes": "将迁移过来",
@@ -23810,6 +23826,10 @@
         "hidden": "Orca 将不再显示 CI 结果行"
       },
       "sideChat": {
+        "title": "侧边聊天",
+        "close": "关闭侧边聊天",
+        "opening": "正在打开侧边聊天…",
+        "openFailed": "无法打开临时侧边聊天",
         "description": "在此聊天旁的分支中顺便提个问题",
         "argumentHint": "<问题>",
         "pill": "支线聊天",

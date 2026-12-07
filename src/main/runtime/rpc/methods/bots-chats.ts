@@ -1,4 +1,5 @@
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
+import { isListedOrcaSessionId } from '../../../../shared/native-chat/temporary-side-chat'
 // `bots.chats`: a bot's chats that mail can reach, newest first, so a bot can pick one by title and
 // last ask and send it `--chat <id>`.
 import type { Bot } from '../../../../shared/bot-types'
@@ -244,7 +245,7 @@ export function botChatRecordRow(
   /** Each Home's /clear root, by whose Home it is. */
   homeRoots: ReadonlyMap<string, BotHomeOf>
 ): Omit<BotChatRow, 'self' | 'closed'> | null {
-  if (!isOrcaSessionId(record.sessionId) || clearedInto(record) !== null) {
+  if (!isListedOrcaSessionId(record.sessionId) || clearedInto(record) !== null) {
     return null
   }
   const id = rootOf(record.sessionId)
