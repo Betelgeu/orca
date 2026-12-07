@@ -28,6 +28,7 @@ import { ForkChatGroup } from '../native-chat/messages/actions/ForkChatGroup'
 import { requestForkFromGroup } from '../native-chat/messages/actions/native-chat-fork-group-intent'
 import { groupForkChats } from '../../../../shared/native-chat/fork-chat-groups'
 import { openBotChatTab } from './bot-session-open'
+import { botSidebarChatMatchesPinFilter } from '../../../../shared/bots/bot-chat-management'
 import {
   useBotHomeFrontTab,
   useBotSidebarOlderChats,
@@ -77,7 +78,14 @@ export function BotSidebarChats({
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
+  const { workspaceChats, workspaceChatsByHost: byHost } = tree
+  const chats = useMemo(
+    () =>
+      tree.chats.filter((chat) =>
+        botSidebarChatMatchesPinFilter(chat, bot.onlyShowPinnedChats === true)
+      ),
+    [tree.chats, bot.onlyShowPinnedChats]
+  )
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats), [chats])
@@ -249,7 +257,15 @@ export function BotSidebarChats({
   const groups = groupForkChats(
     [...recent, ...older].map((member) => ({
       id: member.chat.chatId,
-      parent: member.chat.forkSourceId ?? null,
+      parent:
+        member.chat.pinned ||
+        member.chat.origin === 'home' ||
+        recent.some(
+          ({ chat }) =>
+            chat.chatId === member.chat.forkSourceId && (chat.pinned || chat.origin === 'home')
+        )
+          ? null
+          : (member.chat.forkSourceId ?? null),
       view: member
     }))
   )

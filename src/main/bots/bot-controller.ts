@@ -244,6 +244,9 @@ export class BotController {
         store.updateFolderWorkspace(bot.folderWorkspaceId, { name: next.name })
       }
       store.saveBot(next)
+      if (updates.chatPresentationEdit !== undefined || updates.onlyShowPinnedChats !== undefined) {
+        await persistBotStore(store)
+      }
       this.shareNames.saved(bot, next)
       this.deps.notifyBotsWritten(next.name !== bot.name)
       if (next.agent !== bot.agent) {

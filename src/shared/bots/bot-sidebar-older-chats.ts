@@ -203,6 +203,7 @@ export function splitOlderBotSidebarChats<T>(
   keepFoldedOnly: ReadonlySet<string> | null
 ): OlderBotSidebarChats<T> {
   const due = (view: BotSidebarChatView<T>): boolean =>
+    !view.chat.pinned &&
     Number.isFinite(now) &&
     (foldTimes.get(view.chat.chatId) ?? Number.POSITIVE_INFINITY) <= now &&
     (keepFoldedOnly === null || keepFoldedOnly.has(view.chat.chatId))

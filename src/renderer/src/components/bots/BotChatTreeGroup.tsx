@@ -1,6 +1,6 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
 import { Fragment, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pin } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -31,6 +31,7 @@ import { BotChatPaging, FOLD_TOGGLE_CLASS, MENU_TAKES_PLACE } from './BotChatRow
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from './bot-session-open'
+import { HOME_CHAT_TITLE } from '../../../../shared/bots/bot-chat-tree-homes'
 
 /** A chat row's second line, as the Chats tab shows it (the `@` list's chat rows too). With
  *  `liveAtEnd`, the chat's live state is left to the line's end (`ChatRowLive`), so the preview stays. */
@@ -230,7 +231,10 @@ export function BotChatTreeGroup({
       ? CONNECTOR_SOURCE_NAMES[chat.origin]
       : null
   // A side chat has no title until its first turn.
-  const title = chat.title || t('bots.chats.untitled', 'New chat')
+  const title =
+    chat.origin === 'home' && (!chat.title || chat.title === HOME_CHAT_TITLE)
+      ? t('bots.chats.home', 'Home Chat')
+      : chat.title || t('bots.chats.untitled', 'New chat')
   const chatName = [source, title].filter(Boolean).join(' · ')
   const label = useBotChatLabel(chat, title)
   const toggleFold = (): void => {
@@ -320,6 +324,12 @@ export function BotChatTreeGroup({
               >
                 {title}
               </span>
+              {chat.pinned ? (
+                <Pin
+                  aria-label={t('bots.chats.pinned', 'Pinned')}
+                  className="size-3 shrink-0 text-muted-foreground"
+                />
+              ) : null}
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}
