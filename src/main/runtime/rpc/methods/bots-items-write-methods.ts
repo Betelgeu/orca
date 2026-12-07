@@ -30,6 +30,8 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import { itemWaitFacts, type ItemWaitFacts } from '../../../../shared/automations/item-wait-events'
 import { commentAsMaker, requireMakerCommentChat } from './bots-items-maker-comment'
+import { captureCommittedBotArtifacts } from '../../../html-library/html-library-profile'
+import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { runtimeChatHost } from '../../../external-conversations/external-conversation-chat'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { closingChatActsFor } from './bots-items-close-acts-for'
@@ -180,6 +182,14 @@ const COMMENT = defineMethod({
     const outcome = isMaker
       ? await commentAsMaker(context, writer, item, text, images, makerChat)
       : await store.comment(item.uid, text, writer.actor, images)
+    if (outcome.eventId !== null && params.files?.length) {
+      void captureCommittedBotArtifacts(getAgentSessionAttachmentStore()?.rootDir, text, images, {
+        workspaceId: `folder:${writer.bot.folderWorkspaceId}`,
+        sessionId: writer.sessionId,
+        botId: writer.bot.id,
+        sessionName: writer.bot.name
+      })
+    }
     return writeResult(context, outcome, writer)
   }
 })

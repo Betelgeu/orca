@@ -4,7 +4,11 @@ import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import HtmlLibraryWorkspacePanel from './HtmlLibraryWorkspacePanel'
 
-export default function HtmlLibraryPanel(): React.JSX.Element {
+export default function HtmlLibraryPanel({
+  history = false
+}: {
+  history?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const allowed = useAppStore((state) => {
     if (!state.activeWorktreeId) {
@@ -20,9 +24,9 @@ export default function HtmlLibraryPanel(): React.JSX.Element {
   if (!allowed || isWebClientLocation()) {
     return (
       <div className="p-4 text-xs text-muted-foreground">
-        {t('htmlLibrary.unavailable', 'HTML library is available on the desktop host.')}
+        {t('htmlLibrary.unavailable', 'Artifact library is available on the desktop host.')}
       </div>
     )
   }
-  return <HtmlLibraryWorkspacePanel />
+  return <HtmlLibraryWorkspacePanel history={history} />
 }

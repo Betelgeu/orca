@@ -1,7 +1,7 @@
 import {
   Activity,
   Files,
-  FileCode2,
+  Package,
   GitBranch,
   House,
   ListChecks,
@@ -51,8 +51,8 @@ export function getDefaultRightSidebarActivityItems({
     },
     {
       id: 'html-library',
-      icon: FileCode2,
-      title: t('htmlLibrary.title', 'HTML Library'),
+      icon: Package,
+      title: t('htmlLibrary.title', 'Artifact Library'),
       shortcut: '',
       onBotPage: true
     },

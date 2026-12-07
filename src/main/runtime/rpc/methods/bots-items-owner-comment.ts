@@ -16,6 +16,7 @@ import { defineMethod, type RpcContext } from '../core'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
 import { assertItemsOfBot, ownerActor } from './bots-items-owner-person'
 import { resolveItem } from './bots-items-write-support'
+import { captureCommittedBotArtifacts } from '../../../html-library/html-library-profile'
 
 export const BOT_ITEM_OWNER_COMMENT_METHOD = defineMethod({
   name: 'bots.items.owner.comment',
@@ -96,6 +97,18 @@ async function postOwnerComment(
   )
   if (attached.claimed && outcome.eventId !== null) {
     rememberAdmittedCommentClaim(store, outcome.eventId, attached.claimed)
+    const bot = runtime.bots.list().find((entry) => entry.id === item.ownerBotId)
+    void captureCommittedBotArtifacts(
+      getAgentSessionAttachmentStore()?.rootDir,
+      attached.text,
+      attached.images,
+      {
+        workspaceId: bot ? `folder:${bot.folderWorkspaceId}` : undefined,
+        botId: item.ownerBotId,
+        sessionId: attached.claimed.sessionId,
+        sessionName: bot?.name
+      }
+    )
   }
   return outcome.eventId
 }

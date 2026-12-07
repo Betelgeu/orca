@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import type { AgentJournalCursor } from '../../shared/agent-session/journal/agent-session-journal-identity'
 import type {
   HtmlLibraryAction,
@@ -8,7 +8,10 @@ import type {
   HtmlRevision,
   HtmlSource
 } from '../../shared/html-library/html-library'
-import { describeHtml, digest, readLibraryHtml } from './html-library-snapshot'
+import { revisionCategory } from '../../shared/html-library/html-library'
+import { describeArtifact, digest, readLibraryArtifact } from './html-library-snapshot'
+import { downloadFilename } from './artifact-download-filename'
+import { artifactPreviewMime } from './artifact-preview-mime'
 import { htmlLibraryIndexSchema } from './html-library-index-schema'
 
 const HASH = /^[a-f0-9]{64}$/
@@ -20,31 +23,6 @@ import {
   type Index,
   type Organization
 } from './html-library-index'
-
-function downloadFilename(...candidates: (string | undefined)[]): string {
-  for (const candidate of [...candidates, 'report']) {
-    let stem = candidate
-      ?.normalize('NFKC')
-      .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '_')
-      .trim()
-      .replace(/[. ]+$/, '')
-      .replace(/(?:\.html)+$/i, '')
-      .replace(/[. ]+$/, '')
-    if (!stem) {
-      continue
-    }
-    if (
-      /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9]|conin\$|conout\$)$/i.test(stem.split('.')[0].trimEnd())
-    ) {
-      stem = `_${stem}`
-    }
-    return `${Array.from(stem)
-      .slice(0, 60)
-      .join('')
-      .replace(/[. ]+$/, '')}.html`
-  }
-  return 'report.html'
-}
 
 async function atomicWrite(path: string, bytes: Buffer | string): Promise<void> {
   const tmp = join(dirname(path), `.${randomUUID()}.tmp`)
@@ -154,23 +132,26 @@ export class HtmlLibraryStore {
   }
 
   cursor(sessionId: string): Promise<AgentJournalCursor | undefined> {
-    return this.run(async (index) => index.cursors[sessionId])
+    return this.run(async (index) => index.artifactCursors?.[sessionId])
   }
 
   setCursor(sessionId: string, cursor: AgentJournalCursor): Promise<void> {
     return this.run(async (index) => {
-      const previous = index.cursors[sessionId]
+      const previous = index.artifactCursors?.[sessionId]
       if (previous?.epoch === cursor.epoch && previous.sequence === cursor.sequence) {
         return
       }
-      await this.save({ ...index, cursors: { ...index.cursors, [sessionId]: cursor } })
+      await this.save({
+        ...index,
+        artifactCursors: { ...index.artifactCursors, [sessionId]: cursor }
+      })
     })
   }
 
   capture(source: HtmlSource, root?: string): Promise<void> {
     return this.run(async (index) => {
-      const file = await readLibraryHtml(source.path, root)
-      const revision = await describeHtml(file.bytes, { ...source, path: file.path })
+      const file = await readLibraryArtifact(source.path, root)
+      const revision = await describeArtifact(file.bytes, { ...source, path: file.path })
       const next = structuredClone(index)
       const samePath = next.entries
         .flatMap((entry) =>
@@ -194,7 +175,8 @@ export class HtmlLibraryStore {
         }
       } else {
         if (!identical) {
-          await atomicWrite(join(this.root, 'blobs', `${revision.hash}.html`), file.bytes)
+          const suffix = revisionCategory(revision) === 'html' ? 'html' : 'blob'
+          await atomicWrite(join(this.root, 'blobs', `${revision.hash}.${suffix}`), file.bytes)
         }
         if (entry) {
           entry.revisions.push(revision)
@@ -221,10 +203,8 @@ export class HtmlLibraryStore {
 
   read(hash: string): Promise<{ html: string; path: string; revision: string }> {
     return this.run(async (index) => {
-      if (
-        !HASH.test(hash) ||
-        !index.entries.some((e) => e.revisions.some((r) => r.hash === hash))
-      ) {
+      const revision = index.entries.flatMap((e) => e.revisions).find((r) => r.hash === hash)
+      if (!revision || revisionCategory(revision) !== 'html') {
         throw new Error('Unknown HTML revision')
       }
       const { bytes, path } = await this.verifiedSnapshot(hash)
@@ -236,12 +216,48 @@ export class HtmlLibraryStore {
     if (!HASH.test(hash)) {
       throw new Error('Unknown HTML revision')
     }
-    const path = join(this.root, 'blobs', `${hash}.html`)
-    const { bytes } = await readLibraryHtml(path, join(this.root, 'blobs'))
+    const root = join(this.root, 'blobs')
+    const path = await lstat(join(root, `${hash}.html`)).then(
+      () => join(root, `${hash}.html`),
+      (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') {
+          throw error
+        }
+        return join(root, `${hash}.blob`)
+      }
+    )
+    const { bytes } = await readLibraryArtifact(path, root, false)
     if (digest(bytes) !== hash) {
       throw new Error('HTML snapshot integrity check failed')
     }
     return { bytes, path }
+  }
+
+  snapshotPath(hash: string): Promise<string> {
+    return this.run(async (index) => {
+      if (!index.entries.some((e) => e.revisions.some((r) => r.hash === hash))) {
+        throw new Error('Unknown artifact')
+      }
+      return (await this.verifiedSnapshot(hash)).path
+    })
+  }
+
+  readPreview(hash: string): Promise<{ content: string; mime: string } | null> {
+    return this.run(async (index) => {
+      const revision = index.entries.flatMap((e) => e.revisions).find((r) => r.hash === hash)
+      if (!revision || revision.size > 16 * 1024 * 1024) {
+        return null
+      }
+      const mime = artifactPreviewMime(revision)
+      if (!mime) {
+        return null
+      }
+      const { bytes } = await this.verifiedSnapshot(hash)
+      if (mime.startsWith('text/')) {
+        return { content: bytes.subarray(0, 512 * 1024).toString('utf8'), mime }
+      }
+      return { content: bytes.toString('base64'), mime }
+    })
   }
 
   downloadSnapshot(id: string, hash?: string): Promise<{ bytes: Buffer; filename: string }> {
@@ -255,12 +271,18 @@ export class HtmlLibraryStore {
       const { bytes } = await this.verifiedSnapshot(revision.hash)
       return {
         bytes,
-        filename: downloadFilename(
-          entry.title,
-          revision.suggestedTitle,
-          revision.title,
-          revision.sources[0]?.path.split(/[\\/]/).at(-1)
-        )
+        filename:
+          revisionCategory(revision) !== 'html'
+            ? basename(revision.filename ?? revision.sources[0].path).replace(
+                /[\\/:*?"<>|\p{Cc}\p{Cf}]/gu,
+                '_'
+              )
+            : downloadFilename(
+                entry.title,
+                revision.suggestedTitle,
+                revision.title,
+                revision.sources[0]?.path.split(/[\\/]/).at(-1)
+              )
       }
     })
   }

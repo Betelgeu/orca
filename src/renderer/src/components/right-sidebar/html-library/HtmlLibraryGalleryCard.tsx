@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import type { HtmlLibraryAction } from '../../../../../shared/html-library/html-library'
+import { revisionCategory } from '../../../../../shared/html-library/html-library'
 import {
   deliveryAnchor,
   entryTitle,
@@ -17,8 +18,14 @@ import {
   type GalleryCard,
   type GalleryContext
 } from './html-library-gallery'
-import { downloadLibraryEntry, goToLibrarySourceChat, IconButton } from './html-library-display'
-import { HtmlLibraryThumbnail } from './HtmlLibraryThumbnail'
+import {
+  artifactCategoryLabel,
+  artifactIcons,
+  downloadLibraryEntry,
+  goToLibrarySourceChat,
+  htmlSourceLabels,
+  IconButton
+} from './html-library-display'
 import { HtmlLibraryEditDialog } from './HtmlLibraryEditDialog'
 import { useHtmlLibraryView } from './html-library-view-state'
 
@@ -42,115 +49,114 @@ export function HtmlLibraryGalleryCard({
   const reportError = () =>
     toast.error(t('htmlLibrary.error', 'Could not complete the operation. Try again.'))
   const title = entryTitle(e)
+  const category = revisionCategory(latest)
+  const Icon = artifactIcons[category]
   const jumpLabel = deliveryAnchor(source)
     ? t('htmlLibrary.goToChat', 'Go to delivery chat')
     : t('htmlLibrary.openChat', 'Open source chat')
   return (
-    <article className="group min-w-0">
-      <div className="relative">
-        <button
-          type="button"
-          aria-label={title}
-          onClick={quickLook}
-          className="block w-full overflow-hidden rounded-xl focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <HtmlLibraryThumbnail key={latest.hash} hash={latest.hash} />
-        </button>
-        {(card.members.length > 1 || e.revisions.length > 1) && (
-          <span className="pointer-events-none absolute right-2 top-2 rounded-full border bg-background/90 px-2 py-0.5 text-2xs backdrop-blur">
-            {card.members.length > 1
-              ? t('htmlLibrary.sameNameCount', '{{value0}} same name', {
-                  value0: card.members.length
-                })
-              : `v${e.revisions.length}`}
-          </span>
-        )}
-        <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-full border bg-background/90 p-0.5 backdrop-blur transition-opacity motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
-          <IconButton
-            label={t('htmlLibrary.download', 'Download')}
-            onClick={() => downloadLibraryEntry(e.id, latest.hash, t, reportError)}
-          >
-            <Download />
-          </IconButton>
-          <IconButton
-            label={jumpLabel}
-            disabled={!source.sessionId || !source.workspaceId}
-            onClick={() => goToLibrarySourceChat(source, reportError)}
-          >
-            <MessageSquare />
-          </IconButton>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { favorite: !e.favorite } })
-                }
-              >
-                {e.favorite
-                  ? t('htmlLibrary.unfavorite', 'Remove favorite')
-                  : t('htmlLibrary.favorite', 'Favorite')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
-                }
-              >
-                {e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setEdit(true)}>
-                {t('htmlLibrary.edit', 'Edit details')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={quickLook}>
-                {t('htmlLibrary.versionsSources', 'Versions and sources')}
-              </DropdownMenuItem>
-              {card.foldKey && (
-                <DropdownMenuItem onSelect={() => toggleLibraryFold(card)}>
-                  {card.separated
-                    ? t('htmlLibrary.restoreFold', 'Fold same-name reports')
-                    : t('htmlLibrary.separateFold', 'Show separately')}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem
-                onSelect={() =>
-                  void window.api.htmlLibrary
-                    ?.openSource(e.id, latest.hash, latest.sources.indexOf(source))
-                    .catch(reportError)
-                }
-              >
-                {t('htmlLibrary.openSource', 'Open source file')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
-              >
-                {t('htmlLibrary.copyPath', 'Copy source path')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() =>
-                  void action({ kind: 'update', id: e.id, metadata: { hidden: !e.hidden } }, true)
-                }
-              >
-                {e.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+    <article className="group min-w-0 rounded-lg border px-3 py-2 hover:bg-muted/30">
       <button
         type="button"
+        aria-label={title}
         onClick={quickLook}
-        className="mt-1.5 line-clamp-2 w-full text-left text-xs font-medium"
-        title={title}
+        className="flex w-full items-center gap-2 text-left text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {title}
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 truncate" title={title}>
+          {title}
+        </span>
       </button>
-      <p className="mt-1 text-2xs text-muted-foreground">
+      <p className="mt-1 truncate pl-6 text-2xs text-muted-foreground">
+        {artifactCategoryLabel(category, t)} ·{' '}
+        {source.sessionName ?? htmlSourceLabels(t)[source.kind]} ·{' '}
         {new Date(e.updatedAt).toLocaleDateString(locale)}
       </p>
+      <div className="mt-1 flex items-center gap-0.5 pl-5">
+        <IconButton
+          label={t('htmlLibrary.download', 'Download')}
+          onClick={() => downloadLibraryEntry(e.id, latest.hash, t, reportError)}
+        >
+          <Download />
+        </IconButton>
+        <IconButton
+          label={jumpLabel}
+          disabled={!source.sessionId || !source.workspaceId}
+          onClick={() => goToLibrarySourceChat(source, reportError)}
+        >
+          <MessageSquare />
+        </IconButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-xs" aria-label={t('htmlLibrary.more', 'More')}>
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onSelect={() =>
+                void action({ kind: 'update', id: e.id, metadata: { favorite: !e.favorite } })
+              }
+            >
+              {e.favorite
+                ? t('htmlLibrary.unfavorite', 'Remove favorite')
+                : t('htmlLibrary.favorite', 'Favorite')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                void action({ kind: 'update', id: e.id, metadata: { pinned: !e.pinned } })
+              }
+            >
+              {e.pinned ? t('htmlLibrary.unpin', 'Unpin') : t('htmlLibrary.pin', 'Pin')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEdit(true)}>
+              {t('htmlLibrary.edit', 'Edit details')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={quickLook}>
+              {t('htmlLibrary.versionsSources', 'Versions and sources')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void window.api.htmlLibrary?.reveal(latest.hash).catch(reportError)}
+            >
+              {t('htmlLibrary.reveal', 'Reveal archived file')}
+            </DropdownMenuItem>
+            {card.foldKey && (
+              <DropdownMenuItem onSelect={() => toggleLibraryFold(card)}>
+                {card.separated
+                  ? t('htmlLibrary.restoreFold', 'Fold same-name artifacts')
+                  : t('htmlLibrary.separateFold', 'Show separately')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onSelect={() =>
+                void window.api.htmlLibrary
+                  ?.openSource(e.id, latest.hash, latest.sources.indexOf(source))
+                  .catch(reportError)
+              }
+            >
+              {t('htmlLibrary.openSource', 'Open source file')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => void navigator.clipboard.writeText(source.path).catch(reportError)}
+            >
+              {t('htmlLibrary.copyPath', 'Copy source path')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                void action({ kind: 'update', id: e.id, metadata: { hidden: !e.hidden } }, true)
+              }
+            >
+              {e.hidden ? t('htmlLibrary.restore', 'Restore') : t('htmlLibrary.hide', 'Hide')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {card.members.length + e.revisions.length > 2 && (
+          <span className="ml-auto text-2xs text-muted-foreground">
+            {t('htmlLibrary.versions', 'Versions')} ·{' '}
+            {card.members.reduce((sum, member) => sum + member.revisions.length, 0)}
+          </span>
+        )}
+      </div>
       {edit && (
         <HtmlLibraryEditDialog
           entry={e}

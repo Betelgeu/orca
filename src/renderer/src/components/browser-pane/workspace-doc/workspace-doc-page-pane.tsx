@@ -49,7 +49,7 @@ export function WorkspaceDocPagePane({
   if (filePath === HTML_LIBRARY_GALLERY_PATH) {
     return (
       <div className="absolute inset-0 flex min-h-0 flex-col" hidden={!isActive}>
-        <HtmlLibraryPanel />
+        <HtmlLibraryPanel history />
       </div>
     )
   }

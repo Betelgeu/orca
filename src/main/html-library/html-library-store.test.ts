@@ -1,10 +1,20 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  symlink,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HtmlLibraryStore } from './html-library-store'
 import { readLibraryHtml } from './html-library-snapshot'
 import { HtmlLibrarySourceMonitor } from './html-library-source-monitor'
+import { scanWorkspaceDeliverables } from './artifact-workspace-scan'
 
 describe('HTML library durable state', () => {
   let root: string
@@ -32,6 +42,8 @@ describe('HTML library durable state', () => {
     const entry = (await library.list()).entries[0]
     const indexPath = join(library.root, 'index.json')
     const index = JSON.parse(await readFile(indexPath, 'utf8'))
+    delete index.entries[0].revisions[0].category
+    delete index.entries[0].revisions[0].filename
     Object.assign(index.entries[0], {
       tags: ['design'],
       tagSources: [{ tag: 'design', source: 'manual' }],
@@ -47,6 +59,50 @@ describe('HTML library durable state', () => {
       ...index.entries[0],
       favorite: true
     })
+  })
+
+  it('archives binary and text artifacts without decoding or losing bytes and deduplicates matching content', async () => {
+    const files = [
+      ['report.htm', Buffer.from('<h1>Report</h1>'), 'html'],
+      ['chart.png', Buffer.from([137, 80, 78, 71, 0, 1]), 'image'],
+      ['summary.md', Buffer.from('# Summary'), 'document'],
+      ['metrics.csv', Buffer.from('name,value\nlatency,7'), 'document'],
+      ['document.pdf', Buffer.from('%PDF-1.7\n'), 'document'],
+      ['archive.zip', Buffer.from([80, 75, 0, 1]), 'other']
+    ] as const
+    for (const [name, bytes] of files) {
+      const path = join(sources, name)
+      await writeFile(path, bytes)
+      await capture(path, 1, 'a')
+      await capture(path, 2, 'b')
+    }
+    library = new HtmlLibraryStore(library.root)
+    const { entries } = await library.list()
+    expect(entries.map((e) => e.revisions[0].category)).toEqual(files.map((f) => f[2]))
+    expect(await readdir(join(library.root, 'blobs'))).toHaveLength(files.length)
+    for (const [index, entry] of entries.entries()) {
+      expect((await library.downloadSnapshot(entry.id)).bytes).toEqual(files[index][1])
+      expect(entry.revisions[0].sources).toHaveLength(2)
+    }
+    await expect(library.read(entries[1].revisions[0].hash)).rejects.toThrow()
+    expect(await library.readPreview(entries[2].revisions[0].hash)).toEqual({
+      content: '# Summary',
+      mime: 'text/markdown'
+    })
+  })
+
+  it('discovers shell-created artifacts from bounded delivery folders without walking source or runtime directories', async () => {
+    const deliverable = join(sources, 'artifacts', 'final', 'report.md')
+    const sourceCode = join(sources, 'src', 'report.md')
+    const runtimeFile = join(sources, 'artifacts', '.system_generated', 'debug.md')
+    for (const path of [deliverable, sourceCode, runtimeFile]) {
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, '# Report')
+    }
+    const files = await scanWorkspaceDeliverables(sources, 0)
+    expect(files.map((file) => file.path)).toEqual([await realpath(deliverable)])
+    await library.capture({ ...files[0], host: 'local', kind: 'directory' }, sources)
+    expect((await library.list()).entries[0].revisions[0].category).toBe('document')
   })
 
   it('exports only verified bytes belonging to the requested entry even after the source changes', async () => {

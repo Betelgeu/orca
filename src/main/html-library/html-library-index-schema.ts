@@ -10,6 +10,7 @@ const source = lazyZodSchema(() =>
     kind: z.enum(['visual', 'attachment', 'session', 'manual', 'directory']),
     workspaceId: z.string().optional(),
     sessionId: z.string().optional(),
+    sessionName: z.string().optional(),
     messageId: z.string().optional(),
     delivery: z.boolean().optional(),
     botId: z.string().optional(),
@@ -19,6 +20,8 @@ const source = lazyZodSchema(() =>
 const revision = lazyZodSchema(() =>
   z.object({
     hash,
+    category: z.enum(['html', 'image', 'document', 'other']).default('html'),
+    filename: z.string().optional(),
     normalizedHash: hash,
     size: z.number().int().nonnegative(),
     title: z.string(),
@@ -36,7 +39,7 @@ const entry = lazyZodSchema(() =>
     revisions: z.array(revision).min(1),
     title: z.string().optional(),
     summary: z.string().optional(),
-    tags: z.array(z.string()),
+    tags: z.array(z.string()).default([]),
     tagsEdited: z.boolean().optional(),
     group: z.string(),
     pinned: z.boolean(),
@@ -62,6 +65,9 @@ export const htmlLibraryIndexSchema = lazyZodSchema(() =>
       z.string(),
       z.object({ epoch: z.string(), sequence: z.number().int().nonnegative() })
     ),
+    artifactCursors: z
+      .record(z.string(), z.object({ epoch: z.string(), sequence: z.number().int().nonnegative() }))
+      .optional(),
     organized: z.record(z.string(), organizationSchema).optional(),
     autoOrganize: z.boolean().optional()
   })

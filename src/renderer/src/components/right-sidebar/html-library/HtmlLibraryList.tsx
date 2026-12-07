@@ -1,4 +1,4 @@
-import { FileCode2, Search, X } from 'lucide-react'
+import { Package, Search, X } from 'lucide-react'
 import { HtmlLibraryGalleryCard } from './HtmlLibraryGalleryCard'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -72,7 +72,7 @@ export function HtmlLibraryList({
             adornment="clearButton"
             value={query}
             onChange={(e) => update({ query: e.target.value })}
-            placeholder={t('htmlLibrary.search', 'Search reports')}
+            placeholder={t('htmlLibrary.search', 'Search artifacts by name, type, or source')}
           />
           {query && (
             <Button
@@ -88,7 +88,7 @@ export function HtmlLibraryList({
         </div>
       </div>
       <div className="@container scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        <div className="grid grid-cols-1 gap-x-3 gap-y-4 @min-[316px]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 @min-[600px]:grid-cols-2">
           {cards.map((card) => (
             <HtmlLibraryGalleryCard
               key={card.entry.id}
@@ -101,15 +101,12 @@ export function HtmlLibraryList({
         </div>
         {!cards.length && (
           <div className="flex flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
-            <FileCode2 className="size-8" />
+            <Package className="size-8" />
             <p className="text-xs">
-              {t(
-                'htmlLibrary.empty',
-                'No HTML reports in this view. Import a file or drop it here.'
-              )}
+              {t('htmlLibrary.empty', 'No artifacts in this view. Import a file or drop it here.')}
             </p>
             <Button variant="outline" size="sm" onClick={importFiles}>
-              {t('htmlLibrary.import', 'Import HTML')}
+              {t('htmlLibrary.import', 'Import artifacts')}
             </Button>
           </div>
         )}
