@@ -1,6 +1,11 @@
-import { readdir, stat } from 'node:fs/promises'
+import { lstat, readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import {
+  antigravityUsageStoreDirs,
+  antigravityCanonicalUsageDirs
+} from '../antigravity/antigravity-usage-store-dirs'
+import { isSafeAntigravityConversationId } from '../antigravity/antigravity-brain-paths'
 import type { AgyRequestTelemetryRecord } from '../../shared/antigravity-powertools/agy-powertools-types'
 import { readAgyConversationDbInWorker } from './agy-sqlite-worker-client'
 import type { AgyConversationDbReadResult } from '../foreign-sqlite-readers/readers/agy-conversation-db'
@@ -17,27 +22,14 @@ type CacheEntry = {
 
 const dbParseCache = new Map<string, CacheEntry>()
 
-export function resolveAgyNativeDataDirs(
+export async function resolveAgyNativeDataDirs(
+  dataDirectory?: string,
   env: NodeJS.ProcessEnv = process.env,
   fallbackHome: string = homedir()
-): string[] {
-  const home = env.HOME ?? env.USERPROFILE ?? fallbackHome
-  const geminiRoot = env.GEMINI_HOME?.trim() || join(home, '.gemini')
-  const candidates: string[] = [
-    join(geminiRoot, 'antigravity'),
-    env.ANTIGRAVITY_CLI_DATA_DIR?.trim() || join(geminiRoot, 'antigravity-cli')
-  ]
-  const seen = new Set<string>()
-  const dirs: string[] = []
-  for (const candidate of candidates) {
-    const abs = resolve(candidate)
-    const key = process.platform === 'win32' ? abs.toLowerCase() : abs
-    if (!seen.has(key)) {
-      seen.add(key)
-      dirs.push(abs)
-    }
-  }
-  return dirs
+): Promise<string[]> {
+  return dataDirectory
+    ? antigravityUsageStoreDirs(dataDirectory, env, fallbackHome)
+    : antigravityCanonicalUsageDirs(env, fallbackHome)
 }
 
 async function computeFileStamp(dbPath: string): Promise<string | null> {
@@ -64,7 +56,18 @@ export async function readAgyConversationDatabase(
   conversationId: string,
   forceRefresh = false
 ): Promise<ParsedAgyConversationDb | null> {
+  if (!isSafeAntigravityConversationId(conversationId)) {
+    return null
+  }
   const dbPath = join(dataDir, 'conversations', `${conversationId}.db`)
+  if (
+    await lstat(`${dbPath}.migrating`).then(
+      () => true,
+      () => false
+    )
+  ) {
+    return null
+  }
   const stamp = await computeFileStamp(dbPath)
   if (!stamp) {
     return null
@@ -99,6 +102,7 @@ export async function readAgyConversationDatabase(
 export async function scanAllAgyConversationDatabases(
   options: {
     dataDirs?: readonly string[]
+    dataDirectory?: string
     forceRefresh?: boolean
   } = {}
 ): Promise<{
@@ -106,10 +110,13 @@ export async function scanAllAgyConversationDatabases(
   conversations: ParsedAgyConversationDb[]
   requests: AgyRequestTelemetryRecord[]
 }> {
-  const dirs = options.dataDirs ? [...options.dataDirs] : resolveAgyNativeDataDirs()
+  const dirs = options.dataDirs
+    ? [...options.dataDirs]
+    : await resolveAgyNativeDataDirs(options.dataDirectory)
   const dataSources: string[] = []
   const conversations: ParsedAgyConversationDb[] = []
   const uniqueRequests = new Map<string, AgyRequestTelemetryRecord>()
+  const seenConversations = new Set<string>()
 
   for (const dataDir of dirs) {
     const convDir = join(dataDir, 'conversations')
@@ -133,7 +140,10 @@ export async function scanAllAgyConversationDatabases(
       if (!parsed) {
         continue
       }
-      conversations.push(parsed)
+      if (!seenConversations.has(conversationId)) {
+        seenConversations.add(conversationId)
+        conversations.push(parsed)
+      }
       for (const req of parsed.requests) {
         if (!uniqueRequests.has(req.id)) {
           uniqueRequests.set(req.id, req)

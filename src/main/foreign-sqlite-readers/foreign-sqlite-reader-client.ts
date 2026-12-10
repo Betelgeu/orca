@@ -183,7 +183,7 @@ export class ForeignSqliteReaderClient {
       'agyForkRewrite',
       parseAgyForkRewriteResult,
       agyForkRewriteFailure,
-      settings('agyForkRewrite', 15_000)
+      { ...settings('agyForkRewrite', 15_000), writeBarrier: true }
     )
   }
 

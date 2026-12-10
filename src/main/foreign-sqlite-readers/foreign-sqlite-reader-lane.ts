@@ -63,6 +63,7 @@ export type ForeignSqliteReaderLaneSettings = {
   timeoutMs: number
   idleTeardownMs: number
   deadlineIncludesQueue?: boolean
+  writeBarrier?: boolean
 }
 
 export class ForeignSqliteReaderLane<T> {
@@ -163,6 +164,9 @@ export class ForeignSqliteReaderLane<T> {
       cache?.(value)
       return { ok: true, value }
     } catch (err) {
+      if (settings.writeBarrier) {
+        await this.queue.retired()
+      }
       // A failed worker read must never fall back to blocking the main thread.
       settings.log(`Foreign SQLite reader ${kind} did not answer: ${errorText(err)}`)
       return { ok: false, value: this.failure() }

@@ -161,6 +161,8 @@ async function installMainWindowCoreServices(
   if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
+  const { registerHtmlLibraryHandlers } = await import('../../ipc/html-library')
+  registerHtmlLibraryHandlers()
   automations.start()
   await attachMainWindowServices(
     window,

@@ -37,6 +37,8 @@ import {
   isClearableBotChat
 } from '../../../../shared/bots/bot-chat-management'
 import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import { isOrcaSessionId } from '../../../../shared/agent-session/identity/orca-session-address'
+import { sideChatOwesNothingSync } from '../../../bots/bot-finished-chat-close'
 
 /** Each Home's person and every Dispatch under each chat, by host chat id, as the host tree has them. */
 function hostWorkOf(parts: BotChatTreeParts): BotChatHostWork {
@@ -102,9 +104,21 @@ export const BOT_CHAT_TREE_METHODS = [
         }
         const admit = () => {
           const current = currentBot()
-          return (
-            !!current && current.chatSessionId !== id && !current.chatPresentation?.[id]?.pinned
-          )
+          const matchIds = new Set([id, ...(chat.liveSessionId ? [chat.liveSessionId] : [])])
+          const fromIds = [...matchIds].filter(isOrcaSessionId)
+          try {
+            return (
+              !!current &&
+              ![...matchIds].some(
+                (chatId) =>
+                  current.chatSessionId === chatId || current.chatPresentation?.[chatId]?.pinned
+              ) &&
+              fromIds.length > 0 &&
+              sideChatOwesNothingSync(runtime, current.id, fromIds, matchIds)
+            )
+          } catch {
+            return false
+          }
         }
         if ((await deleteOrcaChat(runtime, id, admit)).outcome === 'deleted') {
           deleted.push(id)

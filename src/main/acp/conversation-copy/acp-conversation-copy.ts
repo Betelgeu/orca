@@ -1,4 +1,8 @@
-import { forkAntigravityConversationStore } from '../../antigravity/antigravity-conversation-fork'
+import {
+  AcpCopyAccountMismatchError,
+  assertLegacyAgyForkSource,
+  forkStagedAgyConversation
+} from './acp-agy-legacy-store-fork'
 import { agentConversationCopyRefusal } from '../../native-chat/conversation-adoption/agent-conversation-copy-error'
 import type { StructuredAgentSessionConversationCopyInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-conversation-copy-input'
 import { readOpenCodeForkCoverageViaWorker } from '../../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
@@ -25,12 +29,6 @@ import { checkAcpLaunchVersion } from '../launch/acp-launch-version'
 import { AgentCliInstallationError } from '../../native-chat/agent-launch/agent-cli-installation-error'
 import { acpProcessCwd } from '../launch/acp-launch-invocation'
 import type { AcpStructuredLaunch } from '../launch/acp-structured-launch-resolution'
-
-class AcpCopyAccountMismatchError extends Error {
-  constructor() {
-    super('Select the account this chat uses before opening its copy in a CLI.')
-  }
-}
 
 export const ACP_CONVERSATION_COPY_TIMEOUT_MS = 60_000
 
@@ -147,20 +145,16 @@ export async function copyAcpConversation(
           signal
         )
       } else if (deps.spec.agent === 'antigravity' && copySlot?.slotDir) {
+        assertLegacyAgyForkSource(launch, input)
         const closing = connection
         connection = null
         if (!(await closing.close().catch(() => false))) {
           closeProven = false
-          throw new Error('Could not stop the copy process before rewriting the staged conversation.')
+          throw new Error(
+            'Could not stop the copy process before rewriting the staged conversation.'
+          )
         }
-        signal.throwIfAborted()
-        const forked = await forkAntigravityConversationStore({
-          conversationStore: copySlot.slotDir,
-          sourceSessionId: input.providerSessionId,
-          title: input.title
-        })
-        signal.throwIfAborted()
-        sessionId = forked.sessionId
+        sessionId = await forkStagedAgyConversation(copySlot.slotDir, input, signal)
       } else {
         throw new AcpRpcError(-32601, 'session/fork is not advertised')
       }

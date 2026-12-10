@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import { isSafeAntigravityConversationId } from '../antigravity/antigravity-brain-paths'
 import type {
@@ -60,7 +61,7 @@ export class AgyPowertoolsService {
 
   async getSessionTelemetry(conversationId?: string | null): Promise<AgySessionTelemetrySnapshot> {
     const nowMs = Date.now()
-    const dataDirs = resolveAgyNativeDataDirs()
+    const dataDirs = await resolveAgyNativeDataDirs(getProfileUserDataPath())
     let targetDb: ParsedAgyConversationDb | null = null
 
     if (conversationId && isSafeAntigravityConversationId(conversationId)) {
@@ -80,6 +81,7 @@ export class AgyPowertoolsService {
     }
 
     const resolvedId = conversationId ?? targetDb?.conversationId ?? null
+    const transcriptDirs = targetDb ? [targetDb.dataDir] : dataDirs
     const latestGen = targetDb?.generations.findLast(
       (g) => g.context !== null || (g.providerInputTokens ?? 0) > 0
     )
@@ -99,10 +101,10 @@ export class AgyPowertoolsService {
 
     const throughput = buildThroughputSummary(targetDb?.requests ?? [])
     const { steps, source: stepsSource } = resolvedId
-      ? await readNativeStepsForConversation(dataDirs, resolvedId)
+      ? await readNativeStepsForConversation(transcriptDirs, resolvedId)
       : { steps: [], source: 'none' as const }
     const subagentEntries = resolvedId
-      ? await readNativeSubagentsForConversation(dataDirs, resolvedId)
+      ? await readNativeSubagentsForConversation(transcriptDirs, resolvedId)
       : []
 
     const activeSubagents = subagentEntries.filter((e) => e.status === 'running').length
@@ -142,6 +144,7 @@ export class AgyPowertoolsService {
     const rateLimitState = this.rateLimits ? await this.rateLimits.getState() : null
     const quota = buildDualRingQuotaSnapshot(rateLimitState?.antigravity ?? null)
     const scanned = await scanAllAgyConversationDatabases({
+      dataDirectory: getProfileUserDataPath(),
       forceRefresh: query.forceRefresh === true
     })
     return aggregateAgyWeeklyAnalytics({

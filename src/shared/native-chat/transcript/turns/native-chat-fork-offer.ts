@@ -39,7 +39,7 @@ export function nativeChatForkSupport(
   ) {
     return { kind: 'none' }
   }
-  return host === 'supported' && fork && session === 'supported'
+  return host === 'supported' && fork && (session === 'supported' || session === 'legacy-store')
     ? { kind: 'known', fork, inheritedOriginal: inheritedOriginal === 'supported' }
     : { kind: 'unknown' }
 }

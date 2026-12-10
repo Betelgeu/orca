@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import SyncDatabase, { isSqliteAvailable } from '../sqlite/sync-database'
+import { antigravityUsageStoreDirs } from '../antigravity/antigravity-usage-store-dirs'
+import { antigravitySessionSlotDir } from '../antigravity/antigravity-session-store'
 import { extractPrimaryWorkspacePath } from './antigravity-database-discovery'
 import { scanAntigravityUsageDatabases } from './scanner'
 import {
@@ -184,8 +186,9 @@ describe('antigravity usage scanner', () => {
     'decodes SQLite protobuf telemetry, deduplicates across data dirs, attributes worktrees, and computes pricing & cache savings',
     async () => {
       const root = makeTempDir()
-      const dirPrimary = join(root, 'antigravity')
-      const dirCli = join(root, 'antigravity-cli')
+      const dataDirectory = join(root, 'orca-data')
+      const dirPrimary = antigravitySessionSlotDir(dataDirectory, 'chat-1')
+      const dirCli = join(root, '.gemini', 'antigravity-cli')
       const worktreeDir = join(root, 'worktree-alpha')
       const externalDir = join(root, 'external-proj')
       mkdirSync(join(dirPrimary, 'conversations'), { recursive: true })
@@ -258,8 +261,10 @@ describe('antigravity usage scanner', () => {
         }
       ]
 
+      const dataDirs = await antigravityUsageStoreDirs(dataDirectory, { HOME: root })
+      expect(dataDirs.slice(0, 2)).toEqual([dirPrimary, dirCli])
       const firstScan = await scanAntigravityUsageDatabases(worktrees, [], undefined, {
-        dataDirs: [dirPrimary, dirCli]
+        dataDirs
       })
 
       // Exact deduplication: only 2 unique requests counted (req-shared-1 + req-unique-2)
@@ -310,7 +315,7 @@ describe('antigravity usage scanner', () => {
         (count) => {
           scannedCount += count
         },
-        { dataDirs: [dirPrimary, dirCli] }
+        { dataDirs }
       )
       expect(scannedCount).toBe(0)
       expect(secondScan.sessions).toHaveLength(2)

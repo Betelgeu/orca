@@ -171,6 +171,9 @@ export async function discoverAntigravityConversationDatabases(
       if (!DB_FILE_RE.test(fileName)) {
         continue
       }
+      if (entries.includes(`${fileName}.migrating`)) {
+        continue
+      }
       const dbPath = join(convDir, fileName)
       const stamp = await getAntigravityDatabaseStamp(dbPath)
       if (!stamp) {

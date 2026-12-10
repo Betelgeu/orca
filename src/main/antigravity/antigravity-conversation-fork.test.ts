@@ -1,10 +1,12 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import SyncDatabase, { isSqliteAvailable } from '../sqlite/sync-database'
 import { rewriteAgyForkedDbSync } from '../foreign-sqlite-readers/readers/agy-conversation-db'
 import { forkAntigravityConversationStore } from './antigravity-conversation-fork'
+import { prepareAntigravityCopySlot } from './antigravity-session-store-hooks'
+import { antigravitySessionSlotDir } from './antigravity-session-store'
 import { acpStructuredAgentDefinition } from '../acp/session/acp-structured-agent-definitions'
 import { ANTIGRAVITY_LAUNCH_SPEC } from './antigravity-acp-launch-spec'
 import { acpInitializeForkSupport } from '../acp/capabilities/acp-fork-support'
@@ -101,9 +103,9 @@ describe('Antigravity slash commands and conversation fork', () => {
           protocolVersion: 1,
           agentCapabilities: { sessionCapabilities: {} }
         },
-        'antigravity'
+        true
       )
-    ).toBe('supported')
+    ).toBe('legacy-store')
   })
 
   it('rejects path-traversal session IDs before touching the filesystem', async () => {
@@ -121,8 +123,16 @@ describe('Antigravity slash commands and conversation fork', () => {
   it.runIf(isSqliteAvailable())(
     'clones Antigravity SQLite trajectory DB, updates cascade_id, and copies brain artifacts',
     async () => {
-      const storeDir = await mkdtemp(join(tmpdir(), 'orca-agy-fork-'))
-      tempDirs.push(storeDir)
+      const root = await mkdtemp(join(tmpdir(), 'orca-agy-fork-'))
+      tempDirs.push(root)
+      const dataDirectory = join(root, 'orca-data')
+      const userHome = join(root, 'home')
+      const geminiDir = join(userHome, '.gemini')
+      const canonical = join(geminiDir, 'antigravity-cli')
+      await mkdir(canonical, { recursive: true })
+      const installId = '11111111-2222-4333-8444-555555555555'
+      await writeFile(join(canonical, 'installation_id'), installId)
+      const storeDir = antigravitySessionSlotDir(dataDirectory, 'parent')
 
       const sourceId = '11111111-2222-4333-8444-555555555555'
       const conversationsDir = join(storeDir, 'conversations')
@@ -151,12 +161,30 @@ describe('Antigravity slash commands and conversation fork', () => {
       db.prepare('INSERT INTO steps (idx, step_type) VALUES (?, ?), (?, ?)').run(0, 1, 1, 2)
       db.close()
 
+      const copySlot = await prepareAntigravityCopySlot({
+        dataDirectory,
+        sourceSessionId: 'parent',
+        targetSessionId: 'child',
+        providerSessionId: sourceId,
+        geminiDir,
+        userHome,
+        isOrcaOwnedHome: false,
+        isGoogleLogin: true,
+        clearOverrideAuthState: false
+      })
       const forked = await forkAntigravityConversationStore({
-        conversationStore: storeDir,
+        conversationStore: copySlot.slotDir,
         sourceSessionId: sourceId,
         title: 'Forked Branch',
         rewriteDatabase: rewriteAgyForkedDbSync
       })
+      await copySlot.finalize(forked.sessionId)
+      await copySlot.cleanup()
+      expect(await readFile(join(copySlot.slotDir, 'installation_id'), 'utf8')).toBe(installId)
+      expect(await readFile(join(canonical, 'installation_id'), 'utf8')).toBe(installId)
+      await expect(
+        lstat(join(copySlot.slotDir, 'conversations', `${sourceId}.db`))
+      ).rejects.toThrow()
 
       expect(forked.sessionId).not.toBe(sourceId)
       const forkedDb = new SyncDatabase(forked.dbPath, { readonly: true })
@@ -175,7 +203,7 @@ describe('Antigravity slash commands and conversation fork', () => {
       expect(isRecord(origMeta) ? origMeta.trajectory_id : null).toBe('orig-traj-id')
 
       const copiedPlan = await readFile(
-        join(storeDir, 'brain', forked.sessionId, 'plan.md'),
+        join(copySlot.slotDir, 'brain', forked.sessionId, 'plan.md'),
         'utf8'
       )
       expect(copiedPlan).toBe('# Original Plan\n')

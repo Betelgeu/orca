@@ -90,6 +90,9 @@ export async function prepareAntigravityCopySlot(input: {
       .then(() => true)
       .catch(() => false))
   const slotSessionId = input.targetSessionId ?? `copy-${randomUUID()}`
+  if (slotSessionId === input.sourceSessionId) {
+    throw new Error('A copy must use a different chat slot.')
+  }
   const { appDataArg, slotDir } = resolveAntigravitySessionSlot(
     input.dataDirectory,
     slotSessionId,
@@ -105,6 +108,12 @@ export async function prepareAntigravityCopySlot(input: {
   const existingConvFiles = existedBefore
     ? await fs
         .readdir(join(slotDir, 'conversations'))
+        .then((names) => new Set(names))
+        .catch(() => null)
+    : null
+  const existingBrainDirs = existedBefore
+    ? await fs
+        .readdir(join(slotDir, 'brain'))
         .then((names) => new Set(names))
         .catch(() => null)
     : null
@@ -147,6 +156,18 @@ export async function prepareAntigravityCopySlot(input: {
           fs.rm(join(slotDir, 'conversations', name), { force: true }).catch(() => undefined)
         )
     )
+    if (existingBrainDirs) {
+      const current = await fs.readdir(join(slotDir, 'brain')).catch(() => [])
+      await Promise.all(
+        current
+          .filter((name) => !existingBrainDirs.has(name))
+          .map((name) =>
+            fs
+              .rm(join(slotDir, 'brain', name), { recursive: true, force: true })
+              .catch(() => undefined)
+          )
+      )
+    }
   }
   try {
     await prepareAntigravitySessionStore({

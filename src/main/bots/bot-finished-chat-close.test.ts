@@ -467,6 +467,15 @@ describe('closeFinishedBotChat', () => {
     expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
     setOnItemsRead(undefined)
 
+    // Pinning while the admission read is in flight must prevent the close.
+    setOnItemsRead(() => {
+      bot.chatPresentation = { [TASK_CHAT]: { pinned: true } }
+    })
+    expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
+    setOnItemsRead(undefined)
+    expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
+    bot.chatPresentation = {}
+
     // 8. Chat currently on screen (subscriber attached) -> stays open.
     const unsubscribe = await r.host.subscribe({
       id: 'sub-view',
