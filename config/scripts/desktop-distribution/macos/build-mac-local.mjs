@@ -35,6 +35,13 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
       ? [`dmg:${process.arch}`, `zip:${process.arch}`]
       : extraArgs
   const identity = getLocalBuildIdentity()
+  const releaseVersion = process.env.ORCA_FORK_RELEASE_VERSION
+  if (releaseVersion) {
+    if (!/^\d+\.\d+\.\d+-agy\.\d+$/.test(releaseVersion)) {
+      throw new Error('ORCA_FORK_RELEASE_VERSION must be a version such as 1.4.304-agy.1.')
+    }
+    identity.version = releaseVersion
+  }
   console.log(`[build:mac] local update version ${identity.version}`)
   if (
     process.env.ORCA_SKIP_LOCAL_ORCAD_TEMPLATE !== '1' &&
@@ -61,7 +68,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
       '--config',
       'config/electron-builder.config.cjs',
       '--mac',
-      ...macTargetArgs
+      ...macTargetArgs,
+      '--publish',
+      'never'
     ],
     {
       env: {

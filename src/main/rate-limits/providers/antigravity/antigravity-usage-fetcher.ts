@@ -215,7 +215,7 @@ async function readAntigravityUsage(
     }
     run = hostRunner.run
     verifyVersion = hostRunner.verifyVersion
-    hostProgram = hostRunner.program
+    hostProgram = hostRunner.program ?? null
     hostEnv = hostRunner.env
     hostPlatform = hostRunner.platform
   }

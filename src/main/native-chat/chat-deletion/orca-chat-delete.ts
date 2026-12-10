@@ -33,6 +33,7 @@ import { providerRelayRunLiveness } from '../../provider-relay/provider-relay-ru
 import { codexPooledRunFromRecord } from '../../codex/app-server/shared-servers/codex-shared-server-kept-runs'
 import { holdClosedStructuredAgentSessionSends } from '../agent-session-wire/delivery/structured-agent-session-queued-pause'
 import { unsettledQueuedMessages } from '../agent-session-wire/delivery/structured-agent-session-queued-stop'
+import { hasQueuedRecoverableSubmission } from '../../bots/bot-finished-chat-eligibility'
 
 type ChatHost = NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>
 
@@ -158,17 +159,17 @@ async function stopChat(
   records: readonly AgentSessionRecord[],
   admit?: () => boolean
 ): Promise<boolean> {
-  if (admit) {
-    for (const record of records) {
-      if (
-        !host.hasSession(record.sessionId) &&
-        (host.agentRunning(record.sessionId) || (await detachedProviderMayRun(record)))
-      ) {
-        return false
-      }
+  for (const record of records) {
+    const { sessionId } = record
+    if (
+      admit &&
+      !host.hasSession(sessionId) &&
+      (host.agentRunning(sessionId) ||
+        (isOrcaSessionId(sessionId) && (await hasQueuedRecoverableSubmission(host, sessionId))) ||
+        (await detachedProviderMayRun(record)))
+    ) {
+      return false
     }
-  }
-  for (const { sessionId } of records) {
     if (!admit && host.hasSession(sessionId)) {
       await dropQueuedFollowUpsForDelete(host, sessionId)
     }

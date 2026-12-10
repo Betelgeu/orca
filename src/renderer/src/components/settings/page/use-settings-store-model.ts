@@ -169,9 +169,7 @@ export function useSettingsStoreModel() {
   const [accountsSubPage, setAccountsSubPage] = useState<AccountsSubPage | null>(null)
   const [mcpServerSubPage, setMcpServerSubPage] = useState<McpServerSubPage | null>(null)
   const [projectSubPage, setProjectSubPage] = useState<ProjectSettingsSubpage | null>(null)
-  const [mountedSectionIds, setMountedSectionIds] = useState<Set<string>>(
-    getInitialMountedSectionIds
-  )
+  const [mountedSectionIds, setMountedSectionIds] = useState(getInitialMountedSectionIds)
   const [pendingNavRequestTick, setPendingNavRequestTick] = useState(0)
   const [highlightedSettingsTarget, setHighlightedSettingsTarget] = useState<{ id: string } | null>(
     null

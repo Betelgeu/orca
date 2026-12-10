@@ -12,7 +12,12 @@ import { HtmlLibraryOrganizer } from '../html-library/html-library-organizer'
 import { HtmlLibraryThumbnailer } from '../html-library/html-library-thumbnailer'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 
+let registered = false
+
 export function registerHtmlLibraryHandlers(): void {
+  if (registered) {
+    return
+  }
   const library = getHtmlLibrary()
   const capture = new HtmlLibraryCapture(library)
   const stopCapture = capture.start()
@@ -153,4 +158,5 @@ export function registerHtmlLibraryHandlers(): void {
     }
     return list()
   })
+  registered = true
 }

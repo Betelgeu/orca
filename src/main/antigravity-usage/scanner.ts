@@ -1,4 +1,5 @@
 import { basename } from 'node:path'
+import { antigravityUsageStoreDirs } from '../antigravity/antigravity-usage-store-dirs'
 import { yieldToEventLoop } from '../../shared/concurrency/event-loop-yield'
 import {
   estimateAgyCacheSavingsUsd,
@@ -193,13 +194,17 @@ export async function scanAntigravityUsageDatabases(
   worktrees: UsageScanWorktreeRef[],
   previousProcessedDatabases: AntigravityUsagePersistedDatabase[],
   onFilesScanned?: (count: number) => void,
-  options: { dataDirs?: readonly string[] } = {}
+  options: { dataDirs?: readonly string[]; dataDirectory?: string } = {}
 ): Promise<{
   processedDatabases: AntigravityUsagePersistedDatabase[]
   sessions: AntigravityUsageSession[]
   dailyAggregates: AntigravityUsageDailyAggregate[]
 }> {
-  const dataDirs = options.dataDirs ? [...options.dataDirs] : resolveAntigravityUsageDataDirs()
+  const dataDirs = options.dataDirs
+    ? [...options.dataDirs]
+    : options.dataDirectory
+      ? await antigravityUsageStoreDirs(options.dataDirectory)
+      : resolveAntigravityUsageDataDirs()
   const [discovered, resolveWorktree] = await Promise.all([
     discoverAntigravityConversationDatabases(dataDirs),
     createUsageWorktreeResolver(worktrees)

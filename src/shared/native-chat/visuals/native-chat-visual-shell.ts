@@ -222,7 +222,6 @@ export function buildNativeChatVisualDocument(args: {
   allowExternalOrigins?: boolean
   fixedViewport?: boolean
 }): string {
-  const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   const allowExternal = args.allowExternalOrigins === true
   const scriptNonce = allowExternal ? null : newNativeChatVisualChannel()
   const csp = allowExternal
@@ -230,7 +229,7 @@ export function buildNativeChatVisualDocument(args: {
     : nativeChatVisualIsolatedCsp(scriptNonce ?? undefined)
   const scriptOpen = scriptNonce ? `<script nonce="${scriptNonce}">` : '<script>'
   return `<!doctype html>
-<html class="${scheme}">
+<html class="${args.theme.colorScheme === 'dark' ? 'dark' : 'light'}">
 <head>
 <meta charset="utf-8">
 ${INERT_BASE}

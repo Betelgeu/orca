@@ -8,7 +8,7 @@ import { NativeChatComposerMenus } from '../pickers/NativeChatComposerMenus'
 import { NativeChatComposerActions } from '../controls/NativeChatComposerActions'
 import { NativeChatComposerNotices } from '../controls/NativeChatComposerNotices'
 import { NativeChatReplyStrip } from '../reply/NativeChatReplyStrip'
-import { NativeChatImageAttachmentPreview } from '../../attachments/chips/NativeChatImageAttachmentPreview'
+import { NativeChatComposerAttachments } from './NativeChatComposerAttachments'
 
 import { useNativeChatComposerDraftUnsaved } from '../../drafts/use-native-chat-draft-unsaved'
 import { useNativeChatComposerGlow } from '../../native-chat-composer-glow'
@@ -297,21 +297,16 @@ export function NativeChatComposerField({
               )}
             >
               <NativeChatReplyStrip scopeKey={draftScopeKey} agent={agent} onDone={focusComposer} />
-              {imageAttachments.length > 0 ? (
-                <div data-native-chat-composer-attachments="" className="mb-2 flex flex-wrap gap-2 px-1 pt-1.5">
-                  {imageAttachments.map((attachment, index) => (
-                    <NativeChatImageAttachmentPreview
-                      key={attachment.id}
-                      attachment={attachment}
-                      hostEnvironmentId={attachmentEnvironmentId}
-                       terminalHost={terminalHost}
-                      notesScopeKey={draftScopeKey}
-                      number={numberImages ? index + 1 : undefined}
-                      onRemove={onRemoveImageAttachment}
-                    />
-                  ))}
-                </div>
-              ) : null}
+              <NativeChatComposerAttachments
+                {...{
+                  imageAttachments,
+                  attachmentEnvironmentId,
+                  terminalHost,
+                  draftScopeKey,
+                  numberImages,
+                  onRemoveImageAttachment
+                }}
+              />
               <div className="group/suggestion relative">
                 <NativeChatPromptEditor
                   scopeKey={draftScopeKey}
@@ -366,8 +361,7 @@ export function NativeChatComposerField({
                               : 'max-h-[min(clamp(calc(8lh+0.5rem),calc(50cqh-var(--spacing)*25),calc(20lh+0.5rem)),max(3rem,calc(60cqh-var(--spacing)*25)))]',
                           'text-chat-foreground-strong placeholder:text-chat-foreground-faint [[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:has([data-native-chat-question-card])_&]:max-h-[calc(3lh+0.5rem)]'
                         ],
-                    !launch &&
-                      !editSession &&
+                    docked &&
                       imageAttachments.length > 0 &&
                       '[[data-native-chat-dock-fit~=composer]_[data-native-chat-dock]:not(:has([data-native-chat-question-card]))_&]:max-h-[max(4.5rem,calc(3lh+0.5rem))]',
                     // A room's own hint is a reminder, not a status, so it reads paler than faint text.

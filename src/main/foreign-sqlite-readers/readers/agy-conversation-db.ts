@@ -155,9 +155,7 @@ export function readAgyConversationDbSync(
         streamingMs: gen.streamingMs
       })
       requests.push({
-        id:
-          gen.requestId ||
-          `${conversationId}:${gen.executionId}:${gen.index}:${timestampMs}:${gen.modelName}`,
+        id: gen.requestId || `${gen.executionId || conversationId}:${gen.index}:${gen.modelName}`,
         conversationId,
         model: gen.modelName || 'Unknown Model',
         ...(gen.role ? { role: gen.role } : {}),
@@ -199,18 +197,21 @@ export function readAgyConversationDbSync(
 
 export function rewriteAgyForkedDbSync(query: AgyForkRewriteQuery): boolean {
   if (!isSqliteAvailable()) {
-    return true
+    return false
   }
   const db = new SyncDatabase(query.targetDbPath)
   try {
     const hasMeta = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'trajectory_meta'")
       .get()
-    if (hasMeta) {
-      db.prepare('UPDATE trajectory_meta SET cascade_id = ?, trajectory_id = ?').run(
-        query.newSessionId,
-        query.newTrajectoryId
-      )
+    if (!hasMeta) {
+      return false
+    }
+    const change = db
+      .prepare('UPDATE trajectory_meta SET cascade_id = ?, trajectory_id = ? WHERE cascade_id = ?')
+      .run(query.newSessionId, query.newTrajectoryId, query.sourceSessionId)
+    if (Number(change.changes) !== 1) {
+      return false
     }
   } finally {
     db.close()

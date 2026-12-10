@@ -2,7 +2,7 @@ import type { UsageProvider } from '../usage/provider-lifecycle/usage-provider-c
 import { scanAntigravityUsageDatabasesViaWorker } from '../usage/scan-worker/usage-scan-worker-spawn'
 import type { AntigravityUsageDailyAggregate, AntigravityUsageSession } from './types'
 
-export const ANTIGRAVITY_USAGE_SCHEMA_VERSION = 1
+export const ANTIGRAVITY_USAGE_SCHEMA_VERSION = 2
 
 export const antigravityUsageProvider = {
   id: 'antigravity',

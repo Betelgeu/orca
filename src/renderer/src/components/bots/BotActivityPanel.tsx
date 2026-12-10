@@ -298,7 +298,7 @@ function BotActivityTab({
       </BotPanelStickyHeader>
       {/* Items act for a teammate as for the owner; only the agent's settings stay the owner's. */}
       <fieldset disabled={offline} className={`contents ${BOT_PANEL_STICKY_HEADER_CLEARANCE}`}>
-        {!readOnly && bot.hostId === 'local' && bot.agent === 'antigravity' ? (
+        {!readOnly && !offline && bot.hostId === 'local' && bot.agent === 'antigravity' ? (
           <AgyBotLiveHudHost
             mode="card"
             scopeKey={bot.chatSessionId ? chatPaneKey(bot.chatSessionId) : undefined}

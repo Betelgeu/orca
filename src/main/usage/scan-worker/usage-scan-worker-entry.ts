@@ -1,4 +1,5 @@
 import { parentPort } from 'node:worker_threads'
+import { dirname } from 'node:path'
 import { scanClaudeUsageFiles } from '../../claude-usage/scanner'
 import { scanCodexUsageFiles } from '../../codex-usage/scanner'
 import { scanOpenCodeUsageDatabases } from '../../opencode-usage/scanner'
@@ -161,7 +162,8 @@ async function runScan(
         normalizeAntigravityUsagePersistedDatabases(
           await readUsageSourceCache<AntigravityUsagePersistedDatabase>(request.sourceCache)
         ),
-        onFilesScanned
+        onFilesScanned,
+        { dataDirectory: dirname(request.sourceCache.path) }
       )
       await persistSourceCache(request.sourceCache, result.processedDatabases)
       return {

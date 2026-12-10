@@ -20,6 +20,7 @@ import {
   antigravityOAuthGrant,
   buildAntigravityAccountUsageList,
   isSameAntigravityLogin,
+  oauthUsageAccountMismatch,
   resolveRecordedAntigravityAccount,
   storedAntigravityReading,
   withStoredAntigravityReading
@@ -251,13 +252,7 @@ export async function recordAntigravityUsageReading(
     }
   }
 
-  const claimed =
-    limits.usageMetadata?.source === 'oauth' ? limits.usageMetadata.account : undefined
-  if (
-    claimed &&
-    ((claimed.id && account?.id !== claimed.id) ||
-      (claimed.email && account?.email !== claimed.email))
-  ) {
+  if (oauthUsageAccountMismatch(limits, account)) {
     return {
       switched: true,
       account: null,
