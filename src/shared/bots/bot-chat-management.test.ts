@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { makeTestBot } from '../../main/bots/bot.test-fixture'
-import { normalizePersistedBots } from '../bot-types'
+import { partitionPersistedBots } from '../bot-types'
 import { applyBotUpdates, BotUpdate } from '../rpc-contract/bots-params'
 import type { BotChatTreeChat } from './bot-chat-tree'
 import { botSidebarListedChats } from './bot-sidebar-chat-groups'
@@ -39,7 +39,7 @@ it('merges presentation edits, persists them with the filter, and protects pinne
   edit({ chatPresentationEdit: { chatId: 'pinned', icon: 'cpu' } })
   edit({ chatPresentationEdit: { chatId: 'pinned', pinned: true }, onlyShowPinnedChats: true })
   edit({ chatPresentationEdit: { chatId: 'newer-pin', pinned: true, icon: 'wrench' } })
-  bot = normalizePersistedBots(JSON.parse(JSON.stringify([bot])))[0]!
+  bot = partitionPersistedBots(JSON.parse(JSON.stringify([bot])), []).bots[0]!
   expect(bot.chatPresentation).toEqual({
     pinned: { icon: 'cpu', pinned: true },
     'newer-pin': { icon: 'wrench', pinned: true }

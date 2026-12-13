@@ -9,7 +9,6 @@ import {
   type PoolGroupLabelIndex
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { formatCursorUsageBucketLabel } from '../../../../../shared/agent-usage/rate-limits/cursor-usage-buckets'
-import { validResetAt } from '../../../../../shared/agent-usage/rate-limits/rate-limit-reset-format'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon } from '../accounts/provider-icons'
 import {

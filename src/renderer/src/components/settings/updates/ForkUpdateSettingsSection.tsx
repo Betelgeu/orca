@@ -14,6 +14,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import {
   DEFAULT_FORK_UPDATE_BRANCH,
@@ -32,6 +33,7 @@ import { SettingsRow } from '../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroupNestedRows } from '../section-layout/SettingsGroup'
 import { ForkUpdateResultCard } from './ForkUpdateResultCard'
+import { getForkUpdateSearchEntry } from './updates-search'
 
 async function invokeForkCheck(
   payload: ForkUpdateGlobalSettings,
@@ -67,7 +69,7 @@ export function ForkUpdateSettingsSection({
 } = {}): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const resolved = resolveForkUpdateSettings(settings)
 
   const [repoDraft, setRepoDraft] = useState(resolved.forkUpdateRepo)
@@ -171,14 +173,7 @@ export function ForkUpdateSettingsSection({
   }
 
   return (
-    <SearchableSetting
-      title={t('settings.forkUpdate.title', 'Update from Fork Repository')}
-      description={t(
-        'settings.forkUpdate.description',
-        'Check and install Orca updates from your custom GitHub fork releases or branch.'
-      )}
-      keywords={['fork', 'update', 'github', 'repo', 'branch', 'release', 'custom']}
-    >
+    <SearchableSetting {...getForkUpdateSearchEntry()}>
       <div data-testid="fork-update-settings-section">
         <SettingsRow
           label={t('settings.forkUpdate.sourceLabel', 'Update source')}

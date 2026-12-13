@@ -3,7 +3,7 @@ import { SlidersHorizontal, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '@/components/settings/accounts/accounts-sub-pages'
 import { AgyDualRingSvg } from './AgyDualRingQuota'
 import {
@@ -26,7 +26,7 @@ export function AgySidebarStatusStrip({
   const t = useTranslate()
   const { config, updateConfig } = useAgyPowertoolsConfig()
   const { quota } = useAgyDualRingQuota()
-  const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
+  const openSettingsTarget = appStoreActions.openSettingsTarget
   const telemetry = useAgySessionTelemetry({
     enabled: config.enabled && config.sidebarPowertoolsCard && isWorkingOverride === undefined
   })

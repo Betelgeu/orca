@@ -55,19 +55,10 @@ import {
   type OpenCodePromptFailureQuery,
   type OpenCodePromptFailureResult
 } from './opencode-prompt-failure-result'
-import {
-  agyConversationDbReadFailure,
-  agyForkRewriteFailure,
-  parseAgyConversationDbResult,
-  parseAgyForkRewriteResult
-} from './agy-conversation-db-result'
-import type {
-  AgyConversationDbQuery,
-  AgyConversationDbReadResult,
-  AgyForkRewriteQuery
-} from './readers/agy-conversation-db'
 
 // Foreign SQLite opens can block on WAL rebuilds; isolate each reader so slow databases cannot stall main or peers.
+
+type ClientReaderKind = Exclude<ForeignSqliteReaderKind, 'agyConversationDb' | 'agyForkRewrite'>
 
 function whenAbsent<const T>(check: () => Promise<boolean>, value: T) {
   return async () => ((await check()) ? { value } : undefined)
@@ -88,23 +79,18 @@ export class ForeignSqliteReaderClient {
   private readonly browserHistory: ForeignSqliteReaderLane<BrowserHistorySqliteReadResult>
   private readonly browserSiteCookieSource: ForeignSqliteReaderLane<SiteCookieSourceRead>
   private indexedThreadsSeq = 0
-  private readonly agyConversationDb: ForeignSqliteReaderLane<AgyConversationDbReadResult | null>
-  private readonly agyForkRewrite: ForeignSqliteReaderLane<boolean>
 
   constructor(options: {
     workerFactory: WorkerThreadFactory
     log?: (message: string) => void
     timeoutMs?: number
-    idleTeardownMs?: Partial<Record<ForeignSqliteReaderKind, number>>
+    idleTeardownMs?: Partial<Record<ClientReaderKind, number>>
   }) {
-    const settings = (
-      kind: ForeignSqliteReaderKind,
-      idleTeardownMs = DEFAULT_IDLE_TEARDOWN_MS
-    ): ForeignSqliteReaderLaneSettings => ({
+    const settings = (kind: ClientReaderKind): ForeignSqliteReaderLaneSettings => ({
       workerFactory: options.workerFactory,
       log: options.log ?? ((message: string) => console.warn(message)),
       timeoutMs: options.timeoutMs ?? READ_TIMEOUT_MS[kind],
-      idleTeardownMs: options.idleTeardownMs?.[kind] ?? idleTeardownMs
+      idleTeardownMs: options.idleTeardownMs?.[kind] ?? DEFAULT_IDLE_TEARDOWN_MS
     })
     this.cursorProfile = new ForeignSqliteReaderLane(
       'cursorProfile',
@@ -173,18 +159,6 @@ export class ForeignSqliteReaderClient {
       siteCookieSourceReadFailure,
       settings('browserSiteCookieSource')
     )
-    this.agyConversationDb = new ForeignSqliteReaderLane(
-      'agyConversationDb',
-      parseAgyConversationDbResult,
-      agyConversationDbReadFailure,
-      settings('agyConversationDb')
-    )
-    this.agyForkRewrite = new ForeignSqliteReaderLane(
-      'agyForkRewrite',
-      parseAgyForkRewriteResult,
-      agyForkRewriteFailure,
-      { ...settings('agyForkRewrite', 15_000), writeBarrier: true }
-    )
   }
 
   readCursorProfile(dbPath: string): Promise<CursorDesktopProfileReadResult> {
@@ -219,8 +193,6 @@ export class ForeignSqliteReaderClient {
     this.openCodeBinderSessions.dispose()
     this.openCodePromptFailure.dispose()
     this.openCodeGoCredential.dispose()
-    this.agyConversationDb.dispose()
-    this.agyForkRewrite.dispose()
     this.codexStateThreadInfo.dispose()
     this.codexThreadGoalStatus.dispose()
     this.codexStateDbBackfillWsl.dispose()
@@ -325,26 +297,6 @@ export class ForeignSqliteReaderClient {
     return this.openCodePromptFailure.read(key, (id) => ({
       id,
       kind: 'openCodePromptFailure',
-      ...query
-    }))
-  }
-
-  readAgyConversationDb(
-    query: AgyConversationDbQuery
-  ): Promise<AgyConversationDbReadResult | null> {
-    const key = `${query.dbPath}:${query.fallbackMtimeMs}`
-    return this.agyConversationDb.read(key, (id) => ({
-      id,
-      kind: 'agyConversationDb',
-      ...query
-    }))
-  }
-
-  rewriteAgyForkedDb(query: AgyForkRewriteQuery): Promise<boolean> {
-    const key = `${query.targetDbPath}:${query.newSessionId}`
-    return this.agyForkRewrite.read(key, (id) => ({
-      id,
-      kind: 'agyForkRewrite',
       ...query
     }))
   }

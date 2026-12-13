@@ -21,6 +21,7 @@ const provider: UsageProviderOverview = {
   cacheTokens: 440_000,
   reasoningTokens: 0,
   estimatedCostUsd: 12.4,
+  estimatedCacheSavingsUsd: 0,
   hasPartialCost: false,
   topModel: 'claude-opus-5-5',
   topProject: 'orca',

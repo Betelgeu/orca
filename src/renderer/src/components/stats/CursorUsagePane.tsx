@@ -4,6 +4,7 @@ import type {
   CursorUsageScope
 } from '../../../../shared/agent-usage/analytics/cursor-usage-types'
 import { useAppStore } from '../../store'
+import { appStoreActions } from '@/store/actions'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
 import { CursorUsageDetails } from './CursorUsageDetails'
@@ -28,12 +29,12 @@ export function CursorUsagePane(): React.JSX.Element {
   const recentSessions = useAppStore((state) => state.cursorUsageRecentSessions)
   const scope = useAppStore((state) => state.cursorUsageScope)
   const range = useAppStore((state) => state.cursorUsageRange)
-  const observeCursorUsage = useAppStore((state) => state.observeCursorUsage)
-  const setCursorUsageEnabled = useAppStore((state) => state.setCursorUsageEnabled)
-  const refreshCursorUsage = useAppStore((state) => state.refreshCursorUsage)
-  const setCursorUsageScope = useAppStore((state) => state.setCursorUsageScope)
-  const setCursorUsageRange = useAppStore((state) => state.setCursorUsageRange)
-  const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
+  const observeCursorUsage = appStoreActions.observeCursorUsage
+  const setCursorUsageEnabled = appStoreActions.setCursorUsageEnabled
+  const refreshCursorUsage = appStoreActions.refreshCursorUsage
+  const setCursorUsageScope = appStoreActions.setCursorUsageScope
+  const setCursorUsageRange = appStoreActions.setCursorUsageRange
+  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   useUsageObservation(observeCursorUsage)
 

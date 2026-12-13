@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { useTranslate } from '@/i18n/use-translate'
 import { getProviderUsageErrorMessage } from '../../../../shared/agent-usage/status-copy/usage-error-copy'
 import {
@@ -18,7 +19,7 @@ export function useAgyPowertoolsConfig(): {
   updateConfig: (patch: Partial<AgyPowertoolsConfig>) => void
 } {
   const raw = useAppStore((s) => s.settings?.agyPowertools)
-  const updateSettings = useAppStore((s) => s.updateSettings)
+  const updateSettings = appStoreActions.updateSettings
   const config = useMemo(() => resolveAgyPowertoolsConfig(raw), [raw])
   const updateConfig = useCallback(
     (patch: Partial<AgyPowertoolsConfig>) => {
@@ -34,7 +35,7 @@ export function useAgyDualRingQuota(): {
   refresh: () => void
 } {
   const antigravityLimits = useAppStore((s) => s.rateLimits?.antigravity ?? null)
-  const refreshProviderUsage = useAppStore((s) => s.refreshProviderUsage)
+  const refreshProviderUsage = appStoreActions.refreshProviderUsage
   const t = useTranslate()
   const quota = useMemo(() => {
     const snapshot = buildDualRingQuotaSnapshot(antigravityLimits)

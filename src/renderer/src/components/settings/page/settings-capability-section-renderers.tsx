@@ -115,14 +115,13 @@ export function renderAccountsSettingsSection(
   return (
     <SettingsSection
       id="accounts"
-      hideHeader={model.settingsHostScope.available}
+      hideHeader={model.settingsHostScope.available || model.accountsSubPage !== null}
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
       description={t(
         'auto.components.settings.Settings.21f09426ea',
         'Orca uses your existing logins. Add accounts here to switch between them.'
       )}
       searchEntries={navigation.getSectionSearchEntries('accounts')}
-      hideHeader={model.accountsSubPage !== null}
     >
       {!view.isSectionMounted('accounts') ? null : !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />

@@ -177,9 +177,10 @@ async function resolveAndCommitStructuredAgentSessionCreate(
     const created = await commitStructuredAgentSessionCreate({
       runtime: ctx.runtime,
       caller: callerFor(ctx),
-      prepared: !temporary && isPersonRpcCaller(ctx)
-        ? expectingCreatorToReadPromptSuggestions(prepared)
-        : prepared,
+      prepared:
+        !temporary && isPersonRpcCaller(ctx)
+          ? expectingCreatorToReadPromptSuggestions(prepared)
+          : prepared,
       activate: !temporary && selects,
       person: temporary ? 'no-one' : callerTabPerson(ctx.callerScope),
       stampsActsFor: true,
