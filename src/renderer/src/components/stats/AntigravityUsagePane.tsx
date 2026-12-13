@@ -4,6 +4,7 @@ import type {
   AntigravityUsageScope
 } from '../../../../shared/agent-usage/analytics/antigravity-usage-types'
 import { useAppStore } from '../../store'
+import { appStoreActions } from '@/store/actions'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { AntigravityUsageDetails } from './AntigravityUsageDetails'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
@@ -29,12 +30,12 @@ export function AntigravityUsagePane(): React.JSX.Element {
   const recentSessions = useAppStore((state) => state.antigravityUsageRecentSessions)
   const scope = useAppStore((state) => state.antigravityUsageScope)
   const range = useAppStore((state) => state.antigravityUsageRange)
-  const observeAntigravityUsage = useAppStore((state) => state.observeAntigravityUsage)
-  const setAntigravityUsageEnabled = useAppStore((state) => state.setAntigravityUsageEnabled)
-  const refreshAntigravityUsage = useAppStore((state) => state.refreshAntigravityUsage)
-  const setAntigravityUsageScope = useAppStore((state) => state.setAntigravityUsageScope)
-  const setAntigravityUsageRange = useAppStore((state) => state.setAntigravityUsageRange)
-  const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
+  const observeAntigravityUsage = appStoreActions.observeAntigravityUsage
+  const setAntigravityUsageEnabled = appStoreActions.setAntigravityUsageEnabled
+  const refreshAntigravityUsage = appStoreActions.refreshAntigravityUsage
+  const setAntigravityUsageScope = appStoreActions.setAntigravityUsageScope
+  const setAntigravityUsageRange = appStoreActions.setAntigravityUsageRange
+  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
   useUsageObservation(observeAntigravityUsage)
 

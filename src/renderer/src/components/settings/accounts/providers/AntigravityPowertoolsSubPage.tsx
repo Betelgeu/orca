@@ -4,6 +4,23 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgyPowertoolsSettingsPane } from '../../agy-powertools/AgyPowertoolsSettingsPane'
 import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '../accounts-sub-pages'
+import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
+
+export function AntigravityPowertoolsEntry({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <div id={ACCOUNTS_AGY_POWERTOOLS_SECTION_ID} data-testid="accounts-antigravity-open-powertools">
+      <SettingsNavigationRow
+        title={t('agyPowertools.subpage.entryTitle', 'AGY Powertools & Analytics')}
+        description={t(
+          'agyPowertools.subpage.entryDesc',
+          'Weekly quota analytics, 53-week heatmap, context telemetry, floating Task HUD, Beta controls, and working glow.'
+        )}
+        onClick={onOpen}
+      />
+    </div>
+  )
+}
 
 export function AntigravityPowertoolsSubPage({
   onBack

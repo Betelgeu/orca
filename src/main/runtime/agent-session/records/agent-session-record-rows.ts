@@ -144,16 +144,14 @@ export function loadAgentSessionStoreRows(
     .prepare('SELECT session_id, record_json FROM agent_session_records ORDER BY rowid')
     .all()) {
     const sessionId = text(row, 'session_id')
-    if (sessionId === null) {
-      continue
+    if (sessionId !== null) {
+      loadAgentSessionStoreRecordRow(state, sessionId, text(row, 'record_json'), unreconciled)
+      clearPredecessors.add(state, sessionId)
     }
-    loadAgentSessionStoreRecordRow(state, sessionId, text(row, 'record_json'), unreconciled)
-    clearPredecessors.add(state, sessionId)
   }
   for (const row of db
-    .prepare(
-      'SELECT CAST(operation_key AS BLOB) AS key, row_json FROM agent_session_operations ORDER BY rowid'
-    )
+    .prepare(`SELECT CAST(operation_key AS BLOB) AS key, row_json
+      FROM agent_session_operations ORDER BY rowid`)
     .all()) {
     // Node SQLite truncates TEXT reads at the operation key's NUL separator.
     const key = row.key instanceof Uint8Array ? Buffer.from(row.key).toString('utf8') : null

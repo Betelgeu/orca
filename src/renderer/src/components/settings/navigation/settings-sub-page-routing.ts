@@ -1,6 +1,7 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { resolveAccountsSubPage, type AccountsSubPage } from '../accounts/accounts-sub-pages'
 import { resolveGeneralSubPage, type GeneralSubPage } from '../general/general-sub-pages'
+import type { SettingsNavigationTarget } from './settings-navigation-types'
 import {
   mcpServerSubPageFromNavigation,
   type McpServerSubPage
@@ -11,11 +12,7 @@ import {
 } from '../repository/project/ProjectSettingsHub'
 
 export function applySettingsTargetSubPage(
-  target: {
-    pane?: string | null
-    sectionId?: string | null
-    hostScope?: RuntimeClientTarget | null
-  },
+  target: Pick<SettingsNavigationTarget, 'pane' | 'sectionId' | 'hostScope' | 'intent'>,
   defaultHostTarget: RuntimeClientTarget,
   setters: {
     setGeneralSubPage: (page: GeneralSubPage | null) => void

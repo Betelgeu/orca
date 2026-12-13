@@ -12,6 +12,7 @@ import { getGeneralSupportSearchEntries } from './general-support-search'
 import {
   getAutomaticUpdatesSearchEntry,
   getCheckForUpdatesSearchEntry,
+  getForkUpdateSearchEntry,
   getRemoteServerUpdatesSearchEntry,
   getUpdateDelaySearchEntry
 } from '../updates/updates-search'
@@ -205,20 +206,6 @@ type GeneralUpdateSearchOptions = {
   includeUpdateDelay?: boolean
   includeRemoteServerUpdates?: boolean
 }
-
-const getForkUpdateSearchEntry = createLocalizedCatalog(() => ({
-  title: translate('settings.forkUpdate.title', 'Update from Fork Repository'),
-  description: translate(
-    'settings.forkUpdate.description',
-    'Check and install Orca updates from your custom GitHub fork releases or branch.'
-  ),
-  keywords: [
-    ...translateSearchKeyword('settings.forkUpdate.keywordFork', 'fork'),
-    ...translateSearchKeyword('settings.forkUpdate.keywordGithub', 'github'),
-    ...translateSearchKeyword('settings.forkUpdate.keywordBranch', 'branch'),
-    ...translateSearchKeyword('settings.forkUpdate.keywordRelease', 'release')
-  ]
-}))
 
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}

@@ -32,8 +32,7 @@ import { useAntigravityChatAuth } from '../../../provider-accounts/use-antigravi
 import { useAntigravityChatSignInControls } from '../../../provider-accounts/use-antigravity-chat-sign-in'
 import { ChatUnavailableOnWindowsNote } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { structuredChatUnavailableOnPlatform } from '../../../../../../shared/agent-session/capabilities/structured-chat-platform-support'
-import { SettingsNavigationRow } from '../../form-controls/SettingsNavigationRow'
-import { ACCOUNTS_AGY_POWERTOOLS_SECTION_ID } from '../accounts-sub-pages'
+import { AntigravityPowertoolsEntry } from './AntigravityPowertoolsSubPage'
 import { useOnLaterChange } from './use-on-later-change'
 import { useAntigravityAccountRun } from './use-antigravity-account-run'
 import {
@@ -251,14 +250,10 @@ export function AntigravityAccountsSection({
   // failed, its current one saved before the sign-in began. 'idle' once the status is read is a
   // first value, so the first sign-in after mount re-reads too.
   const flow = signIn.flow
-  const flowEnded = flow !== null && !signIn.signingIn
-  const endedFlow = !signIn.known
-    ? null
-    : flowEnded
-      ? `${flow.flowId ?? 'another client'}:${flow.phase}`
-      : 'idle'
+  const endedFlow =
+    flow && !signIn.signingIn ? `${flow.flowId ?? 'another client'}:${flow.phase}` : 'idle'
   // A sign-in signs in the host's agy, not a WSL distro's; a hidden window reads once shown again.
-  useOnLaterChange(chats && shown ? endedFlow : null, reread)
+  useOnLaterChange(chats && shown && signIn.known ? endedFlow : null, reread)
   useOnLaterChange(accountSwitchingEnabled ? 'on' : 'off', reread)
   const description = windowsHost
     ? t(
@@ -418,21 +413,7 @@ export function AntigravityAccountsSection({
         />
       ) : null}
       {chats && !chatsHere && showSetup ? <ChatUnavailableOnWindowsNote label={name} /> : null}
-      {onOpenPowertools ? (
-        <div
-          id={ACCOUNTS_AGY_POWERTOOLS_SECTION_ID}
-          data-testid="accounts-antigravity-open-powertools"
-        >
-          <SettingsNavigationRow
-            title={t('agyPowertools.subpage.entryTitle', 'AGY Powertools & Analytics')}
-            description={t(
-              'agyPowertools.subpage.entryDesc',
-              'Weekly quota analytics, 53-week heatmap, context telemetry, floating Task HUD, Beta controls, and working glow.'
-            )}
-            onClick={onOpenPowertools}
-          />
-        </div>
-      ) : null}
+      {onOpenPowertools && <AntigravityPowertoolsEntry onOpen={onOpenPowertools} />}
     </AccountProvider>
   )
 }
