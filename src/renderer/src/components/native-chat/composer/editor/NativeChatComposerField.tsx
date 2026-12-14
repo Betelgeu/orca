@@ -132,14 +132,8 @@ export function NativeChatComposerField({
   // An open picker takes Tab first; another mode's hint outranks the suggestion.
   const suggestionSuppressed =
     disabled || Boolean(launchPrompt || editSession || goalMode?.active || placeholderHint != null)
-  const agyIntent = useAgyFieldIntent(
-    agent,
-    draftScopeKey,
-    draft,
-    isWorking,
-    disabled,
-    suggestionSuppressed || Boolean(promptSuggestion)
-  )
+  const suppressAgy = suggestionSuppressed || Boolean(promptSuggestion)
+  const agyIntent = useAgyFieldIntent(agent, draftScopeKey, draft, isWorking, suppressAgy)
   const suggestion =
     autocomplete.mode === 'none' ? (promptSuggestion ?? agyIntent.suggestion) : undefined
   const placeholderSuggestion = suggestionSuppressed ? undefined : suggestion
@@ -276,7 +270,6 @@ export function NativeChatComposerField({
             edit={Boolean(editSession)}
             launch={launch}
           >
-
             <div
               ref={card}
               data-native-chat-dock-pinned={launch ? undefined : ''}
