@@ -31,13 +31,12 @@ import {
 } from './doc-preview-ranged-read'
 import {
   openGrantedDocPreviewMedia,
-  readGrantedDocPreviewFileInChunks
+  readGrantedDocPreviewFileInChunks,
+  readHtmlLibrarySnapshotGrant
 } from './doc-preview-granted-file-read'
 import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-contract'
 import { REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE } from '../../media/remote-file-preview-reader'
 import { translateMain } from '../../i18n/main-i18n'
-import { htmlLibrarySnapshotHash } from '../../../shared/html-library/html-library'
-import { getHtmlLibrary } from '../../html-library/html-library-profile'
 
 const DOC_PREVIEW_READ_TIMEOUT_MS = 15_000
 
@@ -215,16 +214,10 @@ export async function readDocPreviewFile(
   }
 ): Promise<DocPreviewReadOutcome> {
   if (grant.owner.fileAccess === 'html-library-snapshot') {
-    const hash = htmlLibrarySnapshotHash(`${grant.root}/${relativePath}`)
-    if (!hash || grant.entryRelativePath !== relativePath) {
-      return notFoundOutcome()
-    }
-    try {
-      const { html } = await getHtmlLibrary().read(hash)
-      return { ok: true, bytes: Buffer.from(html, 'utf8'), contentType: 'text/html; charset=utf-8' }
-    } catch {
-      return notFoundOutcome()
-    }
+    const bytes = await readHtmlLibrarySnapshotGrant(grant, relativePath)
+    return bytes
+      ? { ok: true, bytes, contentType: docPreviewContentType(relativePath) }
+      : notFoundOutcome()
   }
   const candidatePath = resolveDocPreviewCandidatePath(grant, relativePath)
   if (!candidatePath) {

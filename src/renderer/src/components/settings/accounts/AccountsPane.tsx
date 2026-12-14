@@ -307,8 +307,7 @@ export function AccountsPane({
   // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()
   const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
-  const matches = (entries: SettingsSearchEntry[]): boolean =>
-    matchesSettingsSearch(searchQuery, entries)
+  const matches = (entries: SettingsSearchEntry[]) => matchesSettingsSearch(searchQuery, entries)
   const localSection = (
     entries: SettingsSearchEntry[],
     node: React.JSX.Element

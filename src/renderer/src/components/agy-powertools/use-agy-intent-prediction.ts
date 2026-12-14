@@ -47,7 +47,6 @@ export function useAgyFieldIntent(
   conversationId: string,
   draft: string,
   isWorking: boolean,
-  disabled: boolean,
   suppressed: boolean
 ): { suggestion: string | undefined; dismiss: () => void } {
   const result = useAgyIntentPrediction({
@@ -55,7 +54,7 @@ export function useAgyFieldIntent(
     conversationId,
     draft,
     isWorking,
-    disabled: disabled || suppressed,
+    disabled: suppressed,
     turns: []
   })
   return suppressed ? { suggestion: undefined, dismiss: result.dismiss } : result

@@ -332,4 +332,3 @@ function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebarChatVie
     trailing: at > 0 ? { kind: 'time', at } : null
   }
 }
-

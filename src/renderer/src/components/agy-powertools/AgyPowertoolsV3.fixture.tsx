@@ -126,7 +126,6 @@ export const v3BottomLeftUsageAntigravity = defineFixture({
                   providers={[SAMPLE_LIMITS, SAMPLE_CURSOR_LIMITS, SAMPLE_CODEX_LIMITS]}
                   display="used"
                   statusBarUsageMode="compact"
-                  onStatusBarUsageModeChange={() => {}}
                   isRefreshing={false}
                   onRefresh={() => {}}
                   onOpenProvider={() => {}}

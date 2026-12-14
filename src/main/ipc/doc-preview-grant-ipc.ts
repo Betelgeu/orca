@@ -56,7 +56,10 @@ function isValidGrantRequest(request: DocPreviewGrantRequest): boolean {
 export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle(
     DOC_PREVIEW_MINT_GRANT_CHANNEL,
-    async (event, request: DocPreviewGrantRequest): Promise<DocPreviewGrantResult> => {
+    (
+      event,
+      request: DocPreviewGrantRequest
+    ): DocPreviewGrantResult | Promise<DocPreviewGrantResult> => {
       // Granting filesystem-read authority requires a trusted renderer even if guests cannot currently invoke IPC.
       if (!isTrustedBrowserRenderer(event.sender)) {
         throw new Error('Untrusted document preview grant request')
@@ -64,36 +67,35 @@ export function registerDocPreviewGrantHandlers(ipc: IpcHandleRegistrar = ipcMai
       if (!isValidGrantRequest(request)) {
         throw new Error('Invalid document preview grant request')
       }
-      if (request.owner.fileAccess === 'html-library-snapshot') {
-        const hash = htmlLibrarySnapshotHash(`${request.root}/${request.entryRelativePath}`)
-        if (
-          !hash ||
-          request.root !== '/.orca-html-library' ||
-          request.requestBase !== request.root
-        ) {
-          throw new Error('Invalid HTML snapshot grant')
+      const mint = (): DocPreviewGrantResult => {
+        // A page ID cannot belong to both browser and document registries.
+        if (browserManager.getGuestWebContentsId(request.browserPageId) !== null) {
+          throw new Error('Document preview grant names a browsing page')
         }
-        await getHtmlLibrary().read(hash)
+        // Materialize DOC_PREVIEW_PARTITION and install its network block/protocol before minting a grant.
+        installDocPreviewProtocolHandler()
+        const grant = mintDocPreviewGrant({
+          owner: request.owner,
+          requestBase: request.requestBase,
+          root: request.root,
+          entryRelativePath: request.entryRelativePath,
+          browserPageId: request.browserPageId,
+          wake: request.wake === true
+        })
+        trackDocPreviewGrantOwner(grant.id, event.sender.id)
+        return {
+          grantId: grant.id,
+          url: buildDocPreviewUrl(grant.id, grant.entryRelativePath)
+        }
       }
-      // A page ID cannot belong to both browser and document registries.
-      if (browserManager.getGuestWebContentsId(request.browserPageId) !== null) {
-        throw new Error('Document preview grant names a browsing page')
+      if (request.owner.fileAccess !== 'html-library-snapshot') {
+        return mint()
       }
-      // Materialize DOC_PREVIEW_PARTITION and install its network block/protocol before minting a grant.
-      installDocPreviewProtocolHandler()
-      const grant = mintDocPreviewGrant({
-        owner: request.owner,
-        requestBase: request.requestBase,
-        root: request.root,
-        entryRelativePath: request.entryRelativePath,
-        browserPageId: request.browserPageId,
-        wake: request.wake === true
-      })
-      trackDocPreviewGrantOwner(grant.id, event.sender.id)
-      return {
-        grantId: grant.id,
-        url: buildDocPreviewUrl(grant.id, grant.entryRelativePath)
+      const hash = htmlLibrarySnapshotHash(`${request.root}/${request.entryRelativePath}`)
+      if (!hash || request.root !== '/.orca-html-library' || request.requestBase !== request.root) {
+        throw new Error('Invalid HTML snapshot grant')
       }
+      return getHtmlLibrary().read(hash).then(mint)
     }
   )
 
