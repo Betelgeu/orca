@@ -3,7 +3,7 @@ import type {
   CursorUsageRange,
   CursorUsageScope
 } from '../../../../shared/agent-usage/analytics/cursor-usage-types'
-import { useAppStore } from '../../store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
@@ -19,16 +19,16 @@ const RANGE_OPTIONS: CursorUsageRange[] = ['7d', '30d', '90d', 'all']
 export function CursorUsagePane(): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const scanState = useAppStore((state) => state.cursorUsageScanState)
-  const failure = useAppStore((state) => state.cursorUsageFailure)
+  const scanState = useAppStoreKey('cursorUsageScanState')
+  const failure = useAppStoreKey('cursorUsageFailure')
   const failureMessage = usageFailureMessage(failure, t)
-  const summary = useAppStore((state) => state.cursorUsageSummary)
-  const daily = useAppStore((state) => state.cursorUsageDaily)
-  const modelBreakdown = useAppStore((state) => state.cursorUsageModelBreakdown)
-  const projectBreakdown = useAppStore((state) => state.cursorUsageProjectBreakdown)
-  const recentSessions = useAppStore((state) => state.cursorUsageRecentSessions)
-  const scope = useAppStore((state) => state.cursorUsageScope)
-  const range = useAppStore((state) => state.cursorUsageRange)
+  const summary = useAppStoreKey('cursorUsageSummary')
+  const daily = useAppStoreKey('cursorUsageDaily')
+  const modelBreakdown = useAppStoreKey('cursorUsageModelBreakdown')
+  const projectBreakdown = useAppStoreKey('cursorUsageProjectBreakdown')
+  const recentSessions = useAppStoreKey('cursorUsageRecentSessions')
+  const scope = useAppStoreKey('cursorUsageScope')
+  const range = useAppStoreKey('cursorUsageRange')
   const observeCursorUsage = appStoreActions.observeCursorUsage
   const setCursorUsageEnabled = appStoreActions.setCursorUsageEnabled
   const refreshCursorUsage = appStoreActions.refreshCursorUsage

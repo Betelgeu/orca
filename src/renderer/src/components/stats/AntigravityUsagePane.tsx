@@ -3,7 +3,7 @@ import type {
   AntigravityUsageRange,
   AntigravityUsageScope
 } from '../../../../shared/agent-usage/analytics/antigravity-usage-types'
-import { useAppStore } from '../../store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { useUsageObservation } from '../../store/slices/usage/use-usage-observation'
 import { AntigravityUsageDetails } from './AntigravityUsageDetails'
@@ -20,16 +20,16 @@ const RANGE_OPTIONS: AntigravityUsageRange[] = ['7d', '30d', '90d', 'all']
 export function AntigravityUsagePane(): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const scanState = useAppStore((state) => state.antigravityUsageScanState)
-  const failure = useAppStore((state) => state.antigravityUsageFailure)
+  const scanState = useAppStoreKey('antigravityUsageScanState')
+  const failure = useAppStoreKey('antigravityUsageFailure')
   const failureMessage = usageFailureMessage(failure, t)
-  const summary = useAppStore((state) => state.antigravityUsageSummary)
-  const daily = useAppStore((state) => state.antigravityUsageDaily)
-  const modelBreakdown = useAppStore((state) => state.antigravityUsageModelBreakdown)
-  const projectBreakdown = useAppStore((state) => state.antigravityUsageProjectBreakdown)
-  const recentSessions = useAppStore((state) => state.antigravityUsageRecentSessions)
-  const scope = useAppStore((state) => state.antigravityUsageScope)
-  const range = useAppStore((state) => state.antigravityUsageRange)
+  const summary = useAppStoreKey('antigravityUsageSummary')
+  const daily = useAppStoreKey('antigravityUsageDaily')
+  const modelBreakdown = useAppStoreKey('antigravityUsageModelBreakdown')
+  const projectBreakdown = useAppStoreKey('antigravityUsageProjectBreakdown')
+  const recentSessions = useAppStoreKey('antigravityUsageRecentSessions')
+  const scope = useAppStoreKey('antigravityUsageScope')
+  const range = useAppStoreKey('antigravityUsageRange')
   const observeAntigravityUsage = appStoreActions.observeAntigravityUsage
   const setAntigravityUsageEnabled = appStoreActions.setAntigravityUsageEnabled
   const refreshAntigravityUsage = appStoreActions.refreshAntigravityUsage

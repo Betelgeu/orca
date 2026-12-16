@@ -10,8 +10,9 @@ import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost
 import { useLocalAgyConversationId } from '@/components/agy-powertools/use-local-agy-conversation-id'
 import type { NativeChatTurnActivity } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-activity'
 import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
-import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+import type { NativeChatSession } from '../../../../../../shared/native-chat/native-chat-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 
 type QueuedMessagesProps = Parameters<typeof NativeChatQueuedMessageList>[0]
 
@@ -49,22 +50,21 @@ export function NativeChatStructuredComposerTrayStack(props: {
 }
 
 export function NativeChatAgyFloatingTaskHud({
-  agent,
+  activeProps,
   paneKey,
-  messages,
-  controller,
-  target
+  session,
+  controller
 }: {
-  agent: string
+  activeProps: Pick<NativeChatStructuredViewProps, 'agent' | 'target'>
   paneKey: string
-  messages: readonly NativeChatMessage[]
+  session: Pick<NativeChatSession, 'messages'>
   controller: {
     isWorking: boolean
     turnActivity: NativeChatTurnActivity | null
     subagentRoster: StructuredAgentSubagentRoster
   }
-  target: RuntimeClientTarget
 }): React.JSX.Element | null {
+  const { agent, target } = activeProps
   const nativeConversationId = useLocalAgyConversationId(
     agent === 'antigravity' && target.kind === 'local' ? paneKey : undefined
   )
@@ -77,7 +77,7 @@ export function NativeChatAgyFloatingTaskHud({
         <AgyBotLiveHudHost
           mode="floating"
           conversationId={nativeConversationId}
-          messages={messages}
+          messages={session.messages}
           turnActivity={controller.turnActivity?.text}
           subagentRoster={controller.subagentRoster}
           isWorking={controller.isWorking}

@@ -5,7 +5,8 @@ import {
   acpSelectByCategory,
   acpSelectChoices
 } from './acp-select-choices'
-import type { AcpDialect, AcpModelVariantFamilies } from '../acp-dialects/acp-dialect'
+import type { AcpDialect } from '../acp-dialects/acp-dialect'
+import type { AcpModelVariantFamilies } from '../acp-dialects/acp-model-family-dialect'
 import type {
   ModelInfo,
   SessionConfigOption,

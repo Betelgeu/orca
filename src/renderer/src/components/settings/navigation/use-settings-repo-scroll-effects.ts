@@ -210,7 +210,14 @@ export function useSettingsRepoScrollEffects(
       // Inactive panes have no DOM; activate before locating the subsection next render.
       if (
         needsSettingsSubPageActivation(
-          { activeSectionId, accountsSubPage, generalSubPage, setActiveSectionId, setAccountsSubPage, setGeneralSubPage },
+          {
+            activeSectionId,
+            accountsSubPage,
+            generalSubPage,
+            setActiveSectionId,
+            setAccountsSubPage,
+            setGeneralSubPage
+          },
           pendingNavSectionId,
           scrollTargetId
         )

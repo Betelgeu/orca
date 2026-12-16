@@ -314,11 +314,9 @@ export function AccountsPane({
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
   const powertoolsAvailable =
     !isRemoteAccountScope && accountRuntime.runtime === 'host' && !isWebClientLocation()
+  const showLocation = wslSupportedPlatform && !isRemoteAccountScope && !wslHostDistro
   const location =
-    wslSupportedPlatform &&
-    !isRemoteAccountScope &&
-    !wslHostDistro &&
-    matches(getAccountsLocationSearchEntries())
+    showLocation && matches(getAccountsLocationSearchEntries())
       ? renderAccountsLocationSection(model, t)
       : null
   const providerSections = [

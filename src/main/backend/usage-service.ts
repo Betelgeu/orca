@@ -88,7 +88,7 @@ function registerUsageQueries<Scope extends string, Range extends string, Kind e
   )
   handlers.set(`${prefix}:getBreakdown`, (raw) => {
     const args = rangeSchema.extend({ kind: z.string().max(128) }).parse(raw)
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: These are the provider API arguments shared by all four registered query stores.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: These are the provider API arguments shared by the registered query stores.
     return store.getBreakdown(args.scope as Scope, args.range as Range, args.kind as Kind)
   })
 }

@@ -19,8 +19,8 @@ export type UsageOverviewState = {
 
 export function useUsageOverviewState(): UsageOverviewState {
   const t = useTranslate()
-  const claudeFailure = useAppStore((state) => state.claudeUsageFailure)
-  const claudeScanState = useAppStore((state) => state.claudeUsageScanState)
+  const claudeFailure = useAppStoreKey('claudeUsageFailure')
+  const claudeScanState = useAppStoreKey('claudeUsageScanState')
   const claudeSummary = useAppStoreKey('claudeUsageSummary')
   const claudeDaily = useAppStoreKey('claudeUsageDaily')
   const codexFailure = useAppStoreKey('codexUsageFailure')

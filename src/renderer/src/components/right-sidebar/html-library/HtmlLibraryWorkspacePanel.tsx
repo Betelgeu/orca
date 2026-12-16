@@ -12,6 +12,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 import { useBotGroupMembers } from '@/components/bots/use-bot-group-members'
 import type {
@@ -36,8 +37,18 @@ export default function HtmlLibraryWorkspacePanel({
   history?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const workspace = useAppStore((s) => s.activeWorkspaceKey)
-  const tab = useAppStore(selectFrontTab)
+  const workspace = useAppStoreKey('activeWorkspaceKey')
+  const tab = useAppStoreFields(
+    [
+      'activeView',
+      'activeWorkspaceKey',
+      'activeWorktreeId',
+      'activeGroupIdByWorktree',
+      'groupsByWorktree',
+      'unifiedTabsByWorktree'
+    ],
+    selectFrontTab
+  )
   const activeSession = tab?.contentType === 'agent-session' ? tab.entityId : undefined
   const bot = useBotForWorkspace(workspace)
   const group = useBotGroupForWorkspace(workspace)

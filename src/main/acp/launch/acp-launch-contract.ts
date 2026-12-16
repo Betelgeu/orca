@@ -75,11 +75,8 @@ export function matchesSharedServerRetireIdentity(
   hasLoginRevision: boolean,
   scope: AcpSharedServerRetireScope
 ): boolean {
-  if (scope === 'auth') {
-    return true
-  }
-  if (scope === 'direct') {
-    return hasLoginRevision
+  if (scope === 'auth' || scope === 'direct') {
+    return scope === 'auth' || hasLoginRevision
   }
   if (scope === 'all') {
     return accountKey !== undefined || hasLoginRevision
