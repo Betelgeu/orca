@@ -337,14 +337,10 @@ export function useBotChatTree(bot: Bot | null): BotChatTree {
  *  workers under Home Chat (`botOwnChatTree`). What needs the owner reads `useBotChatTree`. */
 export function useBotOwnChatTree(bot: Bot | null): BotChatTree {
   const tree = useBotChatTree(bot)
+  const { chats, workspaceChats, workspaceChatsByHost } = tree
   const own = useMemo(
-    () =>
-      botOwnChatTree({
-        chats: tree.chats,
-        workspaceChats: tree.workspaceChats,
-        workspaceChatsByHost: tree.workspaceChatsByHost
-      }),
-    [tree.chats, tree.workspaceChats, tree.workspaceChatsByHost]
+    () => botOwnChatTree({ chats, workspaceChats, workspaceChatsByHost }),
+    [chats, workspaceChats, workspaceChatsByHost]
   )
   return own.chats === tree.chats ? tree : { ...tree, ...own }
 }

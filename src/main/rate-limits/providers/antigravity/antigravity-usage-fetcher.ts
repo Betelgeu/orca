@@ -45,7 +45,6 @@ import {
 } from './antigravity-usage-host-program'
 import {
   parseAntigravityUsageStdout,
-  readAntigravityErrorEnvelope,
   projectAntigravityUsageLimits,
   stdoutShowsModelTurn
 } from './antigravity-usage-response'
@@ -54,8 +53,7 @@ import {
   ANTIGRAVITY_UNSUPPORTED_USAGE_COMMAND_REASON,
   antigravitySpawnFailureMessage,
   buildMissingAntigravityReadingResult,
-  classifyAntigravityUsageFailure,
-  isAntigravityLocationIneligibleError,
+  shouldTryCloudCodeQuota,
   stderrShowsInteractiveSignIn
 } from './antigravity-usage-error'
 import {
@@ -157,10 +155,7 @@ async function readAntigravityUsage(
     )
 
   let run: AgyRun
-  let verifyVersion: HostAntigravityRunner['verifyVersion'] | null = null
-  let hostProgram: string | null = null
-  let hostEnv: NodeJS.ProcessEnv | undefined
-  let hostPlatform: NodeJS.Platform = options.platform ?? process.platform
+  let hostRunner: HostAntigravityRunner | null = null
   const wslDistro = wsl?.wslDistro
   if (wsl) {
     const checkWslDistroRunning = options.isWslDistroRunning ?? isWslDistroRunningForBackgroundWork
@@ -195,7 +190,7 @@ async function readAntigravityUsage(
         signal: options.signal
       })
   } else {
-    const hostRunner = await prepareHostAntigravityRunner(command, options)
+    hostRunner = await prepareHostAntigravityRunner(command, options)
     if (options.signal?.aborted) {
       return cancelled(now())
     }
@@ -214,10 +209,6 @@ async function readAntigravityUsage(
       return hostBlocked
     }
     run = hostRunner.run
-    verifyVersion = hostRunner.verifyVersion
-    hostProgram = hostRunner.program ?? null
-    hostEnv = hostRunner.env
-    hostPlatform = hostRunner.platform
   }
   if (options.signal?.aborted) {
     return cancelled(now())
@@ -225,8 +216,8 @@ async function readAntigravityUsage(
 
   let supportedVersion: string | null = null
   let detectedVersion: string | null = null
-  if (verifyVersion) {
-    const check = await verifyVersion()
+  if (hostRunner) {
+    const check = await hostRunner.verifyVersion()
     if (options.signal?.aborted) {
       return cancelled(now())
     }
@@ -313,17 +304,14 @@ async function readAntigravityUsage(
     return timedOut(now())
   }
   if (!reading) {
-    const combinedOutput = `${result.stdout}\n${result.stderr}`
-    const failure = classifyAntigravityUsageFailure(combinedOutput)
-    const rawAgyError = readAntigravityErrorEnvelope(result.stdout) ?? ''
-    if (!failure && isAntigravityLocationIneligibleError(rawAgyError || combinedOutput)) {
+    if (shouldTryCloudCodeQuota(result)) {
       const fetchCloudCode = options.fetchCloudCodeQuota ?? fetchAntigravityCloudCodeQuota
       const fallback = await fetchCloudCode({
         target,
         cliVersion: detectedVersion,
-        platform: hostPlatform,
-        program: hostProgram,
-        env: hostEnv,
+        platform: hostRunner?.platform ?? options.platform ?? process.platform,
+        program: hostRunner?.program ?? null,
+        env: hostRunner?.env,
         networkProxySettings: options.networkProxySettings,
         runCommand: options.runCommand,
         signal: options.signal,

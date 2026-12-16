@@ -338,14 +338,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
             <NativeChatUsageLimitActionsProvider {...usageProviderProps}>
               {subagents.dock}
               <NativeChatPairedServerAskStack {...pairedAsks} />
-              {prompt ? null : (
-                <NativeChatAgyFloatingTaskHud
-                  agent={activeAgent}
-                  paneKey={paneKey}
-                  messages={session.messages}
-                  controller={controller}
-                  target={props.target}
-                />
+              {!prompt && (
+                <NativeChatAgyFloatingTaskHud {...{ activeProps, paneKey, session, controller }} />
               )}
               {composerShown ? null : <NativeChatPromptSlotNotices notices={notices} />}
               {subagents.promptSlot(

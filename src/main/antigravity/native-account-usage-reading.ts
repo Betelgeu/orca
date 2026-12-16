@@ -212,12 +212,13 @@ export async function recordAntigravityUsageReading(
   if (signal?.aborted) {
     throw signal.reason ?? new Error('Aborted')
   }
+  const switched = (activeAccountId: string | null): AntigravityUsageRecordResult => ({
+    switched: true,
+    account: null,
+    accounts: buildAntigravityAccountUsageList(vault, target, activeAccountId)
+  })
   if (!after.login) {
-    return {
-      switched: true,
-      account: null,
-      accounts: buildAntigravityAccountUsageList(vault, target, null)
-    }
+    return switched(null)
   }
   let account: { id: string | null; email: string | null } | null = null
   if (before.kind === 'credential') {
@@ -225,11 +226,7 @@ export async function recordAntigravityUsageReading(
       after.login.kind !== 'credential' ||
       !isSameAntigravityLogin(before.credential, after.login.credential)
     ) {
-      return {
-        switched: true,
-        account: null,
-        accounts: buildAntigravityAccountUsageList(vault, target, after.activeAccountId)
-      }
+      return switched(after.activeAccountId)
     }
     account = resolveRecordedAntigravityAccount(vault, before, { ...after, login: after.login })
   } else if (after.login.kind === 'keychain') {
@@ -244,20 +241,12 @@ export async function recordAntigravityUsageReading(
       after.login.rewrites !== before.rewrites ||
       (after.activeAccountId && before.accountId && after.activeAccountId !== before.accountId)
     ) {
-      return {
-        switched: true,
-        account: null,
-        accounts: buildAntigravityAccountUsageList(vault, target, after.activeAccountId)
-      }
+      return switched(after.activeAccountId)
     }
   }
 
   if (oauthUsageAccountMismatch(limits, account)) {
-    return {
-      switched: true,
-      account: null,
-      accounts: buildAntigravityAccountUsageList(vault, target, after.activeAccountId)
-    }
+    return switched(after.activeAccountId)
   }
   let finalVault = vault
   const signedOut = limits.status !== 'ok' && readingNeedsSignIn(limits)

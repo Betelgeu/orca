@@ -32,6 +32,20 @@ export function isAntigravityLocationIneligibleError(text: string): boolean {
   return /eligibility check failed|not currently available in your location/i.test(text)
 }
 
+export function shouldTryCloudCodeQuota({
+  stdout,
+  stderr
+}: {
+  stdout: string
+  stderr: string
+}): boolean {
+  const combinedOutput = `${stdout}\n${stderr}`
+  return (
+    !classifyAntigravityUsageFailure(combinedOutput) &&
+    isAntigravityLocationIneligibleError(readAntigravityErrorEnvelope(stdout) || combinedOutput)
+  )
+}
+
 export function antigravitySpawnFailureMessage(error: unknown): string {
   return `Antigravity usage is not available. The Antigravity CLI could not be started: ${error instanceof Error ? error.message : 'unknown error'}.`
 }

@@ -16,6 +16,7 @@ import {
 } from '@/lib/agent-session/open/bot-link-item-target'
 import { useAppStore } from '@/store'
 import { selectFrontTab } from '@/store/slices/tabs/active-tab-selection'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { botHostTarget } from '@/lib/bot-hosts'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { toast } from 'sonner'
@@ -51,16 +52,31 @@ export function goToLibrarySourceChat(source: HtmlSource, reportError: () => voi
       }
       if (deliveryAnchor(source) && source.messageId) {
         const target = targetDeliveryMessage(sessionId, source.messageId)
-        const stop = useAppStore.subscribe((state, previous) => {
-          if (
-            selectFrontTab(state)?.id !== selectFrontTab(previous)?.id ||
-            state.activeWorkspaceKey !== previous.activeWorkspaceKey ||
-            state.activeWorkspaceExecutionHostId !== previous.activeWorkspaceExecutionHostId ||
-            state.activeView !== previous.activeView
-          ) {
-            consumeBotLinkItem(target)
+        const { activeWorkspaceKey, activeWorkspaceExecutionHostId, activeView } =
+          useAppStore.getState()
+        const tabId = selectFrontTab(useAppStore.getState())?.id
+        const stop = subscribeAppStoreKeys(
+          [
+            'activeView',
+            'activeWorkspaceKey',
+            'activeWorktreeId',
+            'activeGroupIdByWorktree',
+            'groupsByWorktree',
+            'unifiedTabsByWorktree',
+            'activeWorkspaceExecutionHostId'
+          ],
+          () => {
+            const state = useAppStore.getState()
+            if (
+              selectFrontTab(state)?.id !== tabId ||
+              state.activeWorkspaceKey !== activeWorkspaceKey ||
+              state.activeWorkspaceExecutionHostId !== activeWorkspaceExecutionHostId ||
+              state.activeView !== activeView
+            ) {
+              consumeBotLinkItem(target)
+            }
           }
-        })
+        )
         const unsubscribe = useBotLinkItemTarget.subscribe((state) => {
           if (state.target !== target) {
             stop()

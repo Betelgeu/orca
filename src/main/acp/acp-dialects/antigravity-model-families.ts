@@ -10,7 +10,7 @@ import type {
   AcpAdvertisedEfforts,
   AcpListedModelChoice,
   AcpModelVariantFamilies
-} from './acp-dialect'
+} from './acp-model-family-dialect'
 import {
   ANTIGRAVITY_EFFORT_LEVELS,
   parseAntigravityLevelModelId,
