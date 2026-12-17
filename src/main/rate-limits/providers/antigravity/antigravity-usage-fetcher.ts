@@ -146,6 +146,7 @@ async function readAntigravityUsage(
   }
   const command = antigravityCommandName()
   const wslLabel = `WSL (${wsl?.wslDistro ?? 'default distro'})`
+  const wslLoginEnvironmentError = `Antigravity usage is not available. The login environment in ${wslLabel} could not be read. Try refreshing again.`
   const location = wsl ? `in ${wslLabel}` : 'on this machine'
   const notFound = (): ProviderRateLimits =>
     unavailable(
@@ -235,11 +236,7 @@ async function readAntigravityUsage(
     // Exit 127 proves absence only after the guest login PATH was resolved.
     if (wsl && versionRun.code === 127) {
       return versionRun.environmentResolved === false
-        ? failed(
-            `Antigravity usage is not available. The login environment in ${wslLabel} could not be read. Try refreshing again.`,
-            'cli-unavailable',
-            now()
-          )
+        ? failed(wslLoginEnvironmentError, 'cli-unavailable', now())
         : notFound()
     }
     detectedVersion =
@@ -283,11 +280,7 @@ async function readAntigravityUsage(
     return cancelled(now())
   }
   if (wsl && result.environmentResolved === false) {
-    return failed(
-      `Antigravity usage is not available. The login environment in ${wslLabel} could not be read. Try refreshing again.`,
-      'cli-unavailable',
-      now()
-    )
+    return failed(wslLoginEnvironmentError, 'cli-unavailable', now())
   }
   if (result.proxyError) {
     return failed(result.proxyError, 'network', now())

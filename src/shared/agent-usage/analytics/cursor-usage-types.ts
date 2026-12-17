@@ -30,6 +30,7 @@ type CursorUsageTokenTotals = {
 export type CursorUsageSummary = CursorUsageTokenTotals & {
   scope: CursorUsageScope
   range: CursorUsageRange
+  rangeStartDay?: string | null
   sessions: number
   events: number
   estimatedCostUsd: number | null

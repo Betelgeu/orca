@@ -152,7 +152,7 @@ export const MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP = [
   ['./h/[hostId]/pr/[worktreeId].tsx', 56],
   ['./h/[hostId]/review/[worktreeId].tsx', 65],
   ['./h/[hostId]/session/[worktreeId].tsx', 89],
-  ['./h/[hostId]/shared/[environmentId]/[sessionId].tsx', 99],
+  ['./h/[hostId]/shared/[environmentId]/[sessionId].tsx', 100],
   ['./h/[hostId]/shared/[environmentId]/index.tsx', 98],
   ['./h/[hostId]/source-control/[worktreeId].tsx', 100],
   ['./h/[hostId]/tasks.tsx', 106],

@@ -27,6 +27,7 @@ type AntigravityUsageTokenTotals = {
 export type AntigravityUsageSummary = AntigravityUsageTokenTotals & {
   scope: AntigravityUsageScope
   range: AntigravityUsageRange
+  rangeStartDay?: string | null
   sessions: number
   events: number
   estimatedCostUsd: number | null

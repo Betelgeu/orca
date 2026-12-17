@@ -161,16 +161,11 @@ export function botChatBaseChat(
   build: BotChatBasePartial
 ): BotChatBaseChat | null {
   const row = botChatBaseRow(ctx, bot, record, build)
-  return row
-    ? botChatBaseChatOfRow(
-        ctx.db,
-        store,
-        record,
-        row,
-        resolveLineageRunningSession(store, row.id),
-        build
-      )
-    : null
+  if (!row) {
+    return null
+  }
+  const running = resolveLineageRunningSession(store, row.id)
+  return botChatBaseChatOfRow(ctx.db, store, record, row, running, build)
 }
 
 function botChatBaseChatOfRow(

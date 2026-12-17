@@ -31,9 +31,8 @@ import {
 import { providerRelayPlacedRun } from '../../provider-relay/provider-relay-placed-records'
 import { providerRelayRunLiveness } from '../../provider-relay/provider-relay-run-liveness'
 import { codexPooledRunFromRecord } from '../../codex/app-server/shared-servers/codex-shared-server-kept-runs'
-import { holdClosedStructuredAgentSessionSends } from '../agent-session-wire/delivery/structured-agent-session-queued-pause'
-import { unsettledQueuedMessages } from '../agent-session-wire/delivery/structured-agent-session-queued-stop'
 import { hasQueuedRecoverableSubmission } from '../../bots/bot-finished-chat-eligibility'
+import { dropQueuedFollowUpsForDelete } from './orca-chat-delete-queued-sends'
 
 type ChatHost = NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>
 
@@ -130,25 +129,6 @@ function codexRootThreadIds(record: AgentSessionRecord): string[] {
       record.providerHandleChain.map((link) => link.handle.nativeId).filter((id) => id.length > 0)
     )
   ]
-}
-
-/** Purges queued follow-ups before stopping the provider so stopping a turn cannot dispatch them. */
-function dropQueuedFollowUpsForDelete(host: ChatHost, sessionId: string): Promise<void> {
-  return host.serialize(sessionId, async () => {
-    if (!host.hasSession(sessionId)) {
-      return
-    }
-    const { journal } = await host.conversation(sessionId)
-    await holdClosedStructuredAgentSessionSends(host.deps, sessionId, journal, { mark: 'always' })
-    const queued = await unsettledQueuedMessages(journal)
-    if (queued.length > 0) {
-      await journal.queuedMessages.withdraw(
-        queued.map((row) => row.messageId),
-        undefined,
-        true
-      )
-    }
-  })
 }
 
 /** Stops each session of the chat, dropping queued follow-ups first and covering unopened kept Codex runs,
