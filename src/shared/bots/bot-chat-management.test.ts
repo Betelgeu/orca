@@ -59,8 +59,8 @@ it('merges presentation edits, persists them with the filter, and protects pinne
     'newer-pin',
     'pinned',
     'active',
-    'plain',
-    'worker'
+    'worker',
+    'plain'
   ])
   expect(chats.filter(isClearableBotChat).map((entry) => entry.chatId)).toEqual(['plain'])
   expect(

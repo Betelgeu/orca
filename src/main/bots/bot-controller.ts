@@ -310,7 +310,7 @@ export class BotController {
 
   /** Not a user edit: the mode each of Default bots' Home chats now follows, by bot. */
   setHomePermissionFollowed = (changes: ReadonlyMap<string, BotHomeFollowChanges>): Promise<void> =>
-    this.serialize(() => saveHomePermissionFollowed(this.deps, changes))
+    this.serialize(async () => saveHomePermissionFollowed(this.deps, changes))
 
   /** Its owner's first turn in its Chat is handled, so first-run rules end; a no-op for a bot not in them. */
   endFirstRun(botId: string): Promise<void> {

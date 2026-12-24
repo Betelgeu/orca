@@ -154,18 +154,17 @@ it('clears an admitted idle chat using the same durable deletion path', async ()
     expect(host.collaboratorsForTests().sessions.get(SESSION)?.child?.phase).toBe('ready')
   )
   await host.setSessionTabVisibility(SESSION, false, undefined, { background: true })
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: deleteOrcaChat reads only these runtime members; the orchestration-db steps catch this throw.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: deletion only reads these runtime members.
   const runtime = {
     ensureStructuredAgentSessionHost: async () => {},
+    reconcileStructuredQuestionAttention: () => {},
     bots: { list: () => [] },
     chatTabPeople: () => [],
     captureStructuredAgentSessionPresentation: () => ({ raw: null, saved: [] }),
     currentLocalStructuredSessionPresentation: () => null,
     removeCapturedStructuredSessionSavedTabs: () => {},
     closeChatTabs: async () => ({ hostList: true }),
-    getOrchestrationDb: () => {
-      throw new Error('no orchestration db in this test')
-    }
+    getExistingOrchestrationDb: () => null
   } as unknown as OrcaRuntimeService
   expect(await deleteOrcaChat(runtime, SESSION, () => true)).toEqual({ outcome: 'deleted' })
   expect(store.getRecord(SESSION)).toBeNull()
