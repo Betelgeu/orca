@@ -38,6 +38,12 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
   if (u.telegramBots !== undefined && !telegramConnectorOn()) {
     throw new Error(BOT_TELEGRAM_OFF)
   }
+  if (u.chatPresentationEdit !== undefined || u.onlyShowPinnedChats !== undefined) {
+    ownerOnly(context, 'Only the owner manages chat presentation.')
+    if (botShareScopeOf(context)) {
+      throw new InvalidArgumentError('Only the owner manages chat presentation.')
+    }
+  }
   if (
     u.members !== undefined ||
     u.addMembers !== undefined ||

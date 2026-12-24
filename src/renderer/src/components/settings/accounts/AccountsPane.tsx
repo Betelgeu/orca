@@ -10,19 +10,20 @@ import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
 import {
   getAccountsCodexSearchEntries,
   getAccountsGrokSearchEntries,
-  getAccountsAntigravitySearchEntries,
   getAccountsLocationSearchEntries,
   getAccountsOpencodeSearchEntries
 } from './accounts-search'
 import { SettingsSearchScope } from '../section-layout/settings-section-search-context'
 import { AccountDirectory } from './account-directory'
-import { matchesSettingsSearch } from '../search/settings-search'
+import { matchesSettingsSearch, type SettingsSearchEntry } from '../search/settings-search'
 import { providerAccountMatchesView } from '../../provider-accounts/provider-account-visibility'
 import { GrokAccountsSection } from './providers/GrokAccountsSection'
 import { RemoteCliUsageAccountsSection } from './providers/RemoteCliUsageAccountsSection'
-import { AntigravityAccountsSection } from './providers/AntigravityAccountsSection'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import { renderAccountsUsageSections } from './accounts-pane-usage-sections'
+import {
+  renderAccountsUsageSections,
+  renderAntigravityAccountSection
+} from './accounts-pane-usage-sections'
 import type {
   AccountsPaneProps,
   AccountsPaneSectionModel,
@@ -50,6 +51,7 @@ import { useAccountsPaneCodexStatus } from './use-accounts-pane-codex-status'
 import { CodexResetConfirmation } from '../../status-bar/accounts/CodexResetCredits'
 import { useAutomaticAccountSwitching } from './providers/AutomaticAccountSwitchingSetting'
 import { appStoreActions } from '@/store/actions'
+import { AntigravityPowertoolsSubPage } from './providers/AntigravityPowertoolsSubPage'
 
 export function AccountsPane({
   settings,
@@ -63,7 +65,9 @@ export function AccountsPane({
   wslDistros = EMPTY_WSL_DISTROS,
   wslCapabilitiesLoading = false,
   accountOwnerPlatform = null,
-  wslHostDistro = null
+  wslHostDistro = null,
+  subPage = null,
+  onSubPage
 }: AccountsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -187,7 +191,6 @@ export function AccountsPane({
   })
   const accountRuntimeUnavailable =
     accountRuntime.runtime === 'wsl' && !wslAvailable && !wslCapabilitiesLoading
-
   const recordOpenCodeSettingEdit = (field: 'cookie' | 'workspaceId' | 'apiKey'): void => {
     if (!recordedOpenCodeSettingEditsRef.current.has(field)) {
       recordedOpenCodeSettingEditsRef.current.add(field)
@@ -304,40 +307,34 @@ export function AccountsPane({
   // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()
   const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
-  const matches = (entries: ReturnType<typeof getAccountsLocationSearchEntries>): boolean =>
-    matchesSettingsSearch(searchQuery, entries)
+  const matches = (entries: SettingsSearchEntry[]) => matchesSettingsSearch(searchQuery, entries)
   const localSection = (
-    entries: ReturnType<typeof getAccountsLocationSearchEntries>,
+    entries: SettingsSearchEntry[],
     node: React.JSX.Element
   ): React.JSX.Element | null => (readsOwnerLocalAccounts && matches(entries) ? node : null)
+  const powertoolsAvailable =
+    !isRemoteAccountScope && accountRuntime.runtime === 'host' && !isWebClientLocation()
+  const showLocation = wslSupportedPlatform && !isRemoteAccountScope && !wslHostDistro
   const location =
-    wslSupportedPlatform &&
-    !isRemoteAccountScope &&
-    !wslHostDistro &&
-    matches(getAccountsLocationSearchEntries())
+    showLocation && matches(getAccountsLocationSearchEntries())
       ? renderAccountsLocationSection(model, t)
       : null
   const providerSections = [
     codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
     claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
-    matches(getAccountsAntigravitySearchEntries()) ? (
-      <SettingsSearchScope
-        key={`antigravity:${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
-        entries={getAccountsAntigravitySearchEntries()}
-      >
-        <AntigravityAccountsSection
-          owner={accountOwner}
-          accountSwitchingEnabled={accountOrder !== undefined}
-          reorderEnabled={automaticSwitching?.enabled === true}
-          pausedAccounts={automaticSwitching?.pausedAccounts}
-          target={{ runtime: accountRuntime.runtime, wslDistro: accountRuntime.wslDistro }}
-          label={accountRuntimeSentenceLabel}
-          renameHostLabel={usageCredentialHostNamed ? remoteServerLabel : null}
-          {...usage.antigravity}
-          ownerPlatform={accountOwnerPlatform}
-        />
-      </SettingsSearchScope>
-    ) : null,
+    renderAntigravityAccountSection(searchQuery, accountOwnerKey, {
+      owner: accountOwner,
+      accountSwitchingEnabled: accountOrder !== undefined,
+      reorderEnabled: automaticSwitching?.enabled === true,
+      pausedAccounts: automaticSwitching?.pausedAccounts,
+      target: { runtime: accountRuntime.runtime, wslDistro: accountRuntime.wslDistro },
+      label: accountRuntimeSentenceLabel,
+      renameHostLabel: usageCredentialHostNamed ? remoteServerLabel : null,
+      ...usage.antigravity,
+      ownerPlatform: accountOwnerPlatform,
+      onOpenPowertools:
+        onSubPage && powertoolsAvailable ? () => onSubPage('antigravity-powertools') : undefined
+    }),
     // A paired web client can't change its server's setting yet.
     !isWebClientLocation()
       ? localSection(getAccountsGeminiSearchEntries(), renderGeminiAccountsSection(model, t))
@@ -393,6 +390,10 @@ export function AccountsPane({
       recordFeatureInteraction
     })
   ]
+
+  if (searchQuery.trim() === '' && subPage === 'antigravity-powertools' && powertoolsAvailable) {
+    return <AntigravityPowertoolsSubPage onBack={onSubPage ? () => onSubPage(null) : undefined} />
+  }
 
   return (
     <div className="space-y-6">

@@ -1,4 +1,3 @@
-import type { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import {
   localAccountRuntimeTargetKey,
@@ -10,9 +9,7 @@ import {
 } from '../../../wsl/discovery/wsl-default-distro'
 import { runWslProcess } from '../../../wsl/execution/wsl-runner'
 import { isWslDistroRunningForBackgroundWork } from '../../../wsl/discovery/wsl-background-distro-gate'
-import type { resolveCommandOnLocalPath } from '../../../ipc/command-path/command-path-resolver'
 import type { ProviderRateLimits } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
 import type { AntigravityCredentialSlot } from '../../../antigravity/native-credential-slot'
 import {
   ANTIGRAVITY_SIGN_IN_HOLD_RETRY_AT_MS,
@@ -34,8 +31,6 @@ import {
   checkWslAntigravityUsageCredentials,
   gateAntigravityUsageVersion,
   wslLoginEnvUnavailable,
-  type AntigravityCredentialPresenceCheck,
-  type BeforeAntigravityUsageResult,
   type HostAntigravitySlotLocation,
   type WslAntigravityRunner
 } from './antigravity-usage-credential-gate'
@@ -55,8 +50,20 @@ import {
   antigravitySpawnFailureMessage,
   buildMissingAntigravityReadingResult,
   formatAgyErrorForDisplay,
+  shouldTryCloudCodeQuota,
   stderrShowsInteractiveSignIn
 } from './antigravity-usage-error'
+import {
+  fetchAntigravityCloudCodeQuota,
+  mapCloudCodeQuotaFallbackToRateLimits
+} from './antigravity-cloudcode-quota'
+
+import type { FetchAntigravityRateLimitsOptions } from './antigravity-usage-options'
+
+export type {
+  AntigravityUsageDependencies,
+  FetchAntigravityRateLimitsOptions
+} from './antigravity-usage-options'
 
 // Unsupported /usage spends quota; latch each runtime for the process lifetime.
 const unsupportedUsageRuntimes = new Set<string>()
@@ -67,28 +74,6 @@ export function isAntigravityUsageRuntimeUnsupported(runtimeKey: string): boolea
 
 export function markAntigravityUsageRuntimeUnsupported(runtimeKey: string): void {
   unsupportedUsageRuntimes.add(runtimeKey)
-}
-
-export type AntigravityUsageDependencies = {
-  /** Injected so tests exercise the classification without spawning agy. */
-  runCommand?: typeof runProcess
-  resolveCommand?: typeof resolveCommandOnLocalPath
-  resolveEnvironment?: () => Promise<NodeJS.ProcessEnv>
-  checkCredentialPresence?: AntigravityCredentialPresenceCheck
-  runWslCommand?: WslAntigravityRunner
-  isWslDistroRunning?: typeof isWslDistroRunningForBackgroundWork
-  platform?: NodeJS.Platform
-  now?: () => number
-}
-
-export type FetchAntigravityRateLimitsOptions = AntigravityUsageDependencies & {
-  beforeUsage?: (target: LocalAccountRuntimeTarget) => Promise<BeforeAntigravityUsageResult>
-  signal?: AbortSignal
-  /** A WSL target reads the agy installed and signed in inside that distro. */
-  target?: LocalAccountRuntimeTarget
-  networkProxySettings?: NetworkProxySettings
-  /** Explicit user refresh: revalidate any cached WSL guest proxy snapshot before probing. */
-  refreshProxy?: boolean
 }
 
 type AgyResult = Pick<ProcessResult, 'code' | 'stdout' | 'stderr' | 'timedOut'> & {
@@ -154,9 +139,9 @@ async function readAntigravityUsage(
 
   let run: AgyRun
   let runWslVersion: AgyRun | null = null
-  let verifyVersion: HostAntigravityRunner['verifyVersion'] | null = null
   let activeSlot: AntigravityCredentialSlot = 'legacy'
   let hostSlotLocation: HostAntigravitySlotLocation | null = null
+  let hostRunner: HostAntigravityRunner | null = null
   const wslDistro = wsl?.wslDistro
   if (wsl) {
     const checkWslDistroRunning = options.isWslDistroRunning ?? isWslDistroRunningForBackgroundWork
@@ -197,25 +182,26 @@ async function readAntigravityUsage(
     run = wslRunner.runUsage
     runWslVersion = wslRunner.runVersion
   } else {
-    const hostRunner = await prepareHostAntigravityRunner(command, options)
+    const runner = await prepareHostAntigravityRunner(command, options)
     if (options.signal?.aborted) {
       return cancelled(now())
     }
-    if (!hostRunner) {
+    if (!runner) {
       return notFound()
     }
+    hostRunner = runner
     const hostBlocked = await checkHostAntigravityUsageCredentials({
-      homePath: hostRunner.homePath,
-      env: hostRunner.env,
-      platform: hostRunner.platform,
+      homePath: runner.homePath,
+      env: runner.env,
+      platform: runner.platform,
       checkCredentialPresence: options.checkCredentialPresence,
       onSlot: (slot, keyringBypassed) => {
         activeSlot = slot
         hostSlotLocation = {
-          userHome: hostRunner.homePath,
+          userHome: runner.homePath,
           keyringBypassed,
-          env: hostRunner.env,
-          platform: hostRunner.platform
+          env: runner.env,
+          platform: runner.platform
         }
       },
       signal: options.signal,
@@ -224,16 +210,15 @@ async function readAntigravityUsage(
     if (hostBlocked) {
       return hostBlocked
     }
-    run = hostRunner.run
-    verifyVersion = hostRunner.verifyVersion
+    run = runner.run
   }
   if (options.signal?.aborted) {
     return cancelled(now())
   }
 
   let detectedVersion: string | null = null
-  if (verifyVersion) {
-    const check = await verifyVersion()
+  if (hostRunner) {
+    const check = await hostRunner.verifyVersion()
     if (options.signal?.aborted) {
       return cancelled(now())
     }
@@ -305,6 +290,21 @@ async function readAntigravityUsage(
     return timedOut(now())
   }
   if (!reading) {
+    if (shouldTryCloudCodeQuota(result)) {
+      const fetchCloudCode = options.fetchCloudCodeQuota ?? fetchAntigravityCloudCodeQuota
+      const fallback = await fetchCloudCode({
+        target,
+        cliVersion: detectedVersion,
+        platform: hostRunner?.platform ?? options.platform ?? process.platform,
+        program: hostRunner?.program ?? null,
+        env: hostRunner?.env,
+        networkProxySettings: options.networkProxySettings,
+        runCommand: options.runCommand,
+        signal: options.signal,
+        now
+      })
+      return mapCloudCodeQuotaFallbackToRateLimits(fallback, now())
+    }
     return buildMissingAntigravityReadingResult(result, now())
   }
 

@@ -2,6 +2,7 @@ import { useSupportedGroupHookSettings } from '@/components/settings/repository/
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
 import type { GeneralSubPage } from '../general/general-sub-pages'
+import type { AccountsSubPage } from '../accounts/accounts-sub-pages'
 import type { McpServerSubPage } from '../mcp-servers/mcp-server-sub-page'
 import type { ProjectSettingsSubpage } from '../repository/project/ProjectSettingsHub'
 import { useCallback, useMemo, useState } from 'react'
@@ -168,11 +169,10 @@ export function useSettingsStoreModel() {
     settingsNavigationTarget ? 'general' : useAppStore.getState().lastSettingsSectionId
   )
   const [generalSubPage, setGeneralSubPage] = useState<GeneralSubPage | null>(null)
+  const [accountsSubPage, setAccountsSubPage] = useState<AccountsSubPage | null>(null)
   const [mcpServerSubPage, setMcpServerSubPage] = useState<McpServerSubPage | null>(null)
   const [projectSubPage, setProjectSubPage] = useState<ProjectSettingsSubpage | null>(null)
-  const [mountedSectionIds, setMountedSectionIds] = useState<Set<string>>(
-    getInitialMountedSectionIds
-  )
+  const [mountedSectionIds, setMountedSectionIds] = useState(getInitialMountedSectionIds)
   const [pendingNavRequestTick, setPendingNavRequestTick] = useState(0)
   const [highlightedSettingsTarget, setHighlightedSettingsTarget] = useState<{ id: string } | null>(
     null
@@ -222,6 +222,8 @@ export function useSettingsStoreModel() {
     hookSettingsGroups,
     generalSubPage,
     setGeneralSubPage,
+    accountsSubPage,
+    setAccountsSubPage,
     mcpServerSubPage,
     setMcpServerSubPage,
     projectSubPage,

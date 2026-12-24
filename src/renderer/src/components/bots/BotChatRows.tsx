@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import type { Bot } from '../../../../shared/bot-types'
 import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
 import {
   botChatOlderRunsLabel,
@@ -9,12 +10,16 @@ import {
   type BotChatSearchHit
 } from '../../../../shared/bots/bot-chat-tree-view'
 import { BotFoldChevron } from './BotFoldChevron'
+import { ForkChatGroup } from '../native-chat/messages/actions/ForkChatGroup'
+import { groupForkChats } from '../../../../shared/native-chat/fork-chat-groups'
 
 export function BotChatRows({
   hits,
+  forkScope,
   renderChat
 }: {
   hits: readonly BotChatSearchHit[]
+  forkScope?: Pick<Bot, 'id' | 'hostId'>
   renderChat: (chat: BotChatTreeChat, underNewerRun: boolean) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -45,39 +50,64 @@ export function BotChatRows({
       {renderChat(chat, older)}
     </div>
   )
+  const rowsOf = ({ chat, olderRuns }: BotChatSearchHit): React.JSX.Element[] => {
+    if (!olderRuns) {
+      return [row(chat, false)]
+    }
+    const key = keys.get(chat.chatId) ?? chat.chatId
+    const open = openRuns.has(key)
+    const label = botChatOlderRunsLabel(t, olderRuns.chats.length)
+    const unread = !open && olderRuns.unread
+    return [
+      row(chat, false),
+      <button
+        key={key}
+        ref={(button) => void lines.current.set(chat.chatId, button)}
+        type="button"
+        aria-expanded={open}
+        aria-label={unread ? `${label} · ${t('bots.chats.unread', 'Unread')}` : undefined}
+        className={cn(
+          '-mt-1 mb-1 flex h-6 w-full cursor-pointer items-center gap-1 rounded-md pr-2 pl-8 text-2xs hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
+          unread ? 'font-semibold text-foreground' : 'text-muted-foreground'
+        )}
+        onClick={() =>
+          setOpenRuns(new Set(open ? [...openRuns].filter((id) => id !== key) : [...openRuns, key]))
+        }
+      >
+        <span className="min-w-0 truncate">{label}</span>
+        <BotFoldChevron open={open} className="size-3" />
+      </button>,
+      ...(open ? olderRuns.chats.map((run) => row(run, true)) : [])
+    ]
+  }
+  if (!forkScope) {
+    return <>{hits.flatMap(rowsOf)}</>
+  }
+  const groups = groupForkChats(
+    hits.map((hit) => ({
+      id: hit.chat.chatId,
+      parent:
+        hit.chat.pinned || hit.chat.origin === 'home' ? null : (hit.chat.forkSourceId ?? null),
+      hit
+    }))
+  )
   return (
     <>
-      {hits.flatMap(({ chat, olderRuns }) => {
-        if (!olderRuns) {
-          return [row(chat, false)]
-        }
-        const key = keys.get(chat.chatId) ?? chat.chatId
-        const open = openRuns.has(key)
-        const label = botChatOlderRunsLabel(t, olderRuns.chats.length)
-        const unread = !open && olderRuns.unread
-        return [
-          row(chat, false),
-          <button
-            key={key}
-            ref={(button) => void lines.current.set(chat.chatId, button)}
-            type="button"
-            aria-expanded={open}
-            aria-label={unread ? `${label} · ${t('bots.chats.unread', 'Unread')}` : undefined}
-            className={cn(
-              '-mt-1 mb-1 flex h-6 w-full cursor-pointer items-center gap-1 rounded-md pr-2 pl-8 text-2xs hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none',
-              unread ? 'font-semibold text-foreground' : 'text-muted-foreground'
-            )}
-            onClick={() =>
-              setOpenRuns(
-                new Set(open ? [...openRuns].filter((id) => id !== key) : [...openRuns, key])
-              )
-            }
+      {groups.flatMap(({ rootId, members }) => {
+        const [root, ...forks] = members
+        return forks.length === 0 ? (
+          rowsOf(root.hit)
+        ) : (
+          <ForkChatGroup
+            key={rootId}
+            groupKey={JSON.stringify([forkScope.hostId, forkScope.id, rootId])}
+            root={rowsOf(root.hit)}
           >
-            <span className="min-w-0 truncate">{label}</span>
-            <BotFoldChevron open={open} className="size-3" />
-          </button>,
-          ...(open ? olderRuns.chats.map((run) => row(run, true)) : [])
-        ]
+            {forks.map(({ hit }) => (
+              <div key={hit.chat.chatId}>{rowsOf(hit)}</div>
+            ))}
+          </ForkChatGroup>
+        )
       })}
     </>
   )

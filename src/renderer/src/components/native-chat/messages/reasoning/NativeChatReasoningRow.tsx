@@ -9,6 +9,7 @@ import {
 } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import { NativeChatReasoningBody } from './NativeChatReasoningDisclosure'
 import { NativeChatTimelineRightSlot } from '../events/native-chat-timeline-row'
+import { AgyThinkingTranslationBlock } from '@/components/agy-powertools/AgyThinkingTranslationBlock'
 import { NativeChatToolRunIcon } from '../../tools/lines/NativeChatToolIcon'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import {
@@ -85,6 +86,10 @@ export function NativeChatReasoningRow({
               markdown={markdown}
               streaming={turnIsWorking && message.state !== 'completed'}
               savedRevision={message.journalRevision}
+            />
+            <AgyThinkingTranslationBlock
+              markdown={markdown}
+              streaming={turnIsWorking && message.state !== 'completed'}
             />
           </NativeChatReplyRevealsContext.Provider>
         </CollapsibleContent>

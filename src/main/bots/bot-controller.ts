@@ -10,6 +10,7 @@ import {
   requireBotStore,
   type BotHomeFollowChanges,
   type BotHomeSave,
+  saveBotEdit,
   saveHomePermissionFollowed,
   requireStoredBot,
   saveBotHomeChange
@@ -257,7 +258,7 @@ export class BotController {
       if (next.name !== bot.name) {
         store.updateFolderWorkspace(bot.folderWorkspaceId, { name: next.name })
       }
-      store.saveBot(next)
+      await saveBotEdit(store, next, updates)
       this.shareNames.saved(bot, next)
       this.deps.notifyBotsWritten(next.name !== bot.name)
       if (next.agent !== bot.agent) {
@@ -308,9 +309,8 @@ export class BotController {
   homeCleared = (chat: ClearedBotChat) => this.serialize(() => saveClearedHome(this.deps, chat))
 
   /** Not a user edit: the mode each of Default bots' Home chats now follows, by bot. */
-  setHomePermissionFollowed(changes: ReadonlyMap<string, BotHomeFollowChanges>): Promise<void> {
-    return this.serialize(async () => saveHomePermissionFollowed(this.deps, changes))
-  }
+  setHomePermissionFollowed = (changes: ReadonlyMap<string, BotHomeFollowChanges>): Promise<void> =>
+    this.serialize(() => saveHomePermissionFollowed(this.deps, changes))
 
   /** Its owner's first turn in its Chat is handled, so first-run rules end; a no-op for a bot not in them. */
   endFirstRun(botId: string): Promise<void> {

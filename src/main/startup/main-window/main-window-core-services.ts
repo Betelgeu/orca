@@ -54,6 +54,7 @@ async function installMainWindowCoreServices(
   const codexRuntimeHome = state.core.codexRuntimeHome
   const claudeRuntimeAuth = state.core.claudeRuntimeAuth
   const orcaAccount = state.core.orcaAccount
+  const profile = state.activeOrcaProfile
   if (
     !store ||
     !nativeSettings ||
@@ -66,10 +67,13 @@ async function installMainWindowCoreServices(
     !keybindings ||
     !codexRuntimeHome ||
     !claudeRuntimeAuth ||
-    !orcaAccount
+    !orcaAccount ||
+    !profile
   ) {
     throw new Error('Main window services must be initialized before attaching')
   }
+  const { initializeHtmlLibrary } = await import('../../html-library/html-library-profile')
+  initializeHtmlLibrary(profile.profileDirectory)
   await registerCoreHandlers(
     store,
     runtime,
@@ -157,6 +161,8 @@ async function installMainWindowCoreServices(
   if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
+  const { registerHtmlLibraryHandlers } = await import('../../ipc/html-library')
+  registerHtmlLibraryHandlers()
   automations.start()
   await attachMainWindowServices(
     window,

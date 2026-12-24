@@ -29,9 +29,10 @@ import {
   stopListedDedicatedProviderRelay
 } from '../../provider-relay/app-provider-relays'
 import { providerRelayPlacedRun } from '../../provider-relay/provider-relay-placed-records'
+import { providerRelayRunLiveness } from '../../provider-relay/provider-relay-run-liveness'
 import { codexPooledRunFromRecord } from '../../codex/app-server/shared-servers/codex-shared-server-kept-runs'
-import { holdClosedStructuredAgentSessionSends } from '../agent-session-wire/delivery/structured-agent-session-queued-pause'
-import { withdrawUnsettledQueuedMessages } from '../agent-session-wire/delivery/structured-agent-session-queued-stop'
+import { hasQueuedRecoverableSubmission } from '../../bots/bot-finished-chat-eligibility'
+import { dropQueuedFollowUpsForDelete } from './orca-chat-delete-queued-sends'
 
 type ChatHost = NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>
 
@@ -89,11 +90,15 @@ type Commit = 'forgotten' | 'reopened' | 'refused' | 'worker'
 function commitChatDeletion(
   host: ChatHost,
   chatId: string,
-  records: readonly AgentSessionRecord[]
+  records: readonly AgentSessionRecord[],
+  admit?: () => boolean
 ): Promise<Commit> {
   const sessionIds = records.map((record) => record.sessionId)
   return inLanes(host, sessionIds, async (): Promise<Commit> => {
-    if (sessionIds.some(host.hasSession)) {
+    if (admit && !admit()) {
+      return 'refused'
+    }
+    if (sessionIds.some((id) => host.hasSession(id) || (admit && host.agentRunning(id)))) {
       return 'reopened'
     }
     // Read again in the lanes: a send since the first read may have added a provider conversation.
@@ -126,34 +131,41 @@ function codexRootThreadIds(record: AgentSessionRecord): string[] {
   ]
 }
 
-/** Purges queued follow-ups before stopping the provider so stopping a turn cannot dispatch them. */
-async function dropQueuedFollowUpsForDelete(host: ChatHost, sessionId: string): Promise<void> {
-  await withdrawUnsettledQueuedMessages(host, sessionId, {
-    before: (journal) =>
-      holdClosedStructuredAgentSessionSends(host.deps, sessionId, journal, { mark: 'always' })
-  })
-}
-
 /** Stops each session of the chat, dropping queued follow-ups first and covering unopened kept Codex runs,
  *  and closes its tab in every person's list on every client: a deleted chat can't stay open anywhere. */
 async function stopChat(
   runtime: OrcaRuntimeService,
   host: ChatHost,
-  records: readonly AgentSessionRecord[]
+  records: readonly AgentSessionRecord[],
+  admit?: () => boolean
 ): Promise<boolean> {
-  for (const { sessionId } of records) {
-    if (host.hasSession(sessionId)) {
+  for (const record of records) {
+    const { sessionId } = record
+    if (
+      admit &&
+      !host.hasSession(sessionId) &&
+      (host.agentRunning(sessionId) ||
+        (isOrcaSessionId(sessionId) && (await hasQueuedRecoverableSubmission(host, sessionId))) ||
+        (await detachedProviderMayRun(record)))
+    ) {
+      return false
+    }
+    if (!admit && host.hasSession(sessionId)) {
       await dropQueuedFollowUpsForDelete(host, sessionId)
     }
   }
   for (const record of records) {
     const { sessionId } = record
+    if (admit && !admit()) {
+      return false
+    }
     if (
+      admit ||
       host.hasSession(sessionId) ||
       host.isSessionTabVisible(sessionId) ||
       runtime.chatTabPeople(sessionId).length > 1
     ) {
-      if (record.provider === 'codex') {
+      if (!admit && record.provider === 'codex') {
         const rootThreadIds = codexRootThreadIds(host.deps.store.getRecord(sessionId) ?? record)
         await host.serialize(sessionId, async () => {
           await host.deps.adapter.prepareChatDelete?.(sessionId, rootThreadIds)
@@ -163,12 +175,24 @@ async function stopChat(
         evictedBy: 'chat-delete',
         runtime,
         chatGone: true,
-        skipBotHandover: true
+        skipBotHandover: true,
+        ...(admit
+          ? {
+              admitClose: (work) => work.sessionId === sessionId && work.state === 'idle' && admit()
+            }
+          : {})
       })
       if (!closed.stopped) {
         console.warn('[chat-delete] could not stop the chat', closed.reason)
         return false
       }
+    }
+    if (admit) {
+      const current = host.deps.store.getRecord(sessionId) ?? record
+      if (await detachedProviderMayRun(current)) {
+        return false
+      }
+      continue
     }
     if (record.provider === 'codex') {
       const current = host.deps.store.getRecord(sessionId) ?? record
@@ -196,6 +220,14 @@ async function stopChat(
   return true
 }
 
+/** A kept process must be proven gone before a background clear can forget its chat. */
+async function detachedProviderMayRun(record: AgentSessionRecord): Promise<boolean> {
+  if (!providerRelayPlacedRun(record) && !keptProviderRelay(record.sessionId)) {
+    return false
+  }
+  return (await providerRelayRunLiveness(record, { observe: true, fresh: true })) !== 'gone'
+}
+
 /** A teammate's Home deletes like any chat; its pointer goes too, by the whole /clear chain read
  *  before the delete, so their next open starts a new one. */
 async function forgetDeletedHome(
@@ -215,7 +247,8 @@ async function forgetDeletedHome(
 /** Deletes the chat `sessionId` belongs to, stopping it first when it runs. */
 export async function deleteOrcaChat(
   runtime: OrcaRuntimeService,
-  sessionId: string
+  sessionId: string,
+  admit?: () => boolean
 ): Promise<OrcaChatDeleteResult> {
   await runtime.ensureStructuredAgentSessionHost()
   const host = getStructuredAgentSessionHost()
@@ -238,15 +271,15 @@ export async function deleteOrcaChat(
   const chatTitle =
     chat.records.findLast((record) => record.conversationName)?.conversationName ?? null
   // Before any stop, so a refused delete never interrupts a worker's turn.
-  if (ownsOpenDispatch(host, chat.records)) {
+  if (ownsOpenDispatch(host, chat.records) || (admit && !admit())) {
     return { outcome: 'refused', reason: 'workers' }
   }
   let committed: Commit = 'reopened'
   for (let attempt = 0; attempt < STOP_ATTEMPTS && committed === 'reopened'; attempt++) {
-    if (!(await stopChat(runtime, host, chat.records))) {
+    if (!(await stopChat(runtime, host, chat.records, admit))) {
       return { outcome: 'refused', reason: 'unavailable' }
     }
-    committed = await commitChatDeletion(host, chat.root, chat.records)
+    committed = await commitChatDeletion(host, chat.root, chat.records, admit)
   }
   if (committed !== 'forgotten') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }

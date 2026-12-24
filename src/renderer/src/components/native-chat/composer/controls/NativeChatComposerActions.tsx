@@ -27,11 +27,13 @@ import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButt
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
+import { AgyComposerTelemetryCluster } from '@/components/agy-powertools/AgyComposerTelemetryCluster'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 
 export type NativeChatComposerActionsProps = {
+  draftScopeKey?: string
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
   dictationDisabled: boolean
@@ -81,6 +83,7 @@ export type NativeChatComposerActionsProps = {
 
 // Memoized: typing re-renders the composer per keystroke, and these controls rarely change with it.
 export const NativeChatComposerActions = memo(function NativeChatComposerActions({
+  draftScopeKey,
   editSession,
   attachDisabled,
   dictationDisabled,
@@ -303,20 +306,33 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
-    ...(contextUsage || room?.holdsContextUsage
+    ...(agent === 'antigravity'
       ? [
           {
-            id: 'context',
-            // A room's ring holds its place: folding it away would move it, or leave an empty menu.
-            priority: room?.holdsContextUsage ? undefined : 0,
-            content: contextUsage ? (
-              <NativeChatContextUsageRing usage={contextUsage} />
-            ) : (
-              <span aria-hidden className="size-7 pointer-coarse:size-11" />
+            id: 'agy-powertools',
+            priority: 1,
+            content: (
+              <AgyComposerTelemetryCluster
+                agent={agent}
+                scopeKey={draftScopeKey}
+                fallbackContextUsage={contextUsage}
+              />
             )
           }
         ]
-      : []),
+      : contextUsage || room?.holdsContextUsage
+        ? [
+            {
+              id: 'context',
+              priority: room?.holdsContextUsage ? undefined : 0,
+              content: contextUsage ? (
+                <NativeChatContextUsageRing usage={contextUsage} />
+              ) : (
+                <span aria-hidden className="size-7 pointer-coarse:size-11" />
+              )
+            }
+          ]
+        : []),
     { id: 'dictation', priority: 2, content: dictation },
     ...(draftNotSaved
       ? [{ id: 'draft', priority: 1, content: <NativeChatComposerDraftNotSavedIcon shown /> }]

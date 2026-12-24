@@ -19,10 +19,11 @@ export function withViewerChatTabs(
   }))
 }
 
-/** The chats the sidebar lists: Home always, on any agent, owned or shared, made yet or not; the rest
- *  only with an open tab (an older host doesn't say, so its open chats all list). */
+/** Home and pins stay in the sidebar; other chats list while their tab is open. */
 export function botSidebarListedChats(chats: readonly BotChatTreeChat[]): BotChatTreeChat[] {
-  return chats.filter((chat) => !chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  return chats.filter(
+    (chat) => chat.pinned || (!chat.closed && (chat.origin === 'home' || chat.tab !== false))
+  )
 }
 
 /** The viewer's own live lines: 0 while one waits on the owner, 1 while one works. */

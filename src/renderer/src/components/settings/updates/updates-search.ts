@@ -62,6 +62,23 @@ export const getAutomaticUpdatesSearchEntry = createLocalizedCatalog((): Setting
   ]
 }))
 
+export const getForkUpdateSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('settings.forkUpdate.title', 'Update from Fork Repository'),
+  description: translate(
+    'settings.forkUpdate.description',
+    'Check and install Orca updates from your custom GitHub fork releases or branch.'
+  ),
+  keywords: [
+    ...translateSearchKeyword('settings.forkUpdate.keywordFork', 'fork'),
+    ...translateSearchKeyword('settings.general.search.keywords.update', 'update'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordGithub', 'github'),
+    ...translateSearchKeyword('settings.browser.profileScope.keywordRepo', 'repo'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordBranch', 'branch'),
+    ...translateSearchKeyword('settings.forkUpdate.keywordRelease', 'release'),
+    ...translateSearchKeyword('settings.general.search.keywords.custom', 'custom')
+  ]
+}))
+
 export const getUpdateDelaySearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: getUpdateDelayTitle(),
   description: getUpdateDelayDescription(),

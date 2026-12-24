@@ -1,4 +1,5 @@
 import type { RateLimitState } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ComponentProps } from 'react'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
@@ -7,11 +8,13 @@ import { SettingsSearchScope } from '../section-layout/settings-section-search-c
 import { getAccountsCopilotSearchEntries } from './accounts-copilot-search'
 import { getAccountsDeepSeekBalanceRowSearchEntry } from './accounts-deepseek-search'
 import {
+  getAccountsAntigravitySearchEntries,
   getAccountsCursorSearchEntries,
   getAccountsDeepSeekSearchEntries,
   getAccountsMiniMaxSearchEntries,
   getAccountsZcodePlanSearchEntries
 } from './accounts-search'
+import { AntigravityAccountsSection } from './providers/AntigravityAccountsSection'
 import { CopilotAccountsSection } from './providers/CopilotAccountsSection'
 import { CursorAccountsSection } from './providers/CursorAccountsSection'
 import { MistralVibeAccountsSection } from './providers/MistralVibeAccountsSection'
@@ -26,6 +29,25 @@ import type { UsageHostSettingsModel } from './usage/use-usage-host-settings'
 const getAccountsDeepSeekBalanceChildEntries = createLocalizedCatalog(() => [
   getAccountsDeepSeekBalanceRowSearchEntry()
 ])
+
+export function renderAntigravityAccountSection(
+  searchQuery: string,
+  accountOwnerKey: string,
+  props: ComponentProps<typeof AntigravityAccountsSection>
+): React.JSX.Element | null {
+  const entries = getAccountsAntigravitySearchEntries()
+  if (!matchesSettingsSearch(searchQuery, entries)) {
+    return null
+  }
+  return (
+    <SettingsSearchScope
+      key={`antigravity:${accountOwnerKey}:${props.target.runtime}:${props.target.wslDistro ?? ''}`}
+      entries={entries}
+    >
+      <AntigravityAccountsSection {...props} />
+    </SettingsSearchScope>
+  )
+}
 
 export function renderAccountsUsageSections(options: {
   searchQuery: string

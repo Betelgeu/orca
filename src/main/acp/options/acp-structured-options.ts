@@ -246,7 +246,7 @@ export class AcpStructuredOptions {
 
   /** Each process proves its own built-ins; session rows alone cannot. */
   adoptInitialize(initialized: InitializeResponse): void {
-    this.forkSupport = acpInitializeForkSupport(initialized)
+    this.forkSupport = acpInitializeForkSupport(initialized, this.dialect.nativeStoreFork)
     this.isBuiltin = this.dialect.builtinCommands?.(initialized) ?? (() => false)
     if (this.reportedCommands) {
       this.adoptCommands(this.reportedCommands)

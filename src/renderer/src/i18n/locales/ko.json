@@ -23676,7 +23676,6 @@
         "commandDescription": "가장 최근 응답에서 이 채팅 포크",
         "commandWorking": "{{agent}}이(가) 응답하는 동안에는 분기할 수 없습니다. 응답이 끝나면 /fork를 다시 실행하세요.",
         "commandNothing": "아직 포크할 응답이 없습니다.",
-        "commandTakesNoText": "/fork만 보낸 뒤 새 채팅에 내용을 입력하세요.",
         "mark": "분기 ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "분기: {{name}}",

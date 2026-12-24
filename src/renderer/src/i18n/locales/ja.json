@@ -23676,7 +23676,6 @@
         "commandDescription": "このチャットを最新の応答から分岐",
         "commandWorking": "{{agent}} の応答中は分岐できません。応答が終わったら、もう一度 /fork を実行してください。",
         "commandNothing": "分岐できる応答はまだありません。",
-        "commandTakesNoText": "/fork だけを送信してから、新しいチャットに入力してください。",
         "mark": "分岐 ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "分岐: {{name}}",

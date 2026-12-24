@@ -13,17 +13,25 @@ export function noteAcpForkVersion(agent: string, version: string | null): void 
   versions.set(agent, version)
 }
 
-export function acpInitializeForkSupport(initialized: InitializeResponse): ForkSupport {
+export function acpInitializeForkSupport(
+  initialized: InitializeResponse,
+  legacyStoreFork = false
+): ForkSupport {
   return initialized.agentCapabilities?.sessionCapabilities?.fork != null
     ? 'supported'
-    : 'unsupported'
+    : legacyStoreFork
+      ? 'legacy-store'
+      : 'unsupported'
 }
 
 export function observeAcpForkSupport(agent: string, initialized: InitializeResponse): void {
   const version = versions.get(agent) ?? initialized.agentInfo?.version
   if (version) {
     versions.set(agent, version)
-    observations.set(agent, { version, support: acpInitializeForkSupport(initialized) })
+    observations.set(agent, {
+      version,
+      support: acpInitializeForkSupport(initialized, agent === 'antigravity')
+    })
   }
 }
 

@@ -24715,7 +24715,6 @@
         "commandDescription": "Diesen Chat ab der letzten Antwort abzweigen",
         "commandWorking": "Abzweigen ist nicht möglich, während {{agent}} antwortet. Führe /fork erneut aus, wenn die Antwort fertig ist.",
         "commandNothing": "Es gibt noch keine Antwort zum Abzweigen.",
-        "commandTakesNoText": "/fork ohne weiteren Text senden und dann im neuen Chat schreiben.",
         "mark": "Zweig ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "Zweig: {{name}}",

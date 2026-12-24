@@ -1,5 +1,6 @@
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import { MoveToBotFolder } from './BotFolderMenu'
+import { BotPinnedChatsMenuItem } from './BotChatRowMenu'
 import React from 'react'
 import {
   Bell,
@@ -123,6 +124,7 @@ export function BotRowMenuItems({
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
       </ContextMenuItem>
+      <BotPinnedChatsMenuItem bot={bot} offline={offline} />
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>
           <UserPlus className="size-3.5" />

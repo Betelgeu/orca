@@ -115,7 +115,7 @@ export function renderAccountsSettingsSection(
   return (
     <SettingsSection
       id="accounts"
-      hideHeader={model.settingsHostScope.available}
+      hideHeader={model.settingsHostScope.available || model.accountsSubPage !== null}
       title={t('auto.components.settings.Settings.4198aae333', 'AI provider accounts')}
       description={t(
         'auto.components.settings.Settings.21f09426ea',
@@ -140,6 +140,8 @@ export function renderAccountsSettingsSection(
           wslAvailable={terminal.localWindowsRuntimeCapabilities.wslAvailable}
           wslDistros={terminal.localWindowsRuntimeCapabilities.wslDistros}
           wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
+          subPage={model.accountsSubPage}
+          onSubPage={model.setAccountsSubPage}
         />
       ) : (
         <AccountsPane
@@ -155,6 +157,8 @@ export function renderAccountsSettingsSection(
           wslDistros={terminal.windowsTerminalCapabilities.wslDistros}
           wslCapabilitiesLoading={terminal.windowsTerminalCapabilities.isLoading}
           accountOwnerPlatform={terminal.windowsTerminalCapabilities.hostPlatform}
+          subPage={model.accountsSubPage}
+          onSubPage={model.setAccountsSubPage}
         />
       )}
     </SettingsSection>

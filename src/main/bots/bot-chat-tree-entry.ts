@@ -22,6 +22,7 @@ export function botChatRecordShown(record: AgentSessionConversationView): string
     record.location.workspaceId,
     record.conversationName ?? null,
     record.conversationNameSource ?? null,
+    record.forkedFrom?.sessionId ?? null,
     record.conversationCommand ?? null,
     record.lastTurn ?? null,
     record.provider,

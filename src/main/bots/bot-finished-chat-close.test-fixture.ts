@@ -1,3 +1,6 @@
+import { expect } from 'vitest'
+import { readAgentSessionRecordStore } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
+import { sessionTabPlaceCheck } from '../runtime/orchestration/mailbox/routing/structured-session-mail-address'
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import type { AgentSessionExecutionLocation } from '../../shared/agent-session/lifecycle/agent-session-record'
@@ -6,13 +9,17 @@ import { testOrcaSessionId } from '../../shared/agent-session/identity/orca-sess
 import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { StructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-host'
-import { QUEUED_RIG_CALLER } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
+import {
+  QUEUED_RIG_CALLER,
+  type QueuedMessageTestRig
+} from '../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import {
   HOST_TEST_NOW,
   hostTestAttachParams,
   hostTestOperationId
 } from '../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { closeFinishedBotChat } from './bot-finished-chat-close'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemsStore } from './bot-items-store'
 
@@ -153,4 +160,21 @@ export const addOpenItem = (
     },
     actor
   ).uid
+}
+
+export const expectTabPlace = (
+  id: OrcaSessionId,
+  place: ReturnType<ReturnType<typeof sessionTabPlaceCheck>>
+) => expect(sessionTabPlaceCheck(readAgentSessionRecordStore()!)(id)).toBe(place)
+
+export const background = (r: QueuedMessageTestRig, id = TASK_CHAT) =>
+  r.host.setSessionTabVisibility(id, false, undefined, { background: true })
+
+export async function expectKeptAfterTask(
+  { rig, runtime, bot }: { rig: QueuedMessageTestRig; runtime: OrcaRuntimeService; bot: Bot },
+  id = TASK_CHAT
+): Promise<void> {
+  expect(rig.host.reads.subscriberCount(id)).toBe(0)
+  await closeFinishedBotChat(runtime, bot.id, id, 'task')
+  expectTabPlace(id, 'tab')
 }

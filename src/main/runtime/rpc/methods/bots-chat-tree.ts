@@ -4,11 +4,13 @@ import { SHARE_BY_BOT, SHARE_SCOPED } from '../../../../shared/bots/bot-share-rp
 import {
   BotChatAdoptContinuedHome,
   BotChatSearch,
+  BotClearUnpinnedChats,
   BotChatsOwn,
   BotChatTreeRead
 } from '../../../../shared/rpc-contract/bots-params'
 import {
   readSharedBotChatTreeParts,
+  readBotChatTreeParts,
   runtimeBotChatTreeHost,
   type BotChatTreeParts
 } from '../../../bots/bot-chat-tree-host'
@@ -29,6 +31,16 @@ import {
 } from '../../../bots/bot-chat-tree-viewer'
 import type { RpcContext } from '../core'
 import type { BotChatHostWork } from '../../../bots/team-share/bot-share-chats'
+import { defineLayoutWriteMethod } from '../layout-write-method'
+import { ownerOnly } from './bots-caller-gates'
+import { deleteOrcaChat } from '../../../native-chat/chat-deletion/orca-chat-delete'
+import {
+  botChatWithPresentation,
+  isClearableBotChat
+} from '../../../../shared/bots/bot-chat-management'
+import { isBotGroupMemberSession } from '../../../../shared/bots/bot-group'
+import { isOrcaSessionId } from '../../../../shared/agent-session/identity/orca-session-address'
+import { sideChatOwesNothingSync } from '../../../bots/bot-finished-chat-close'
 
 /** Each Home's person and every Dispatch under each chat, by host chat id, as the host tree has them. */
 function hostWorkOf(parts: BotChatTreeParts): BotChatHostWork {
@@ -100,6 +112,61 @@ function botChatOriginsForClient<T extends { chats: BotChatTreeChat[] }>(
 }
 
 export const BOT_CHAT_TREE_METHODS = [
+  defineLayoutWriteMethod({
+    name: 'bots.chats.clearUnpinned',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: BotClearUnpinnedChats,
+    handler: async ({ botId, chatIds }, context) => {
+      ownerOnly(context, 'Only the owner clears chats, in Orca.')
+      const { runtime } = context
+      runtime.bots.assertEnabled()
+      const deleted: string[] = []
+      const ids = [...new Set(chatIds)]
+      const currentBot = () => runtime.bots.list().find((bot) => bot.id === botId)
+      for (const id of ids) {
+        if (isBotGroupMemberSession(id)) {
+          continue
+        }
+        const bot = currentBot()
+        if (!bot) {
+          break
+        }
+        const parts = await readBotChatTreeParts(runtimeBotChatTreeHost(runtime), { botId })
+        const chat = parts.tree.chats.find((entry) => entry.chatId === id)
+        if (
+          !chat ||
+          chat.whoseHome ||
+          parts.placed.some(({ dispatch }) => dispatch.chatId === id && !dispatch.settled) ||
+          !isClearableBotChat(botChatWithPresentation(chat, bot.chatPresentation))
+        ) {
+          continue
+        }
+        const admit = () => {
+          const current = currentBot()
+          const matchIds = new Set([id, ...(chat.liveSessionId ? [chat.liveSessionId] : [])])
+          const fromIds = [...matchIds].filter(isOrcaSessionId)
+          try {
+            return (
+              !!current &&
+              ![...matchIds].some(
+                (chatId) =>
+                  current.chatSessionId === chatId || current.chatPresentation?.[chatId]?.pinned
+              ) &&
+              fromIds.length > 0 &&
+              sideChatOwesNothingSync(runtime, current.id, fromIds, matchIds)
+            )
+          } catch {
+            return false
+          }
+        }
+        if ((await deleteOrcaChat(runtime, id, admit)).outcome === 'deleted') {
+          deleted.push(id)
+        }
+      }
+      return { deleted, skipped: ids.length - deleted.length }
+    }
+  }),
   defineMethod({
     name: 'bots.chatTree',
     permission: 'workspace',
@@ -115,7 +182,18 @@ export const BOT_CHAT_TREE_METHODS = [
           ? params
           : { ...params, chatId: hostChatId(params.chatId, viewer.person) }
       const parts = await readSharedBotChatTreeParts(runtime, read)
-      const view = botChatTreeForViewer(parts.tree, viewer, { page: params.chatId !== undefined })
+      const openWorkers = new Set(
+        parts.placed.flatMap(({ dispatch }) =>
+          !dispatch.settled && dispatch.chatId ? [dispatch.chatId] : []
+        )
+      )
+      const tree = {
+        ...parts.tree,
+        chats: parts.tree.chats.map((chat) =>
+          openWorkers.has(chat.chatId) ? { ...chat, hasOpenWorker: true as const } : chat
+        )
+      }
+      const view = botChatTreeForViewer(tree, viewer, { page: params.chatId !== undefined })
       return botChatOriginsForClient(
         withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts)),
         context

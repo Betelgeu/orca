@@ -30,6 +30,19 @@ export function antigravityLoginGrant(credential: AntigravityNativeCredential): 
     : undefined
 }
 
+export function oauthUsageAccountMismatch(
+  limits: ProviderRateLimits,
+  account: { id?: string | null; email?: string | null } | null
+): boolean {
+  const claimed =
+    limits.usageMetadata?.source === 'oauth' ? limits.usageMetadata.account : undefined
+  return (
+    !!claimed &&
+    ((!!claimed.id && account?.id !== claimed.id) ||
+      (!!claimed.email && account?.email !== claimed.email))
+  )
+}
+
 export function antigravityOAuthGrant(credential: AntigravityNativeCredential): string | undefined {
   return ['consumer', 'oauth-personal'].includes(credential.authMethod)
     ? antigravityLoginGrant(credential)

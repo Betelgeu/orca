@@ -32,7 +32,8 @@ import {
 } from './doc-preview-ranged-read'
 import {
   openGrantedDocPreviewMedia,
-  readGrantedDocPreviewFileInChunks
+  readGrantedDocPreviewFileInChunks,
+  readHtmlLibrarySnapshotGrant
 } from './doc-preview-granted-file-read'
 import type { RuntimeDocPreviewReadParams } from './doc-preview-runtime-read-contract'
 import { REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE } from '../../media/remote-file-preview-reader'
@@ -205,6 +206,12 @@ export async function readDocPreviewFile(
     signal: new AbortController().signal
   }
 ): Promise<DocPreviewReadOutcome> {
+  if (grant.owner.fileAccess === 'html-library-snapshot') {
+    const bytes = await readHtmlLibrarySnapshotGrant(grant, relativePath)
+    return bytes
+      ? { ok: true, bytes, contentType: docPreviewContentType(relativePath) }
+      : notFoundOutcome()
+  }
   const candidatePath = resolveDocPreviewCandidatePath(grant, relativePath)
   if (!candidatePath) {
     return notFoundOutcome()

@@ -25,6 +25,8 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
+import { normalizeAgentSessionConversationName } from '../../../../../../shared/agent-session/conversation-naming/agent-session-conversation-name'
 
 export type NativeChatForkRequest = {
   agent: TuiAgent
@@ -34,6 +36,7 @@ export type NativeChatForkRequest = {
   /** Client-only admission requirement; reacquired from the child after reload. */
   forkRequiresInheritedOriginal?: boolean
   surfaceAddress: StructuredLaunchSurfaceAddress
+  name?: string
 }
 
 /** Right after the source chat's tab, in that tab's group; read at the click, before the tab can move. */
@@ -103,6 +106,15 @@ export async function launchNativeChatFork(
     ? await sideQuestionDelivery(launch.promptDeliveryResult)
     : undefined
   const chat = forkChat(launch)
+  const name = normalizeAgentSessionConversationName(request.name)
+  if (!failure && name) {
+    await callStructuredAgentSession(request.target, 'agentSession.rename', {
+      sessionId: chat.sessionId,
+      name
+    }).catch(() =>
+      toast.error(translate('components.tab.bar.chatRename.failed', "Couldn't rename this chat"))
+    )
+  }
   if (delivery === 'unconfirmed') {
     reportSideQuestion(request.agent, delivery)
     return { chat, question: delivery }

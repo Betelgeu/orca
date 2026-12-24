@@ -8,7 +8,7 @@ export type DocPreviewGrantOwner = {
   environmentId: string
   worktreeSelector: string
   worktreeRoot: string
-  fileAccess?: 'terminal-artifact'
+  fileAccess?: 'terminal-artifact' | 'html-library-snapshot'
 }
 
 export type DocPreviewGrantRequest = {

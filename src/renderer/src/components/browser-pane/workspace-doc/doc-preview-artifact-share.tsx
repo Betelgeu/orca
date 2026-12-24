@@ -157,7 +157,11 @@ export function buildDocPreviewShareControl(
   filePath: string,
   location: DocPreviewGrantLocation | null
 ): React.ReactNode {
-  if (!location || !isShareableHtmlPath(filePath)) {
+  if (
+    !location ||
+    location.owner.fileAccess === 'html-library-snapshot' ||
+    !isShareableHtmlPath(filePath)
+  ) {
     return undefined
   }
   const sourceKey = fileArtifactSourceKey(docPreviewGrantFileOwner(location.owner), filePath)

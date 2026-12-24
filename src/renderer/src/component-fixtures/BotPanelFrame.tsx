@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ConfirmationDialogProvider } from '@/components/dismiss/confirmation/confirmation-dialog'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import BotActivityPanel from '@/components/bots/BotActivityPanel'
@@ -38,7 +39,9 @@ export function BotPanelFrame(): React.JSX.Element {
           <SidebarToggleIcon side="right" size={16} />
         </span>
       </div>
-      {tab === 'bot-chats' ? <BotChatsPanel /> : <BotActivityPanel />}
+      <ConfirmationDialogProvider>
+        {tab === 'bot-chats' ? <BotChatsPanel /> : <BotActivityPanel />}
+      </ConfirmationDialogProvider>
     </div>
   )
 }

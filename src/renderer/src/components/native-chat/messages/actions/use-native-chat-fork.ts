@@ -35,7 +35,11 @@ import {
   type NativeChatSideChatRequest
 } from '@/components/native-chat/messages/actions/native-chat-fork-launch'
 import type { NativeChatStructuredViewProps } from '@/components/native-chat/native-chat-view-types'
-import { beginNativeChatSideChatPlacement } from '@/components/native-chat/messages/actions/native-chat-side-chat-placement'
+import { openTemporaryNativeChat } from './native-chat-side-chat-placement'
+import { isTemporarySideChatSessionId } from '../../../../../../shared/native-chat/temporary-side-chat'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import { executionHostIdForStructuredTarget } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import {
   useNativeChatSideChat,
   type NativeChatSideChat
@@ -49,7 +53,8 @@ export type NativeChatForkRowAction = {
   /** Undefined when nothing started: a fork is already opening, or the chat has no workspace. */
   request: (
     throughItemId: string,
-    side?: NativeChatSideChatRequest
+    side?: NativeChatSideChatRequest,
+    name?: string
   ) => Promise<NativeChatForkOutcome | undefined>
 }
 
@@ -66,7 +71,7 @@ export type NativeChatForkSurface = NativeChatForkRowAction & {
 
 /** The rows' surface plus `/fork`: the same request, through the newest response still in context. */
 export type NativeChatPaneFork = NativeChatForkSurface & {
-  forkLatest: () => NativeChatForkLatestOutcome
+  forkLatest: (name?: string) => NativeChatForkLatestOutcome
 }
 
 /** The chat's "Fork from this response"; undefined where its agent or host can't fork. */
@@ -114,7 +119,8 @@ export function useNativeChatFork(input: {
   const request = useCallback(
     (
       throughItemId: string,
-      side?: NativeChatSideChatRequest
+      side?: NativeChatSideChatRequest,
+      name?: string
     ): Promise<NativeChatForkOutcome | undefined> => {
       const { agent, sessionId, tabId, target, worktreeId } = latest.current
       if (inFlight.current || readPending() !== null || !worktreeId || !isTuiAgent(agent)) {
@@ -122,9 +128,7 @@ export function useNativeChatFork(input: {
       }
       inFlight.current = true
       setPendingItemId(throughItemId)
-      const placement = side ? beginNativeChatSideChatPlacement(worktreeId, tabId) : undefined
-      let outcome: NativeChatForkOutcome = {}
-      return launchNativeChatFork({
+      const launchRequest = {
         agent,
         worktreeId,
         target,
@@ -142,15 +146,36 @@ export function useNativeChatFork(input: {
               )
             : undefined,
         surfaceAddress: nativeChatForkSurfaceAddress(worktreeId, tabId),
-        ...(side ? { side } : {})
+        name
+      }
+      const launch: Promise<NativeChatForkOutcome> = side
+        ? openTemporaryNativeChat(tabId, launchRequest, side.question).then((opened) => {
+            if (opened.kind === 'failed') {
+              toast.error(
+                translate(
+                  'components.native-chat.sideChat.openFailed',
+                  "Couldn't open temporary side chat"
+                )
+              )
+            }
+            if (opened.kind !== 'opened') {
+              return side.question ? { question: 'failed' } : {}
+            }
+            return {
+              chat: {
+                sessionId: opened.side.sessionId,
+                executionHostId: executionHostIdForStructuredTarget(target)
+              },
+              ...(side.question
+                ? { question: opened.questionSent ? ('sent' as const) : ('failed' as const) }
+                : {})
+            }
+          })
+        : launchNativeChatFork(launchRequest)
+      return launch.finally(() => {
+        inFlight.current = false
+        setPendingItemId(null)
       })
-        .then((launched) => (outcome = launched))
-        .finally(() => {
-          // A question that never went out leaves its fork in the background.
-          placement?.settle(outcome.question === 'failed' ? undefined : outcome.chat)
-          inFlight.current = false
-          setPendingItemId(null)
-        })
     },
     [readPending, setPendingItemId]
   )
@@ -179,24 +204,27 @@ export function useNativeChatFork(input: {
   useLayoutEffect(() => {
     forkableRef.current = forkableItemIds
   }, [forkableItemIds])
-  const forkLatest = useCallback((): NativeChatForkLatestOutcome => {
-    if (inFlight.current || readPending() !== null) {
-      return 'pending'
-    }
-    const { items, contextFloor, epoch } = latest.current
-    const throughItemId = nativeChatLatestForkItemId(items, {
-      contextFloorSequence: Math.max(
-        latestAgentSessionContextClearSequence(items),
-        agentSessionContextFloorSequence(contextFloor, epoch)
-      ),
-      forkableItemIds: nativeChatForkInventory(items).forkableItemIds
-    })
-    if (!throughItemId) {
-      return 'none'
-    }
-    request(throughItemId)
-    return 'started'
-  }, [readPending, request])
+  const forkLatest = useCallback(
+    (name?: string): NativeChatForkLatestOutcome => {
+      if (inFlight.current || readPending() !== null) {
+        return 'pending'
+      }
+      const { items, contextFloor, epoch } = latest.current
+      const throughItemId = nativeChatLatestForkItemId(items, {
+        contextFloorSequence: Math.max(
+          latestAgentSessionContextClearSequence(items),
+          agentSessionContextFloorSequence(contextFloor, epoch)
+        ),
+        forkableItemIds: nativeChatForkInventory(items).forkableItemIds
+      })
+      if (!throughItemId) {
+        return 'none'
+      }
+      request(throughItemId, undefined, name)
+      return 'started'
+    },
+    [readPending, request]
+  )
   const supportKind = support.kind
   const fork = support.kind === 'known' ? support.fork : undefined
   const inheritedOriginal = support.kind === 'known' && support.inheritedOriginal === true
@@ -210,7 +238,10 @@ export function useNativeChatFork(input: {
   )
   return useMemo(
     () =>
-      supportKind === 'none' || !input.worktreeId || !isTuiAgent(input.agent)
+      supportKind === 'none' ||
+      !input.worktreeId ||
+      !isTuiAgent(input.agent) ||
+      isTemporarySideChatSessionId(input.sessionId)
         ? undefined
         : {
             ...rowAction,
@@ -226,6 +257,7 @@ export function useNativeChatFork(input: {
       forkLatest,
       inheritedThroughSequence,
       input.agent,
+      input.sessionId,
       input.worktreeId,
       rowAction,
       supportKind

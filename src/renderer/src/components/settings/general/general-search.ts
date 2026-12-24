@@ -13,6 +13,7 @@ import { getGeneralSupportSearchEntries } from './general-support-search'
 import {
   getAutomaticUpdatesSearchEntry,
   getCheckForUpdatesSearchEntry,
+  getForkUpdateSearchEntry,
   getRemoteServerUpdatesSearchEntry,
   getUpdateDelaySearchEntry
 } from '../updates/updates-search'
@@ -217,7 +218,8 @@ export function getGeneralUpdateSearchEntries(
     ...(includeAutomaticUpdates ? [getAutomaticUpdatesSearchEntry()] : []),
     getCheckForUpdatesSearchEntry(),
     ...(includeUpdateDelay ? [getUpdateDelaySearchEntry()] : []),
-    ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : [])
+    ...(includeRemoteServerUpdates ? [getRemoteServerUpdatesSearchEntry()] : []),
+    ...(isWebClientLocation() ? [] : [getForkUpdateSearchEntry()])
   ]
 }
 

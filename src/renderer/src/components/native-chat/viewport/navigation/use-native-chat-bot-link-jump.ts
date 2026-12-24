@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { useAppStore } from '@/store'
 import {
   useBotLinkItemTarget,
   consumeBotLinkItem
@@ -32,7 +33,13 @@ export function useNativeChatBotLinkJump({
   scrollToBottom: () => void
 }): void {
   const linkTarget = useBotLinkItemTarget((state) =>
-    isVisible && ready && state.target?.sessionId === sessionId ? state.target : null
+    isVisible &&
+    ready &&
+    state.target?.sessionId === sessionId &&
+    (!state.target.delivery ||
+      (useAppStore.getState().activeWorkspaceExecutionHostId ?? 'local') === 'local')
+      ? state.target
+      : null
   )
   // Drop a prior fold before the landing effect sees rows that drew with this link.
   useLayoutEffect(() => {
@@ -49,17 +56,20 @@ export function useNativeChatBotLinkJump({
         scrollToBottom()
         return
       }
-      startHistoryJump({ kind: 'item', id: itemId }, (result) => {
-        if (useBotLinkItemTarget.getState().target !== linkTarget) {
-          return
+      startHistoryJump(
+        { kind: 'item', id: itemId, ...(linkTarget.delivery ? { highlight: true } : {}) },
+        (result) => {
+          if (useBotLinkItemTarget.getState().target !== linkTarget) {
+            return
+          }
+          consumeBotLinkItem(linkTarget)
+          if (result === 'missing' || result === 'failed' || result === 'budget-exhausted') {
+            releaseHistory()
+            scrollToBottom()
+            toast.info(translate('nativeChat.linkedMessageMissing', "Couldn't find that message."))
+          }
         }
-        consumeBotLinkItem(linkTarget)
-        if (result === 'missing' || result === 'failed' || result === 'budget-exhausted') {
-          releaseHistory()
-          scrollToBottom()
-          toast.info(translate('nativeChat.linkedMessageMissing', "Couldn't find that message."))
-        }
-      })
+      )
     }
   }, [linkTarget, startHistoryJump, beginNavigation, releaseHistory, scrollToBottom])
 }

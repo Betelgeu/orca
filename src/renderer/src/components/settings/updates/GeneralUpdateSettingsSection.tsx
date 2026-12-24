@@ -12,6 +12,7 @@ import { GeneralRemoteServerUpdates } from './GeneralRemoteServerUpdates'
 import { ReleaseChannelSection } from './ReleaseChannelSection'
 import { UpdateDelaySetting } from './UpdateDelaySetting'
 import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
+import { ForkUpdateSettingsSection } from './ForkUpdateSettingsSection'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useNow } from '@/lib/window-activity/use-now'
 import {
@@ -182,6 +183,7 @@ export function GeneralUpdateSettingsSection({
         <AutomaticUpdatesSetting appVersion={appVersion} forceVisible={showAllRows} />
       )}
       {showUpdateDelay ? <UpdateDelaySetting forceVisible={showAllRows} /> : null}
+      {isWebClientLocation() ? null : <ForkUpdateSettingsSection />}
       {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates forceVisible={showAllRows} />
     </SettingsGroup>

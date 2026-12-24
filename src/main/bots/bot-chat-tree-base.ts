@@ -105,6 +105,7 @@ export type BotChatBaseChat = Pick<
   BotChatTreeChat,
   'chatId' | 'origin' | 'originLabel' | 'lastActiveAt' | 'preview' | 'liveSessionId' | 'closed'
 > & {
+  forkSourceId?: string
   /** The owner's Home Chat: owner-only work (extras, handed workspaces) binds to it alone. */
   home: boolean
   /** Whose Home Chat it is, the owner's or a teammate's; absent for any other chat. Host-internal:
@@ -205,6 +206,7 @@ function botChatBaseChatOfRow(
   const preview = botChatPreviewText(row.lastSaid ?? row.lastAsked ?? '')
   return {
     chatId: row.id,
+    ...(root?.forkedFrom ? { forkSourceId: build.rootOf(root.forkedFrom.sessionId) } : {}),
     home: ownerHome,
     ...(worker ? { worker } : {}),
     ...(row.homeOf ? { whoseHome: row.homeOf } : {}),

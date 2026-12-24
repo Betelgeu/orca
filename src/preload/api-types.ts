@@ -10,12 +10,16 @@ import type {
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
 } from './api/agent-accounts/agent-account-api'
+import type { AgyPowertoolsApi } from './api/antigravity/agy-powertools-bridge'
+import type { HtmlLibraryApi } from '../shared/html-library/html-library'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
 import type {
+  AntigravityUsageApi,
   ClaudeUsageApi,
   CodexUsageApi,
+  CursorUsageApi,
   MuseUsageApi,
   OpenCodeUsageApi,
   RateLimitsApi
@@ -146,6 +150,8 @@ export type PreloadApi = {
   claudeAccounts: ClaudeAccountsApi
   /** Absent from the web client, whose host's own window moves the host's terminals. */
   antigravityAccounts?: AntigravityAccountsApi
+  agyPowertools?: AgyPowertoolsApi
+  htmlLibrary?: HtmlLibraryApi
   cli: CliApi
   orcaUninstall: OrcaUninstallApi
   codexConfigSync: CodexConfigSyncApi
@@ -185,6 +191,8 @@ export type PreloadApi = {
   codexUsage: CodexUsageApi
   openCodeUsage: OpenCodeUsageApi
   museUsage: MuseUsageApi
+  antigravityUsage: AntigravityUsageApi
+  cursorUsage: CursorUsageApi
   aiVault: AiVaultApi
   nativeChat: NativeChatApi
   fs: FilesystemApi['fs']

@@ -41,6 +41,17 @@ import {
 } from './antigravity-usage-error'
 import { parseAntigravityUsageStdout, stdoutShowsModelTurn } from './antigravity-usage-response'
 import { runWindowsAntigravityProbe } from './antigravity-usage-windows'
+import type {
+  AntigravityVersionProbeResult,
+  AntigravityVersionCheck,
+  HostAntigravityRunner
+} from './antigravity-usage-host-types'
+export type {
+  AntigravityVersionProbeResult,
+  AntigravityVersionCheck,
+  HostAntigravityRunner,
+  HostAntigravityRunOptions
+} from './antigravity-usage-host-types'
 
 const MAX_CACHED_HOST_VERSIONS = 16
 // Warm agy /usage reads take ~2.1–2.6s; skip failover spawns that cannot finish before the deadline.
@@ -153,25 +164,11 @@ async function hostBinaryFingerprint(program: string): Promise<string | null> {
   }
 }
 
-export type AntigravityVersionProbeResult = {
-  code: number | null
-  signal?: NodeJS.Signals | null
-  stdout: string
-  stderr: string
-  timedOut: boolean
-  proxyError?: string
-  sawModelTurn?: boolean
-}
-
 function emptyProbeResult(
   overrides: Partial<AntigravityVersionProbeResult> = {}
 ): AntigravityVersionProbeResult {
   return { code: null, signal: null, stdout: '', stderr: '', timedOut: false, ...overrides }
 }
-
-export type AntigravityVersionCheck =
-  | { supported: true; version: string }
-  | { supported: false; version: string | null }
 
 /** Skip repeat `agy --version` spawns while the host binary stat fingerprint is unchanged. */
 export async function verifyHostAntigravityVersion(
@@ -204,20 +201,6 @@ export async function verifyHostAntigravityVersion(
     runnerCache.set(fingerprint, version)
   }
   return { supported: true, version }
-}
-
-export type HostAntigravityRunOptions = { env?: NodeJS.ProcessEnv; cwd?: string }
-
-export type HostAntigravityRunner = {
-  homePath: string
-  env: NodeJS.ProcessEnv
-  platform: NodeJS.Platform
-  run: (
-    args: readonly string[],
-    timeoutMs: number,
-    options?: HostAntigravityRunOptions
-  ) => Promise<AntigravityVersionProbeResult>
-  verifyVersion: () => Promise<AntigravityVersionCheck>
 }
 
 export async function prepareHostAntigravityRunner(
@@ -322,5 +305,12 @@ export async function prepareHostAntigravityRunner(
     verifyHostAntigravityVersion(program, runCommand, () =>
       runWithEnv(ANTIGRAVITY_VERSION_ARGS, ANTIGRAVITY_VERSION_TIMEOUT_MS, env)
     )
-  return { homePath: resolveAntigravityHostHome(env, platform), env, platform, run, verifyVersion }
+  return {
+    program,
+    homePath: resolveAntigravityHostHome(env, platform),
+    env,
+    platform,
+    run,
+    verifyVersion
+  }
 }

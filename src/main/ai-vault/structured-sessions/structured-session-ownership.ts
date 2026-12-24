@@ -1,4 +1,5 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
+import { isTemporarySideChatSessionId } from '../../../shared/native-chat/temporary-side-chat'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -85,7 +86,7 @@ export function projectStructuredAiVaultSessions(
           ? []
           : [{ row: session, ownership, filePath: session.filePath }]
       }
-      if (!opensChat(ownership.provider)) {
+      if (isTemporarySideChatSessionId(ownership.sessionId) || !opensChat(ownership.provider)) {
         return []
       }
       const row = {
@@ -150,7 +151,7 @@ export function projectStructuredAiVaultSearchResponse(
           ? []
           : [{ row: redactForTransport(hit, transport), ownership, filePath }]
       }
-      if (!opensChat(ownership.provider)) {
+      if (isTemporarySideChatSessionId(ownership.sessionId) || !opensChat(ownership.provider)) {
         return []
       }
       const { resumeCommand: _resumeCommand, ...owned } = hit

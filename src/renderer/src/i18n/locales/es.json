@@ -23965,7 +23965,6 @@
         "commandDescription": "Crear una rama de este chat desde su última respuesta",
         "commandWorking": "No se puede crear una rama mientras {{agent}} responde. Vuelve a ejecutar /fork cuando termine.",
         "commandNothing": "Todavía no hay ninguna respuesta desde la que crear una rama.",
-        "commandTakesNoText": "Envía /fork solo y luego escribe en el chat nuevo.",
         "mark": "Rama ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "Rama: {{name}}",

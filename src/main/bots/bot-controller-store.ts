@@ -61,6 +61,17 @@ export async function persistBotStore(store: BotStore): Promise<void> {
   await store.flushPendingOrThrowAsync?.({ drainToStableGeneration: false, trackedOnly: true })
 }
 
+export async function saveBotEdit(
+  store: BotStore,
+  bot: Bot,
+  updates: BotHostUpdates
+): Promise<void> {
+  store.saveBot(bot)
+  if (updates.chatPresentationEdit !== undefined || updates.onlyShowPinnedChats !== undefined) {
+    await persistBotStore(store)
+  }
+}
+
 function isBotStore(store: RuntimeStore | null): store is RuntimeStore & BotStore {
   return Boolean(
     store?.getBots &&

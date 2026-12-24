@@ -21,6 +21,7 @@ import { DISCORD_SNOWFLAKE_PATTERN } from '../connector-bot-discord-contract'
 import { BOT_AGENTS } from './bot-agents'
 import { TELEGRAM_NUMERIC_ID_PATTERN } from '../connector-bot-telegram-contract'
 import { LarkRegionSchema } from '../connector-bot-lark-contract'
+import { BotChatPresentationSchema } from './bot-chat-management'
 
 export { BOT_AGENTS, BOT_HELD_BACK_AGENTS } from './bot-agents'
 
@@ -245,6 +246,8 @@ export const BotSchema = lazyZodSchema(() =>
     chatStartedAt: z.number().optional().catch(undefined),
     /** The agent its Chat belongs to; an in-chat harness switch never changes it. Older hosts drop it. */
     chatAgent: z.enum(BOT_AGENTS).optional().catch(undefined),
+    chatPresentation: z.record(z.string(), BotChatPresentationSchema).optional().catch(undefined),
+    onlyShowPinnedChats: z.boolean().optional().catch(undefined),
     /** Look around, once changed; absent is on with the defaults. Older hosts drop it. */
     // A malformed value reads as unset rather than losing the whole bot.
     lookAround: BotLookAroundSchema.optional().catch(undefined),

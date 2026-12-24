@@ -1,4 +1,4 @@
-// Reads of a host file outside every workspace, under the host's file grant.
+// Preview reads under a host-file or HTML snapshot grant.
 import {
   DOC_PREVIEW_FILE_CHANGED_MESSAGE,
   DOC_PREVIEW_MAX_BINARY_BYTES,
@@ -7,6 +7,8 @@ import {
   isDocPreviewHtmlPath
 } from '../../../shared/document-preview/doc-preview-file-access'
 import { MAX_FILE_RANGE_READ_BYTES } from '../../../shared/file-content/file-range-read'
+import { htmlLibrarySnapshotHash } from '../../../shared/html-library/html-library'
+import { getHtmlLibrary } from '../../html-library/html-library-profile'
 import {
   REMOTE_PREVIEW_UPDATE_REQUIRED_MESSAGE,
   RemotePreviewGrantLapsedError,
@@ -26,6 +28,22 @@ import {
   type DocPreviewMediaSource,
   type PagedDocPreviewFile
 } from './doc-preview-ranged-read'
+
+export async function readHtmlLibrarySnapshotGrant(
+  grant: DocPreviewGrant,
+  relativePath: string
+): Promise<Buffer | null> {
+  const hash = htmlLibrarySnapshotHash(`${grant.root}/${relativePath}`)
+  if (!hash || grant.entryRelativePath !== relativePath) {
+    return null
+  }
+  try {
+    const { html } = await getHtmlLibrary().read(hash)
+    return Buffer.from(html, 'utf8')
+  } catch {
+    return null
+  }
+}
 
 /** An audio/video file outside every workspace, read by range under the host's file grant. */
 export async function openGrantedDocPreviewMedia(

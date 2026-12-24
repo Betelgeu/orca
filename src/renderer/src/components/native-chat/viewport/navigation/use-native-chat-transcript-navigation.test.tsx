@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   targetBotLinkItem,
+  targetDeliveryMessage,
   useBotLinkItemTarget
 } from '@/lib/agent-session/open/bot-link-item-target'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
@@ -227,6 +228,26 @@ it('abandons the pending fold as soon as an item link starts paging', async () =
 
   await act(async () => chat.resolveHistory())
   await waitFor(() => expect(chat.activate).toHaveBeenCalledExactlyOnceWith(older.id))
+})
+
+it('marks the delivery row only after older history has actually landed without selecting an approval prompt', async () => {
+  const chat = mountNavigation()
+  await act(async () => {
+    targetBotLinkItem('another-chat', 'pending-approval')
+    targetDeliveryMessage('bot-home', older.id)
+  })
+  expect(document.querySelector('[data-native-chat-delivery-landed]')).toBeNull()
+  expect(useBotLinkItemTarget.getState().prompt).toEqual({
+    sessionId: 'another-chat',
+    itemId: 'pending-approval'
+  })
+  await act(async () => chat.resolveHistory())
+  await waitFor(() =>
+    expect(
+      chat.view.getByText('Loaded history').hasAttribute('data-native-chat-delivery-landed')
+    ).toBe(true)
+  )
+  expect(useBotLinkItemTarget.getState().target).toBeNull()
 })
 
 it('keeps the folded jump when the visual consumes the wheel', async () => {

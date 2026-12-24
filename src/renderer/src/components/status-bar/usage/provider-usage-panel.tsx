@@ -151,8 +151,10 @@ export function ProviderPanel({
         )}
         <div className={mutedClass}>
           {antigravityChatBillingSource(p.usageMetadata?.chatBilledMethod, t)?.detail ||
-            formatRateLimitUserFacingError(p.error, t) ||
-            t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable')}
+            (p.provider === 'antigravity' && p.error
+              ? getProviderUsageErrorMessage(p, t)
+              : formatRateLimitUserFacingError(p.error, t) ||
+                t('auto.components.status.bar.tooltip.1292d4f2ee', 'Unavailable'))}
         </div>
       </div>
     )
@@ -183,6 +185,7 @@ export function ProviderPanel({
   }
 
   const hasOwnStatusCopy =
+    p.provider === 'antigravity' ||
     p.usageMetadata?.refreshNeedsGhSetup ||
     (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token')
   const updatedAt = p.updatedAt

@@ -24621,7 +24621,6 @@
         "commandDescription": "Créer une branche de ce chat à partir de sa dernière réponse",
         "commandWorking": "Impossible de créer une branche pendant que {{agent}} répond. Relancez /fork quand la réponse est terminée.",
         "commandNothing": "Il n’y a pas encore de réponse à partir de laquelle créer une branche.",
-        "commandTakesNoText": "Envoyez /fork seul, puis écrivez dans le nouveau chat.",
         "mark": "Branche ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "Branche : {{name}}",

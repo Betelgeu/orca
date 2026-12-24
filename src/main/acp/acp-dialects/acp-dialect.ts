@@ -27,7 +27,7 @@ import type {
   StructuredAgentListedSelection,
   StructuredAgentSwitchedEffort
 } from '../../native-chat/agent-session-wire/providers/structured-agent-definition'
-import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
+import type { AcpAdvertisedEfforts, AcpModelVariantFamilies } from './acp-model-family-dialect'
 import type {
   AvailableCommand,
   CompactionUpdate,
@@ -46,41 +46,6 @@ export const pendingAcpResolution = {
   resolvedBy: null,
   resolvedAt: null
 } as const
-
-export type AcpAdvertisedEfforts = Pick<
-  AgentSessionModelOption,
-  | 'efforts'
-  | 'chatEfforts'
-  | 'effortsKnown'
-  | 'defaultEffort'
-  | 'declaredDefaultEffort'
-  | 'levelVariants'
->
-
-type AcpListedModel = { id: string; label: string; description?: string }
-export type AcpListedModelChoice = AcpListedModel & { levelVariants?: true }
-
-export type AcpModelVariantFamilies = {
-  collapseChoices(models: readonly AcpListedModelChoice[]): AcpListedModelChoice[]
-  splitCurrent(
-    modelId: string,
-    rawModels: readonly AcpListedModelChoice[]
-  ): { model: string; effort: string } | null
-  resolveModelId(
-    family: string,
-    effort: string | undefined,
-    rawModels: readonly AcpListedModelChoice[],
-    currentRawModel?: string
-  ): string | null
-  efforts(
-    family: string,
-    rawModels: readonly AcpListedModelChoice[]
-  ): AcpAdvertisedEfforts | undefined
-  /** Pre-indexes variant efforts for all families in one pass when building a model menu. */
-  effortsByFamily?(
-    rawModels: readonly AcpListedModelChoice[]
-  ): ReadonlyMap<string, AcpAdvertisedEfforts>
-}
 
 export type AcpRequestPresentation = {
   body: ProviderTimelineRequestBody
@@ -444,6 +409,8 @@ export type AcpDialect = AcpDialectBase & {
   interactionModes?: Readonly<Record<AgentSessionInteractionMode, string>>
   /** Translate ACP `plan`, `plan_update` and `plan_removed` into structured task lists. */
   structuredPlanTasks?: true
+  /** Orca can fork this agent's conversation store locally even when ACP omits session/fork. */
+  nativeStoreFork?: true
 }
 
 export type AcpChildStops = { subagents: boolean; backgroundTasks: boolean }

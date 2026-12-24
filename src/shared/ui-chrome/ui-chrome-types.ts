@@ -108,7 +108,8 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'bot-automations',
   'bot-connectors',
   'bot-chats',
-  'bot-people'
+  'bot-people',
+  'html-library'
 ] as const
 export type StaticRightSidebarTab = (typeof STATIC_RIGHT_SIDEBAR_TABS)[number]
 export type RightSidebarTab =

@@ -4,6 +4,7 @@ import { useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { botUpdateMemberIds } from '../../conversation/slots/native-chat-bot-chat-folds'
+import { markNativeChatDeliveryLanding } from '../../messages/rows/native-chat-row-landing-ring'
 
 export type NativeChatRailJump = {
   messageId: string
@@ -165,6 +166,13 @@ export function useNativeChatRailJumpLanding({
       return memberSelector ? (row?.querySelector<HTMLElement>(memberSelector) ?? null) : row
     }
     const finish = (target: HTMLElement | null): void => {
+      if (target && railJump.highlight && !railJump.signal.aborted) {
+        const row =
+          target.querySelector<HTMLElement>(
+            `[data-native-chat-message-id="${CSS.escape(railJump.messageId)}"]`
+          ) ?? target
+        markNativeChatDeliveryLanding(row)
+      }
       if (target && memberId) {
         target.focus({ preventScroll: true })
       }

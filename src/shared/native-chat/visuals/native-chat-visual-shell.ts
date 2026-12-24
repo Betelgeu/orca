@@ -220,8 +220,8 @@ export function buildNativeChatVisualDocument(args: {
   theme: NativeChatVisualTheme
   /** Only true when no local host images were resolved for this page; defaults false (fail-closed). */
   allowExternalOrigins?: boolean
+  fixedViewport?: boolean
 }): string {
-  const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   const allowExternal = args.allowExternalOrigins === true
   const scriptNonce = allowExternal ? null : newNativeChatVisualChannel()
   const csp = allowExternal
@@ -229,14 +229,14 @@ export function buildNativeChatVisualDocument(args: {
     : nativeChatVisualIsolatedCsp(scriptNonce ?? undefined)
   const scriptOpen = scriptNonce ? `<script nonce="${scriptNonce}">` : '<script>'
   return `<!doctype html>
-<html class="${scheme}">
+<html class="${args.theme.colorScheme === 'dark' ? 'dark' : 'light'}">
 <head>
 <meta charset="utf-8">
 ${INERT_BASE}
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
-<style>${BASE_CSS}</style>
+<style>${args.fixedViewport ? visualBaseCss(false) : BASE_CSS}</style>
 ${scriptOpen}${bootstrapScript(args.channel)}</script>
 </head>
 ${args.html}`

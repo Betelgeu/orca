@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Power } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ActivityBarPosition } from '../../../../../shared/ui-chrome/ui-chrome-types'
@@ -96,9 +96,19 @@ export function ActivityBarPositionMenu({
     }
   }
   const [disabling, setDisabling] = useState(false)
+  const handingOffFocus = useRef(false)
   const canHide = Boolean(selected?.pluginKey && !hidden.includes(selected.id))
   return (
-    <ContextMenuContent data-activity-bar-menu="">
+    <ContextMenuContent
+      data-activity-bar-menu=""
+      onCloseAutoFocus={(event) => {
+        // Hiding owns the focus handoff; delayed menu restoration must not take focus back.
+        if (handingOffFocus.current) {
+          handingOffFocus.current = false
+          event.preventDefault()
+        }
+      }}
+    >
       {selected && (showMoves || canHide) && (
         <>
           {showMoves && (
@@ -122,6 +132,7 @@ export function ActivityBarPositionMenu({
             <ContextMenuItem
               onSelect={() => {
                 const neighbour = shown[shownIndex + 1] ?? shown[shownIndex - 1]
+                handingOffFocus.current = true
                 if (activeTab === selected.id) {
                   if (neighbour) {
                     selectTab(neighbour.id)

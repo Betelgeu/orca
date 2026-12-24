@@ -24763,7 +24763,6 @@
         "commandDescription": "從最新回覆建立此聊天的分支",
         "commandWorking": "{{agent}} 回覆期間無法建立分支。回覆結束後，請再次執行 /fork。",
         "commandNothing": "目前還沒有可建立分支的回覆。",
-        "commandTakesNoText": "請單獨傳送 /fork，然後在新聊天中輸入。",
         "mark": "分支 ·",
         "markedName": "{{mark}} {{name}}",
         "accessibleName": "分支：{{name}}",

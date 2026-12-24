@@ -18,6 +18,7 @@ import { type BotCancelledWait, withBotCancelledWait } from '../bots/bot-cancell
 import { withUnrecordedBotHomeAgents } from '../bots/bot-home-of'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
 import type { BotCreate, BotDelete, BotUpdate } from './bots-lifecycle-params'
+import { editBotChatPresentation } from '../bots/bot-chat-management'
 
 export * from './bots-lifecycle-params'
 
@@ -36,6 +37,12 @@ export const BotChatTreeRead = lazyZodSchema(() =>
   })
 )
 export type BotChatTreeParams = z.infer<typeof BotChatTreeRead>
+
+export const BotClearUnpinnedChats = lazyZodSchema(() =>
+  z
+    .object({ botId: requiredString('Missing bot id'), chatIds: z.array(z.string().min(1)) })
+    .strict()
+)
 
 /** Every chat and worker of the bot matched on its host: names, last messages and, with the session
  *  index on, conversation text. */
@@ -240,9 +247,13 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     cancelledWait,
     lookAtRevision,
     lookAtEpoch,
+    chatPresentationEdit,
     ...rest
   } = updates
   const next: Bot = { ...bot, ...rest }
+  if (chatPresentationEdit) {
+    next.chatPresentation = editBotChatPresentation(bot.chatPresentation, chatPresentationEdit)
+  }
   if (projectId === null) {
     delete next.projectId
   } else if (projectId !== undefined) {

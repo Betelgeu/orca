@@ -48,6 +48,12 @@ import {
 const NO_IMAGES: readonly string[] = []
 const NOT_COMPOSING = (): boolean => false
 
+export function nativeChatDockedEditorHeight(hasImages: boolean): string {
+  return hasImages
+    ? 'max-h-[min(clamp(calc(8lh+0.5rem),calc(50cqh-var(--spacing)*25),calc(20lh+0.5rem)),max(3rem,calc(60cqh-var(--spacing)*42.5)))]'
+    : 'max-h-[min(clamp(calc(8lh+0.5rem),calc(50cqh-var(--spacing)*25),calc(20lh+0.5rem)),max(3rem,calc(60cqh-var(--spacing)*25)))]'
+}
+
 // `initialValue` only seeds the editor at mount; keep the other props referentially stable or this memo stops helping.
 export const NativeChatPromptEditor = memo(
   NativePromptEditor,

@@ -26,6 +26,7 @@ import { opensClaudeParentConversation } from '@/lib/agent-session/navigation/cl
 import { IdleChildAgentGroupRow } from './worktree-card-idle-child-agents'
 import type { AgentChildren } from '@/store/slices/agent-status/projection/agent-row-display-model'
 import type { DashboardAgentRow as AgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
+import { WorktreeForkGroups } from './WorktreeForkGroups'
 
 const stopBubble = (event: React.SyntheticEvent) => event.stopPropagation()
 type Props = {
@@ -220,18 +221,13 @@ const AgentBranches = React.memo(function AgentBranches({
   timerActive: boolean
   root?: boolean
 }) {
-  return (
-    <>
-      {keysToRender.map((key) => (
-        <AgentBranch
-          key={key}
-          paneKey={key}
-          context={context}
-          timerActive={timerActive}
-          root={root}
-        />
-      ))}
-    </>
+  const row = (key: string) => (
+    <AgentBranch key={key} paneKey={key} context={context} timerActive={timerActive} root={root} />
+  )
+  return root ? (
+    <WorktreeForkGroups keys={keysToRender} context={context} row={row} />
+  ) : (
+    <>{keysToRender.map(row)}</>
   )
 })
 const AgentBranch = React.memo(function AgentBranch({

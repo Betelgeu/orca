@@ -33,6 +33,7 @@ import { useAntigravityChatAuth } from '../../../provider-accounts/use-antigravi
 import { useAntigravityChatSignInControls } from '../../../provider-accounts/use-antigravity-chat-sign-in'
 import { ChatUnavailableOnWindowsNote } from '../../../agent/launch-settings/AgentChatChoiceControls'
 import { structuredChatUnavailableOnPlatform } from '../../../../../../shared/agent-session/capabilities/structured-chat-platform-support'
+import { AntigravityPowertoolsEntry } from './AntigravityPowertoolsSubPage'
 import { useOnLaterChange } from './use-on-later-change'
 import { useAntigravityAccountRun } from './use-antigravity-account-run'
 import {
@@ -62,7 +63,8 @@ export function AntigravityAccountsSection({
   accountUsage,
   inactiveReads,
   renameHostLabel,
-  ownerPlatform
+  ownerPlatform,
+  onOpenPowertools
 }: {
   owner: RuntimeClientTarget
   accountSwitchingEnabled: boolean
@@ -75,6 +77,7 @@ export function AntigravityAccountsSection({
   inactiveReads?: Parameters<typeof agyAccountView>[3]
   renameHostLabel: string | null
   ownerPlatform?: string | null
+  onOpenPowertools?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const name = t('accounts.antigravity.title', 'Antigravity')
@@ -404,6 +407,7 @@ export function AntigravityAccountsSection({
         />
       ) : null}
       {chats && !chatsHere && showSetup ? <ChatUnavailableOnWindowsNote label={name} /> : null}
+      {onOpenPowertools && <AntigravityPowertoolsEntry onOpen={onOpenPowertools} />}
     </AccountProvider>
   )
 }

@@ -17,6 +17,20 @@ export const NEEDS_YOU_COVERING_INDEXES_SQL = `
     WHERE status = 'needs_you' AND snoozed_until IS NOT NULL;
 `
 
+// Indexes only, applied on every open rather than as a step: a step would make this file read-only
+// to the previous release. Cross-bot queries read live items of one status from the index alone.
+export const BOT_ITEMS_INDEX_SQL = `
+  DROP INDEX IF EXISTS idx_items_needs_you;
+  ${NEEDS_YOU_COVERING_INDEXES_SQL}
+  CREATE INDEX IF NOT EXISTS idx_items_working ON items(uid) WHERE status = 'working';
+  CREATE INDEX IF NOT EXISTS idx_items_waiting ON items(wait_event, uid) WHERE status = 'waiting';
+  CREATE INDEX IF NOT EXISTS idx_items_planned_activity ON items(owner_bot_id, MAX(last_activity_at, COALESCE(snoozed_until, last_activity_at)) ASC, number ASC) WHERE status = 'planned';
+  CREATE INDEX IF NOT EXISTS idx_items_planned_owner_activity ON items(owner_bot_id, MAX(last_activity_at, COALESCE(snoozed_until, last_activity_at)) ASC, number ASC) WHERE status = 'planned' AND acts_for_accounts IS NULL;
+  CREATE INDEX IF NOT EXISTS idx_item_events_item_mail_owed
+    ON item_events(item_uid) WHERE mail = 'owed';
+  CREATE INDEX IF NOT EXISTS idx_item_events_waiting_check_back ON item_events(item_uid, id) WHERE kind = 'commented' AND json_extract(actor, '$.kind') = 'orca' AND json_extract(actor, '$.why') = 'check_back';
+`
+
 function ensureBotItemsReassignColumns(db: SyncDatabase): void {
   for (const [name, definition] of [
     ['assignee_kind', 'TEXT'],

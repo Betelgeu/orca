@@ -33,12 +33,11 @@ import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatPaging } from './BotChatRowControls'
 import { useBotOwnChatTree } from './use-bot-chat-tree'
 import { useBotForWorkspace } from './bot-workspace'
-import { BotPanelHeader } from './BotPanelHeader'
-import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
-import { updateBotReporting } from './bot-update-reporting'
-import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
+import { OfflineBotPanelHeader } from './BotPanelHeader'
 import { BotChatsSkeleton } from './BotChatsSkeleton'
 import { BotChatsPersonFilter } from './BotChatsPersonFilter'
+import { BotClearUnpinnedButton } from './BotClearUnpinnedButton'
+import { botChatWithPresentation } from '../../../../shared/bots/bot-chat-management'
 import { botPersonPickName, useBotPeoplePick } from './BotPersonPickItems'
 import {
   botChatPickParam,
@@ -51,16 +50,6 @@ const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMe
 
 const NOTE = 'px-2 pt-1 text-2xs text-muted-foreground [overflow-wrap:anywhere]'
 const HEADING = 'px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground'
-
-/** Activity's header, for a bot whose server is down: it says why the tab's actions are off. */
-function OfflineHeader({ bot }: { bot: Bot }): React.JSX.Element {
-  const now = useBotNow(bot)
-  const needsYou = useBotNeedsYouCount(bot, now)
-  const picture = useBotPictureSetting(bot, (updates) => updateBotReporting(bot, updates))
-  return (
-    <BotPanelHeader bot={bot} now={{ needsYou, working: now.working }} picture={picture} offline />
-  )
-}
 
 /** Why this bot's chats couldn't be listed. */
 function ChatsReadNote({ retry }: { retry: () => void }): React.JSX.Element {
@@ -186,7 +175,9 @@ export function BotChatsTab({
       : t('bots.chats.search', 'Search chats and workers')
 
   // A search lists the chats it found by their own words, then the workers it found by title.
-  const chatHits = found.filter((hit) => hit.matches === null)
+  const chatHits = found
+    .filter((hit) => hit.matches === null)
+    .map((hit) => ({ ...hit, chat: botChatWithPresentation(hit.chat, bot.chatPresentation) }))
   const workerHits = found.flatMap(({ chat, matches }) =>
     matches
       ? [...chat.running, ...chat.finished]
@@ -203,11 +194,11 @@ export function BotChatsTab({
         {/* Outside the fieldset, so its settings open offline too and say what's unavailable. */}
         {offline ? (
           <div className="px-2 pb-2">
-            <OfflineHeader bot={bot} />
+            <OfflineBotPanelHeader bot={bot} />
           </div>
         ) : null}
-        <div className="shrink-0 px-2.5 pb-2">
-          <div ref={searchField} className="relative min-w-0">
+        <div className="flex shrink-0 items-center gap-1 px-2.5 pb-2">
+          <div ref={searchField} className="relative min-w-0 flex-1">
             <span className="pointer-events-none absolute top-1/2 left-2.5 flex size-3.5 -translate-y-1/2 text-muted-foreground">
               <Search
                 className={cn(
@@ -281,6 +272,12 @@ export function BotChatsTab({
               />
             ) : null}
           </div>
+          <BotClearUnpinnedButton
+            bot={bot}
+            tree={tree}
+            offline={offline}
+            workspaceId={workspaceId}
+          />
         </div>
         <div
           ref={scroller}
@@ -310,6 +307,7 @@ export function BotChatsTab({
             ) : null}
             <BotChatRows
               hits={chatHits}
+              forkScope={searching ? undefined : bot}
               renderChat={(chat, underNewerRun) => (
                 <BotChatTreeGroup
                   bot={bot}

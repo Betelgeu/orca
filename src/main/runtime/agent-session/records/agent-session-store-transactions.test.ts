@@ -84,6 +84,36 @@ async function liveChat(
   })
 }
 
+it('reopens a session with retired metadata without discarding the record or its operation', async () => {
+  const store = await openTestAgentSessionRecordStore(root)
+  const original = await liveChat(store, 'chat-tag-0001')
+  await closeTestAgentSessionRecordStores()
+  await withTestAgentSessionDatabase(root, (db) =>
+    db
+      .prepare(`UPDATE agent_session_records SET record_json = json_set(record_json,
+      '$.tags', json('["design"]'), '$.tagSources', json('[{"tag":"design","source":"manual"}]'),
+      '$.suppressedTags', json('["draft"]')) WHERE session_id = ?`)
+      .run(original.sessionId)
+  )
+  const reopened = await openTestAgentSessionRecordStore(root)
+  expect(reopened.getRecord(original.sessionId)).toMatchObject({
+    sessionId: original.sessionId,
+    providerHandleChain: original.providerHandleChain,
+    lease: { runtimeFence: original.lease.runtimeFence },
+    tags: ['design'],
+    suppressedTags: ['draft']
+  })
+  await reopened.setConversationName(original.sessionId, 'Still readable')
+  await closeTestAgentSessionRecordStores()
+  const after = await openTestAgentSessionRecordStore(root, { mode: 'observe' })
+  expect(after.getRecord(original.sessionId)).toMatchObject({
+    conversationName: 'Still readable',
+    tags: ['design'],
+    tagSources: [{ tag: 'design', source: 'manual' }],
+    suppressedTags: ['draft']
+  })
+})
+
 describe('a receipt', () => {
   const operationId = `${NOW}-${'7'.repeat(32)}`
   const outcome = { status: 'succeeded' as const, sessionId: 'chat-a-0001' }

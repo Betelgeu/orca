@@ -1,3 +1,8 @@
+import {
+  AcpCopyAccountMismatchError,
+  assertLegacyAgyForkSource,
+  forkStagedAgyConversation
+} from './acp-agy-legacy-store-fork'
 import { agentConversationCopyRefusal } from '../../native-chat/conversation-adoption/agent-conversation-copy-error'
 import type { StructuredAgentSessionConversationCopyInput } from '../../native-chat/agent-session-wire/providers/structured-agent-session-conversation-copy-input'
 import { readOpenCodeForkCoverageViaWorker } from '../../ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn'
@@ -25,12 +30,6 @@ import { AgentCliInstallationError } from '../../native-chat/agent-launch/agent-
 import { acpProcessCwd } from '../launch/acp-launch-invocation'
 import type { AcpStructuredLaunch } from '../launch/acp-structured-launch-resolution'
 
-class AcpCopyAccountMismatchError extends Error {
-  constructor() {
-    super('Select the account this chat uses before opening its copy in a CLI.')
-  }
-}
-
 export const ACP_CONVERSATION_COPY_TIMEOUT_MS = 60_000
 
 export async function copyAcpConversation(
@@ -41,7 +40,7 @@ export async function copyAcpConversation(
   input: Pick<
     StructuredAgentSessionConversationCopyInput,
     'identity' | 'targetSessionId' | 'providerSessionId' | 'accountHome' | 'checkpoint'
-  >,
+  > & { title?: string },
   options: {
     timeoutMs?: number
     signal?: AbortSignal
@@ -137,10 +136,28 @@ export async function copyAcpConversation(
         }
       })
       options.track(connection)
-      const sessionId = await waitForPromiseWithSignal(
-        forkAdvertised(connection, input.providerSessionId, launch.cwd, deps.spec.agent),
-        signal
-      )
+      const initialized = await waitForPromiseWithSignal(connection.initialize(), signal)
+      observeAcpForkSupport(deps.spec.agent, initialized)
+      let sessionId: string
+      if (initialized.agentCapabilities?.sessionCapabilities?.fork != null) {
+        sessionId = await waitForPromiseWithSignal(
+          connection.forkSession(input.providerSessionId, launch.cwd),
+          signal
+        )
+      } else if (deps.spec.agent === 'antigravity' && copySlot?.slotDir) {
+        assertLegacyAgyForkSource(launch, input)
+        const closing = connection
+        connection = null
+        if (!(await closing.close().catch(() => false))) {
+          closeProven = false
+          throw new Error(
+            'Could not stop the copy process before rewriting the staged conversation.'
+          )
+        }
+        sessionId = await forkStagedAgyConversation(copySlot.slotDir, input, signal)
+      } else {
+        throw new AcpRpcError(-32601, 'session/fork is not advertised')
+      }
       await assertCopyAccountSelected(deps, input.accountHome, launch.env, signal)
       const providerSession = normalizeAgentProviderSession({ key: 'session_id', id: sessionId })
       if (!providerSession || providerSession.id !== sessionId) {
@@ -152,7 +169,7 @@ export async function copyAcpConversation(
       if (copySlot) {
         const closing = connection
         connection = null
-        if (!(await closing.close().catch(() => false))) {
+        if (closing && !(await closing.close().catch(() => false))) {
           closeProven = false
           deps.logger?.warn('ACP conversation copy child exit is unproven; retained for cleanup', {
             scope: 'acp-conversation-copy',
@@ -255,21 +272,6 @@ export async function copyAcpConversation(
       releaseWindow()
     }
   }
-}
-
-async function forkAdvertised(
-  connection: AcpStructuredConnection,
-  sessionId: string,
-  cwd: string,
-  agent: string
-): Promise<string> {
-  const initialized = await connection.initialize()
-  observeAcpForkSupport(agent, initialized)
-  const { agentCapabilities } = initialized
-  if (agentCapabilities?.sessionCapabilities?.fork == null) {
-    throw new AcpRpcError(-32601, 'session/fork is not advertised')
-  }
-  return connection.forkSession(sessionId, cwd)
 }
 
 /** Recheck the selected account at fork boundaries. */

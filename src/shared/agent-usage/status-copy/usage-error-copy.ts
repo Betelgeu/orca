@@ -1,10 +1,8 @@
 import type { UsageRateLimitMetadata } from '../rate-limits/rate-limit-types'
 import { getProviderDisplayName } from '../display/usage-provider-windows'
 import { describeOwnerNotSetUp, getOwnerNotSetUpLabel } from './owner-not-set-up-copy'
-import {
-  formatRateLimitUserFacingError,
-  getKnownRateLimitErrorKey
-} from './rate-limit-user-facing-error'
+import { formatRateLimitUserFacingError } from './rate-limit-user-facing-error'
+import { formatKimiSessionExpired } from './kimi-session-expired-copy'
 import {
   isCodexUsageSignInRequired,
   isCodexUsageUnavailable
@@ -20,6 +18,10 @@ import {
   isCodexUsageWaitingForCodex,
   isUsageWaitingForCli
 } from './usage-waiting-for-cli'
+import {
+  getAntigravityUsageErrorMessage,
+  getAntigravityUsageStatusLabel
+} from './antigravity-usage-error-copy'
 
 /** The fields the copy reads; strings stay open so a phone can pass a newer host's kind, which gets the generic copy. */
 export type UsageStatusCopySource = {
@@ -68,23 +70,6 @@ const USAGE_AUTH_ERROR_PATTERNS = [
 
 function isUsageAuthError(message: string | null): boolean {
   return Boolean(message && USAGE_AUTH_ERROR_PATTERNS.some((pattern) => pattern.test(message)))
-}
-
-const KIMI_SESSION_EXPIRED_KEYS: ReadonlySet<string> = new Set([
-  'auto.lib.rateLimits.errors.kimiSessionExpiredLocal',
-  'auto.lib.rateLimits.errors.kimiSessionExpiredWsl',
-  'auto.lib.rateLimits.errors.kimiSessionExpiredWslDefault'
-])
-
-/** Kimi's expired-session copy, which names where to run kimi (this computer or a WSL distro); null for other errors. */
-function formatKimiSessionExpired(p: UsageStatusCopySource, t: UsageCopyTranslate): string | null {
-  if (p.provider !== 'kimi') {
-    return null
-  }
-  const key = getKnownRateLimitErrorKey(p.error)
-  return key && KIMI_SESSION_EXPIRED_KEYS.has(key)
-    ? formatRateLimitUserFacingError(p.error, t)
-    : null
 }
 
 export { isClaudeUsageWaitingForClaude, isCodexUsageWaitingForCodex, isUsageWaitingForCli }
@@ -164,6 +149,10 @@ export function getProviderUsageStatusLabel(
   // No subscription is settled account state; refresh-failure copy would imply a fetch problem.
   if (p.usageMetadata?.failureKind === 'no-subscription') {
     return t('auto.components.status.bar.tooltip.usage.noSubscription.label', 'No subscription')
+  }
+  const antigravityStatusLabel = getAntigravityUsageStatusLabel(p, t)
+  if (antigravityStatusLabel) {
+    return antigravityStatusLabel
   }
   if (isUsageRateLimitError(p)) {
     return t('auto.components.status.bar.tooltip.7ad719c4bf', 'Limited')
@@ -311,6 +300,10 @@ export function getProviderUsageErrorMessage(
           'auto.components.status.bar.tooltip.minimax.expired.cookie',
           'MiniMax session cookie expired. Replace it in Settings.'
         )
+  }
+  const antigravityErrorMessage = getAntigravityUsageErrorMessage(p, t)
+  if (antigravityErrorMessage) {
+    return antigravityErrorMessage
   }
   if (isUsageAuthError(p.error)) {
     const name = getProviderDisplayName(p.provider)

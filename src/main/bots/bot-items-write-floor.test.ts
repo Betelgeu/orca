@@ -206,6 +206,42 @@ describe('items write floor', () => {
     reopened.dispose()
   })
 
+  it('opens the shipped v9 item database and preserves retired metadata on writes', () => {
+    const { path, uid } = itemsFile()
+    readFile(path, (db) => {
+      db.prepare(
+        'UPDATE items SET tags_json = \'["design"]\', tag_sources_json = \'[{"tag":"design","source":"manual"}]\', suppressed_tags_json = \'["draft"]\', tag_keys_json = \'["design"]\' WHERE uid = ?'
+      ).run(uid)
+      expect(db.pragma('user_version', { simple: true })).toBe(9)
+    })
+    const store = BotItemsStore.open(path)
+    try {
+      expect(store.readOnly).toBe(false)
+      expect(store.get(uid)?.title).toBe('Kept')
+      store.comment(uid, 'After retirement', BOT)
+      add(store, 'New item')
+      expect(store.events(uid, 0, 10).map((event) => event.data.text)).toContain('After retirement')
+    } finally {
+      store.dispose()
+    }
+    readFile(path, (db) => {
+      expect(db.pragma('user_version', { simple: true })).toBe(9)
+      expect(floorOf(db)).toBe(5)
+      expect(
+        db
+          .prepare(
+            'SELECT tags_json, tag_sources_json, suppressed_tags_json, tag_keys_json FROM items WHERE uid = ?'
+          )
+          .get(uid)
+      ).toEqual({
+        tags_json: '["design"]',
+        tag_sources_json: '[{"tag":"design","source":"manual"}]',
+        suppressed_tags_json: '["draft"]',
+        tag_keys_json: '["design"]'
+      })
+    })
+  })
+
   it("upgrades a v1.4.287 file with older rows reading as the owner's, and blocks v1.4.287 from writing a v6 file", () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-items-floor-'))
     dirs.push(dir)

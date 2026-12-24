@@ -175,7 +175,6 @@
 1 src/renderer/src/components/native-chat/links/previews/native-chat-github-link-preview.ts:wildcard
 1 src/renderer/src/components/native-chat/links/previews/native-chat-github-repo.ts:wildcard
 1 src/renderer/src/components/native-chat/messages/actions/NativeChatRowActionsProvider.tsx:wildcard
-1 src/renderer/src/components/native-chat/messages/actions/native-chat-side-chat-placement.ts:wildcard
 1 src/renderer/src/components/native-chat/messages/agent-senders/use-cross-host-sender-bot.ts:wildcard
 1 src/renderer/src/components/native-chat/messages/notices/use-native-chat-structured-pane-notices.ts:wildcard
 1 src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx:wildcard

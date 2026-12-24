@@ -1,5 +1,6 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
 import { Fragment } from 'react'
+import { Pin } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -31,6 +32,7 @@ import { BotChatPaging, BotChatRowEnd } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from './bot-session-open'
+import { HOME_CHAT_TITLE } from '../../../../shared/bots/bot-chat-tree-homes'
 
 /** A chat's second line in the picker, or just its preview when live state is shown elsewhere. */
 export function BotChatLine({
@@ -124,7 +126,6 @@ function BotChatPreview({
     </>
   )
 }
-
 const META = 'flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground tabular-nums'
 
 /** The preview line's end while workers wait or run: "N needs you" with its dot and "N running"
@@ -228,7 +229,10 @@ export function BotChatTreeGroup({
   const { workers, more, read } = chatsTabWorkers(chat, limit)
   const source = isConnectorChatOrigin(chat.origin) ? CONNECTOR_SOURCE_NAMES[chat.origin] : null
   // A side chat has no title until its first turn.
-  const title = chat.title || t('bots.chats.untitled', 'New chat')
+  const title =
+    chat.origin === 'home' && (!chat.title || chat.title === HOME_CHAT_TITLE)
+      ? t('bots.chats.home', 'Home Chat')
+      : chat.title || t('bots.chats.untitled', 'New chat')
   const chatName = [source, title].filter(Boolean).join(' · ')
   const label = useBotChatLabel(chat, title)
   const toggleFold = (): void => {
@@ -293,6 +297,12 @@ export function BotChatTreeGroup({
               >
                 {title}
               </span>
+              {chat.pinned ? (
+                <Pin
+                  aria-label={t('bots.chats.pinned', 'Pinned')}
+                  className="size-3 shrink-0 text-muted-foreground"
+                />
+              ) : null}
               {chat.unseen ? (
                 <span className="shrink-0 rounded border border-input px-1 text-[10px] leading-[14px] font-semibold text-foreground">
                   {t('bots.chats.newTag', 'New')}

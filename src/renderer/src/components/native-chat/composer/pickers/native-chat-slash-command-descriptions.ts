@@ -3,6 +3,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { localizeAntigravitySlashCommandDescription } from '../../../../../../shared/native-chat/input/commands/antigravity-slash-command-descriptions'
 import { stripUnsafeDisplayCharacters } from '../../../../../../shared/text/display-text-safety'
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
+import { ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-antigravity-slash-command-descriptions'
 import { CODEX_SLASH_COMMAND_DESCRIPTIONS } from './native-chat-codex-slash-command-descriptions'
 import {
   BUNDLED_SKILL_DESCRIPTIONS,
@@ -88,6 +89,7 @@ const SHARED_SLASH_COMMAND_DESCRIPTIONS: SlashCommandDescriptionCopy = {
 
 export const SLASH_COMMAND_DESCRIPTION_TABLES: readonly SlashCommandDescriptionCopy[] = [
   SHARED_SLASH_COMMAND_DESCRIPTIONS,
+  ANTIGRAVITY_SLASH_COMMAND_DESCRIPTIONS,
   CODEX_SLASH_COMMAND_DESCRIPTIONS,
   OMP_SLASH_COMMAND_DESCRIPTIONS,
   OPENCODE_SLASH_COMMAND_DESCRIPTIONS,

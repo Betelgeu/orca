@@ -117,6 +117,7 @@ export function closeableBotChat(
   const chatIds = [...matchIds]
   const backgroundRun = isBotBackgroundRun(runtime.lookAround, record)
   if (
+    chatIds.some((id) => bot.chatPresentation?.[id]?.pinned === true) ||
     botHomeOfSession(bot, rootId, createChatOrcaSessionIdResolver(store)) !== null ||
     isBotGroupMemberSession(sessionId) ||
     isBotGroupMemberSession(rootId) ||
@@ -252,7 +253,10 @@ export async function closeIdleFinishedChat(
   }
   const recheck = (): boolean => {
     const live = resolveLineageRunningSession(store, sessionId)
+    const currentBot = runtime.bots.list().find((entry) => entry.id === bot.id)
     return (
+      currentBot !== undefined &&
+      !chatIds.some((id) => currentBot.chatPresentation?.[id]?.pinned === true) &&
       live.kind === 'here' &&
       live.sessionId === sessionId &&
       // A reopen during the reads above keeps a task chat.

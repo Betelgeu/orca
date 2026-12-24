@@ -74,6 +74,8 @@ import {
   useBotItemsShownRead
 } from './items/use-bot-items-shown-list'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
+import { chatPaneKey } from '../../../../shared/agent-session/view/chat-pane-address'
 
 /** Focus after the panel shows Activity again: the gear that opened settings. */
 function focusGearAfterClose(panel: HTMLElement | null): void {
@@ -336,6 +338,13 @@ function BotActivityTab({
         disabled={offline}
         className={`contents ${search.open ? BOT_PANEL_STICKY_HEADER_SEARCH_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
       >
+        {!readOnly && !offline && bot.hostId === 'local' && bot.agent === 'antigravity' ? (
+          <AgyBotLiveHudHost
+            mode="card"
+            scopeKey={bot.chatSessionId ? chatPaneKey(bot.chatSessionId) : undefined}
+            isWorking={now.working > 0}
+          />
+        ) : null}
         {list.read ? (
           <BotItemsFilterChips
             filter={filter}

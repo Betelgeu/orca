@@ -25,6 +25,7 @@ export function overlayBotChats(
       const status = live.rowByPaneKey.get(chat.paneKey)
       return {
         chatId: chat.chatId,
+        ...(chat.forkSourceId ? { forkSourceId: chat.forkSourceId } : {}),
         ...(chat.whoseHome ? { whoseHome: chat.whoseHome } : {}),
         title: chat.whoseHome ? chat.title : live.tabTitles.get(chat.chatId) || chat.title,
         origin: chat.origin,

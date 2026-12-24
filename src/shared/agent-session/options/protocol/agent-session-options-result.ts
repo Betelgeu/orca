@@ -32,7 +32,7 @@ export type AgentSessionOptionsResult = {
   transcriptPath?: string
   rewind?: AgentSessionRewindSupport
   /** Whether this chat's agent copies its conversation natively; absent means unknown, never unsupported. */
-  forkSupport?: 'unknown' | 'supported' | 'unsupported'
+  forkSupport?: 'unknown' | 'supported' | 'unsupported' | 'legacy-store'
   conversationCommands?: readonly AgentSessionConversationCommand[]
   /** `/compact` takes instructions here; an older host omits this and refuses the field. */
   compactInstructions?: boolean

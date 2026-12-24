@@ -41,9 +41,12 @@ import {
   asStub,
   asyncItemsRemote,
   attachChat,
+  background,
   BG_TASK_CHAT,
   BOT_ACTOR,
   botLoc,
+  expectKeptAfterTask,
+  expectTabPlace,
   HOME,
   HOME_FOLDER_ID,
   MAIL,
@@ -172,9 +175,6 @@ describe('closeFinishedBotChat', () => {
     }
   }
 
-  const background = (r: QueuedMessageTestRig, id = TASK_CHAT) =>
-    r.host.setSessionTabVisibility(id, false, undefined, { background: true })
-
   type Scenario = Awaited<ReturnType<typeof setup>> & { advance: () => number }
 
   const finishTurn = async (
@@ -202,17 +202,6 @@ describe('closeFinishedBotChat', () => {
       providerIdentity: { provider: 'codex', threadId, turnId: `turn-${sent.id}`, ordinal: 0 }
     })
     await eventually(() => expect(r.host.readStatusSummary(id)?.status).toBe('idle'))
-  }
-
-  const expectTabPlace = (
-    id: OrcaSessionId,
-    place: ReturnType<ReturnType<typeof sessionTabPlaceCheck>>
-  ) => expect(sessionTabPlaceCheck(readAgentSessionRecordStore()!)(id)).toBe(place)
-
-  const expectKeptAfterTask = async ({ rig: r, runtime, bot }: Scenario, id = TASK_CHAT) => {
-    expect(r.host.reads.subscriberCount(id)).toBe(0)
-    await closeFinishedBotChat(runtime, bot.id, id, 'task')
-    expectTabPlace(id, 'tab')
   }
 
   it.each<{ name: string; run: (scenario: Scenario) => Promise<void> }>([
@@ -465,6 +454,15 @@ describe('closeFinishedBotChat', () => {
     setOnItemsRead(() => itemWrites.bump())
     expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
     setOnItemsRead(undefined)
+
+    // Pinning while the admission read is in flight must prevent the close.
+    setOnItemsRead(() => {
+      bot.chatPresentation = { [TASK_CHAT]: { pinned: true } }
+    })
+    expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
+    setOnItemsRead(undefined)
+    expect(await closeFinishedBotChat(runtime, bot.id, TASK_CHAT, 'task')).toBe(false)
+    bot.chatPresentation = {}
 
     // 8. Chat currently on screen (subscriber attached) -> stays open.
     const unsubscribe = await r.host.subscribe({

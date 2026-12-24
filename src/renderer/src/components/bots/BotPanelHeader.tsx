@@ -23,7 +23,7 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { BotNow } from '../../../../shared/bots/bot-now'
 import { lookedDay } from '../../../../shared/bots/bot-look-around'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
-import type { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
+import { useBotPictureSetting } from '../settings/bots/use-bot-picture-setting'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { botErrorMessage } from './bot-presentation'
 import { setBotSettingsPlace } from './settings-view/bot-settings-place'
@@ -39,6 +39,17 @@ import { useBotUsageLimitStops } from './use-bot-usage-limit-stops'
 import { UsageLimitStopMark } from './BotUsageLimitMark'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { appStoreActions } from '@/store/actions'
+import { useBotNeedsYouCount, useBotNow } from './use-bot-now'
+import { updateBotReporting } from './bot-update-reporting'
+
+export function OfflineBotPanelHeader({ bot }: { bot: Bot }): React.JSX.Element {
+  const now = useBotNow(bot)
+  const needsYou = useBotNeedsYouCount(bot, now)
+  const picture = useBotPictureSetting(bot, (updates) => updateBotReporting(bot, updates))
+  return (
+    <BotPanelHeader bot={bot} now={{ needsYou, working: now.working }} picture={picture} offline />
+  )
+}
 
 type BotNowCounts = Pick<BotNow, 'needsYou' | 'working'>
 

@@ -1,5 +1,6 @@
 import { structuredAgentRuntimeMetadata } from '../../../../agent-session/installation/structured-agent-runtime-metadata'
 import { isHostShuttingDown } from '../../../../../startup/quit/host-shutdown-state'
+import { isTemporarySideChatSessionId } from '../../../../../../shared/native-chat/temporary-side-chat'
 import type { StructuredSessionSurface } from '../../../../agent-session/lifecycle/structured-agent-session-close'
 import {
   callerTabPerson,
@@ -88,6 +89,17 @@ export async function handleStructuredAgentSessionCreate(
   capture?: (surface: StructuredSessionSurface) => void
 ) {
   requireStructuredAgentAudience(ctx, params.agent)
+  if (
+    (isTemporarySideChatSessionId(params.envelope.sessionId) &&
+      !('worktree' in params && params.forkFrom)) ||
+    ('worktree' in params &&
+      params.forkFrom &&
+      isTemporarySideChatSessionId(params.forkFrom.sessionId))
+  ) {
+    throw agentSessionRefusalError('agent_session_operation_invalid', {
+      reason: 'requestMalformed'
+    })
+  }
   if (params.envelope.expectedRuntimeFence !== null) {
     throw agentSessionRefusalError('agent_session_operation_invalid', {
       reason: 'requestMalformed'
@@ -163,14 +175,16 @@ async function resolveAndCommitStructuredAgentSessionCreate(
         ctx.callerScope,
         homeTabListOf(callerTabPerson(ctx.callerScope), workspaceId, ctx.runtime.bots.list())
       )
+    const temporary = isTemporarySideChatSessionId(params.envelope.sessionId)
     const created = await commitStructuredAgentSessionCreate({
       runtime: ctx.runtime,
       caller: callerFor(ctx),
-      prepared: isPersonRpcCaller(ctx)
-        ? expectingCreatorToReadPromptSuggestions(prepared)
-        : prepared,
-      activate: selects,
-      person: callerTabPerson(ctx.callerScope),
+      prepared:
+        !temporary && isPersonRpcCaller(ctx)
+          ? expectingCreatorToReadPromptSuggestions(prepared)
+          : prepared,
+      activate: !temporary && selects,
+      person: temporary ? 'no-one' : callerTabPerson(ctx.callerScope),
       stampsActsFor: true,
       author: chatAuthorOf(ctx.callerScope),
       placedByWindow: ctx.caller?.kind === 'desktop',
@@ -179,7 +193,7 @@ async function resolveAndCommitStructuredAgentSessionCreate(
         ? { tabPlacement: params.tabPlacement }
         : {})
     })
-    if (!selects && created.ok && workspaceId && ctx.pairedDeviceId) {
+    if (!temporary && !selects && created.ok && workspaceId && ctx.pairedDeviceId) {
       await pickForCaller(ctx, workspaceId, created.value.sessionId)
     }
     return projectReceiptDeviceAttach(created, ctx)

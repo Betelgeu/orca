@@ -44,6 +44,8 @@ export type AccountsPaneUsageActions = {
   codexReset?: AccountsPaneCodexResetAction | null
 }
 
+import type { AccountsSubPage } from './accounts-sub-pages'
+
 export type AccountsPaneProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void> | void
@@ -58,6 +60,8 @@ export type AccountsPaneProps = {
   accountOwnerPlatform?: NodeJS.Platform | null
   /** Set when the chosen host is a WSL host: this desktop owns that distro's accounts. */
   wslHostDistro?: string | null
+  subPage?: AccountsSubPage | null
+  onSubPage?: (page: AccountsSubPage | null) => void
 }
 
 export type ProviderAccountAction =

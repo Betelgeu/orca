@@ -6,7 +6,13 @@ import type { NativeChatStructuredComposerTransport } from '../../composer/submi
 import { NativeChatMcpTray } from '../../mcp/NativeChatMcpTray'
 import { NativeChatComposerTrayStack } from '../../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatQueuedMessageList } from '../../queue/NativeChatQueuedMessageList'
+import { AgyBotLiveHudHost } from '@/components/agy-powertools/AgyBotLiveHudHost'
+import { useLocalAgyConversationId } from '@/components/agy-powertools/use-local-agy-conversation-id'
+import type { NativeChatTurnActivity } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-activity'
+import type { StructuredAgentSubagentRoster } from '../../../../../../shared/agent-session/view/structured-agent-session-subagent-roster'
+import type { NativeChatSession } from '../../../../../../shared/native-chat/native-chat-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 
 type QueuedMessagesProps = Parameters<typeof NativeChatQueuedMessageList>[0]
 
@@ -40,6 +46,44 @@ export function NativeChatStructuredComposerTrayStack(props: {
       )}
       <NativeChatQueuedMessageList {...props.queue} />
     </NativeChatComposerTrayStack>
+  )
+}
+
+export function NativeChatAgyFloatingTaskHud({
+  activeProps,
+  paneKey,
+  session,
+  controller
+}: {
+  activeProps: Pick<NativeChatStructuredViewProps, 'agent' | 'target'>
+  paneKey: string
+  session: Pick<NativeChatSession, 'messages'>
+  controller: {
+    isWorking: boolean
+    turnActivity: NativeChatTurnActivity | null
+    subagentRoster: StructuredAgentSubagentRoster
+  }
+}): React.JSX.Element | null {
+  const { agent, target } = activeProps
+  const nativeConversationId = useLocalAgyConversationId(
+    agent === 'antigravity' && target.kind === 'local' ? paneKey : undefined
+  )
+  if (agent !== 'antigravity') {
+    return null
+  }
+  return (
+    <div className="pointer-events-none relative z-20 mx-auto h-0 w-full max-w-(--chat-content-max-width) overflow-visible px-4">
+      <div className="pointer-events-auto absolute bottom-1.5 left-4">
+        <AgyBotLiveHudHost
+          mode="floating"
+          conversationId={nativeConversationId}
+          messages={session.messages}
+          turnActivity={controller.turnActivity?.text}
+          subagentRoster={controller.subagentRoster}
+          isWorking={controller.isWorking}
+        />
+      </div>
+    </div>
   )
 }
 

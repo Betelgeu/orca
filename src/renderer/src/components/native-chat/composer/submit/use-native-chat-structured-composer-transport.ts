@@ -53,7 +53,7 @@ export function nativeChatForkCommand(
     return undefined
   }
   return {
-    run: () => {
+    run: (name) => {
       // Like `/btw`, a running reply forks through the newest finished one; refused, never deferred,
       // where there is none (a first reply, or an agent that forks only its latest turn).
       if (isWorking) {
@@ -62,7 +62,7 @@ export function nativeChatForkCommand(
           if (fork.pendingItemId !== null) {
             return translate('components.native-chat.fork.pending', 'Forking this chat…')
           }
-          void fork.request(throughItemId)
+          void fork.request(throughItemId, undefined, name)
           return null
         }
         return translate(
@@ -71,7 +71,7 @@ export function nativeChatForkCommand(
           { agent: structuredAgentLabel(agent) }
         )
       }
-      const outcome = fork.forkLatest()
+      const outcome = fork.forkLatest(name)
       return outcome === 'none'
         ? translate(
             'components.native-chat.fork.commandNothing',

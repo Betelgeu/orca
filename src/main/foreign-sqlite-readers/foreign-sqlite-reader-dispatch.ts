@@ -12,6 +12,7 @@ import { readCodexGoneRunRollout } from './readers/codex-gone-run-rollout'
 import { readCodexThreadGoalStatus } from './readers/codex-thread-goal-status'
 import { readCodexStateDbBackfillInWorker } from './readers/codex-state-db-backfill'
 import { readCodexStateDbIndexedThreads } from '../codex/history/index/codex-state-db'
+import { readAgyConversationDbSync, rewriteAgyForkedDbSync } from './readers/agy-conversation-db'
 
 /** Structured-clone requests may carry unknown kinds despite the static type. */
 export function handleForeignSqliteReaderRequest(
@@ -91,6 +92,10 @@ export function handleForeignSqliteReaderRequest(
           ok: true,
           value: readBrowserHistorySqlite(request.dbPath, request.format)
         }
+      case 'agyConversationDb':
+        return { id, ok: true, value: readAgyConversationDbSync(request) }
+      case 'agyForkRewrite':
+        return { id, ok: true, value: rewriteAgyForkedDbSync(request) }
     }
     return unknownKind(id, kind)
   } catch (err) {

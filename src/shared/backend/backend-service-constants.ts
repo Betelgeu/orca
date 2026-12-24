@@ -61,7 +61,15 @@ export type BackendConnectionListener = (
   detail?: BackendConnectionDetail
 ) => void
 
-export type UsageProviderKey = 'claudeUsage' | 'codexUsage' | 'openCodeUsage' | 'museUsage'
+export const USAGE_PROVIDER_KEYS = [
+  'claudeUsage',
+  'codexUsage',
+  'openCodeUsage',
+  'museUsage',
+  'antigravityUsage',
+  'cursorUsage'
+] as const
+export type UsageProviderKey = (typeof USAGE_PROVIDER_KEYS)[number]
 export type UsageAction =
   | 'getScanState'
   | 'setEnabled'

@@ -76,11 +76,8 @@ export function matchesSharedServerRetireIdentity(
   hasLoginRevision: boolean,
   scope: AcpSharedServerRetireScope
 ): boolean {
-  if (scope === 'auth') {
-    return true
-  }
-  if (scope === 'direct') {
-    return hasLoginRevision
+  if (scope === 'auth' || scope === 'direct') {
+    return scope === 'auth' || hasLoginRevision
   }
   if (scope === 'all') {
     return accountKey !== undefined || hasLoginRevision
@@ -349,6 +346,7 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
     assertCurrent: () => void
   }): Promise<{
     args: readonly string[]
+    slotDir?: string
     finalize: (copiedSessionId: string) => Promise<void>
     cleanup: () => Promise<void>
   }>

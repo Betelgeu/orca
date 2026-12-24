@@ -2,13 +2,22 @@
 // Open, then Delete chat (stopping it when it runs), off with the reason while it can't go. The live
 // Home, where the agent's mail and connectors land, has no Delete.
 import type React from 'react'
-import { ArrowUpRight, Ellipsis, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Ellipsis, Trash2, Pin, PinOff, Shapes, Check, RotateCcw } from 'lucide-react'
+import { toast } from 'sonner'
+import { updateBot } from '@/lib/bot-catalog'
+import { useBotHostOffline } from '@/lib/bot-host-views'
+import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { BOT_CHAT_ICONS, type BotChatIcon } from '../../../../shared/bots/bot-chat-management'
+import { CHAT_ICONS, chatIconLabel } from './BotChatIcons'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import {
@@ -16,6 +25,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
@@ -46,6 +58,16 @@ function BotChatMenuItems({
   const hostReason = useOrcaChatDeleteHostReason(bot.hostId)
   const Item = kind === 'context' ? ContextMenuItem : DropdownMenuItem
   const Separator = kind === 'context' ? ContextMenuSeparator : DropdownMenuSeparator
+  const Sub = kind === 'context' ? ContextMenuSub : DropdownMenuSub
+  const SubContent = kind === 'context' ? ContextMenuSubContent : DropdownMenuSubContent
+  const SubTrigger = kind === 'context' ? ContextMenuSubTrigger : DropdownMenuSubTrigger
+  const offline = useBotHostOffline(bot.hostId)
+  const canManage = !!chat.chatId && !isSharedBotHost(bot.hostId)
+  const save = (edit: { icon?: BotChatIcon | null; pinned?: boolean }): void => {
+    void updateBot(bot, { chatPresentationEdit: { chatId: chat.chatId, ...edit } }).catch(() =>
+      toast.error(t('bots.chats.managementFailed', 'Could not update the chat'))
+    )
+  }
   const label = t('bots.chats.delete', 'Delete chat')
   return (
     <>
@@ -53,6 +75,43 @@ function BotChatMenuItems({
         <ArrowUpRight className="size-3.5" />
         {t('bots.chats.open', 'Open')}
       </Item>
+      {canManage ? (
+        <>
+          <Item disabled={offline} onSelect={() => save({ pinned: !chat.pinned })}>
+            {chat.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+            {chat.pinned ? t('bots.chats.unpin', 'Unpin chat') : t('bots.chats.pin', 'Pin chat')}
+          </Item>
+          <Sub>
+            <SubTrigger disabled={offline}>
+              <Shapes className="size-3.5" />
+              {t('bots.chats.changeIcon', 'Change icon')}
+            </SubTrigger>
+            <SubContent className="grid w-64 grid-cols-2 gap-0.5">
+              {BOT_CHAT_ICONS.map((icon) => {
+                const Icon = CHAT_ICONS[icon]
+                return (
+                  <Item key={icon} onSelect={() => save({ icon })}>
+                    <Icon className="size-3.5" />
+                    <span className="min-w-0 flex-1 whitespace-nowrap">
+                      {chatIconLabel(t, icon)}
+                    </span>
+                    {chat.icon === icon ? <Check className="size-3" /> : null}
+                  </Item>
+                )
+              })}
+              <Separator className="col-span-2" />
+              <Item
+                className="col-span-2"
+                disabled={!chat.icon}
+                onSelect={() => save({ icon: null })}
+              >
+                <RotateCcw className="size-3.5" />
+                {t('bots.chats.resetIcon', 'Reset to default')}
+              </Item>
+            </SubContent>
+          </Sub>
+        </>
+      ) : null}
       {botChatOffersDelete(chat) ? (
         <>
           <Separator />
@@ -175,5 +234,34 @@ export function BotChatMoreButton({
         <BotChatMenuItems bot={bot} chat={chat} kind="dropdown" onOpen={onOpen} />
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+export function BotPinnedChatsMenuItem({
+  bot,
+  offline
+}: {
+  bot: Bot
+  offline: boolean
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  if (isSharedBotHost(bot.hostId)) {
+    return null
+  }
+  return (
+    <ContextMenuItem
+      role="menuitemcheckbox"
+      aria-checked={bot.onlyShowPinnedChats === true}
+      disabled={offline}
+      onSelect={() =>
+        void updateBot(bot, { onlyShowPinnedChats: !bot.onlyShowPinnedChats }).catch(() =>
+          toast.error(t('bots.chats.managementFailed', 'Could not update the chat'))
+        )
+      }
+    >
+      <Pin className="size-3.5" />
+      <span className="flex-1">{t('bots.chats.onlyPinned', 'Only show pinned chats')}</span>
+      {bot.onlyShowPinnedChats ? <Check className="size-3.5" /> : null}
+    </ContextMenuItem>
   )
 }
