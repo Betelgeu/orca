@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { GitBranch } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatToolRunDrawnRow } from '../../runs/use-native-chat-tool-run-window'
 import { WorkerDockRow, type WorkerDockRowView } from './WorkerDockRow'
@@ -16,6 +17,7 @@ export function WorkerDockGroupedRows({
   items,
   drawn,
   agentRows,
+  parallelTree = false,
   agentGroupLabel,
   grouped,
   small,
@@ -35,6 +37,8 @@ export function WorkerDockGroupedRows({
   drawn: readonly NativeChatToolRunDrawnRow[]
   /** How many rows (first in `items`) are agents; the rest are background commands. */
   agentRows: number
+  /** Renders 2+ non-virtualized agent/worker rows with parallel branch connectors. */
+  parallelTree?: boolean
   /** Accessible name for the top agent group when commands are also listed. */
   agentGroupLabel: string
   /** Both groups are listed: each is named, and the label sits above the first command row. */
@@ -82,8 +86,30 @@ export function WorkerDockGroupedRows({
     }
     const identity = items[item.index]
     const row = rows.get(identity.id)
+    const isTreeAgent = parallelTree && item.index < agentRows
+    const isLastTreeAgent = isTreeAgent && item.index === agentRows - 1
     return (
-      <div key={identity.id} data-index={item.index} {...place(item)}>
+      <div
+        key={identity.id}
+        data-index={item.index}
+        {...place(item)}
+        className={cn(isTreeAgent && 'relative pl-5')}
+      >
+        {isTreeAgent ? (
+          <>
+            <span
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute top-0 left-2 w-px bg-border',
+                isLastTreeAgent ? 'h-4' : 'bottom-0'
+              )}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute top-0 left-2 h-4 w-2.5 rounded-bl-md border-b border-l border-border"
+            />
+          </>
+        ) : null}
         {item.index === firstCommand ? (
           // Its group carries the name for assistive technology; the label itself is not a focus stop.
           <div
@@ -100,6 +126,7 @@ export function WorkerDockGroupedRows({
           row={row}
           mixed={mixed}
           visible={visible}
+          treeBranch={isTreeAgent}
           pending={row ? pending.has(row.id) : false}
           expandedDetail={expandedDetail?.id === identity.id ? expandedDetail : null}
           onOpen={onOpen}
@@ -127,6 +154,7 @@ export function WorkerDockGroupedRows({
   return (
     <>
       <div
+        data-worker-dock-parallel-tree={parallelTree && agents.length > 0 ? 'true' : undefined}
         {...(grouped && agents.length
           ? {
               role: 'group',
@@ -134,6 +162,24 @@ export function WorkerDockGroupedRows({
             }
           : {})}
       >
+        {parallelTree && agents.length > 0 ? (
+          <div
+            aria-hidden="true"
+            className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-2xs text-muted-foreground"
+          >
+            <GitBranch className="size-3 shrink-0" />
+            <span>
+              {t(
+                'components.native-chat.subagents.parallel.splitInto',
+                'Split into {{count}} parallel tasks',
+                {
+                  count: agentRows,
+                  defaultValue_one: 'Split into {{count}} task'
+                }
+              )}
+            </span>
+          </div>
+        ) : null}
         {agents.map(renderRow)}
       </div>
       <div {...(grouped && commands.length ? { role: 'group', 'aria-label': commandsLabel } : {})}>

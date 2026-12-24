@@ -24384,6 +24384,21 @@
         "backTo": "Back to {{value0}}",
         "role": {
           "generalPurpose": "General purpose"
+        },
+        "parallel": {
+          "title": "Parallel run",
+          "subtitle_one": "{{count}} agent in parallel",
+          "subtitle_other": "{{count}} agents in parallel",
+          "splitInto_one": "Split into {{count}} task",
+          "splitInto_other": "Split into {{count}} parallel tasks",
+          "earlierSteps_one": "+{{count}} earlier step",
+          "earlierSteps_other": "+{{count}} earlier steps",
+          "metricTime": "Time",
+          "metricTools": "Tools",
+          "metricTokens": "Tokens",
+          "stop": "Stop",
+          "expand": "Expand parallel run",
+          "collapse": "Collapse parallel run"
         }
       },
       "rewind": {

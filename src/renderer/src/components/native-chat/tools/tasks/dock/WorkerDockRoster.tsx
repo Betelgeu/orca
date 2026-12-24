@@ -29,6 +29,7 @@ import {
   type WorkerDockScrollAnchor
 } from './worker-dock-scroll-anchor'
 import { WorkerDockHeadActions } from './WorkerDockHeadActions'
+import { WorkerDockParallelHeader } from './WorkerDockParallelHeader'
 import { useWorkerDockCardFocus } from './use-worker-dock-card-focus'
 import { useWorkerDockViewportReads } from './use-worker-dock-viewport-reads'
 import { useWorkerDockCardBudget } from './use-worker-dock-card-budget'
@@ -219,6 +220,21 @@ export function WorkerDockRoster(props: {
   const chip = workerDockElsewhereChip(t, own, ownShown, elsewhere.running)
   const named = chip.named
   const bulk = clearable >= 2 || Boolean(props.stopAll)
+  const agentRowCount = itemCounts.workers + itemCounts.subagents
+  const parallelTree = agentRowCount >= 2 && small
+  const headActions = bulk ? (
+    <WorkerDockHeadActions
+      stopAll={props.stopAll}
+      stopAllScope={workerDockStopAllScope(items, props.rows)}
+      clearable={clearable}
+      namesWorkers={workerDockClearNamesWorkers(items, isCommand)}
+      clearing={clearing}
+      onClearAll={() => {
+        props.onClearAll()
+        pill.current?.focus()
+      }}
+    />
+  ) : null
   return (
     <div
       ref={root}
@@ -327,19 +343,16 @@ export function WorkerDockRoster(props: {
               !props.expanded && 'pointer-events-none'
             )}
           >
-            {bulk ? (
+            {parallelTree ? (
+              <WorkerDockParallelHeader
+                items={items}
+                agentRows={agentRowCount}
+                rows={props.rows}
+                actions={headActions}
+              />
+            ) : bulk ? (
               <div className="@container/dock-header flex justify-end border-b border-border px-1.5 py-1">
-                <WorkerDockHeadActions
-                  stopAll={props.stopAll}
-                  stopAllScope={workerDockStopAllScope(items, props.rows)}
-                  clearable={clearable}
-                  namesWorkers={workerDockClearNamesWorkers(items, isCommand)}
-                  clearing={clearing}
-                  onClearAll={() => {
-                    props.onClearAll()
-                    pill.current?.focus()
-                  }}
-                />
+                {headActions}
               </div>
             ) : null}
             <div className="flex flex-col p-1.5">
@@ -388,7 +401,8 @@ export function WorkerDockRoster(props: {
                   <WorkerDockGroupedRows
                     items={items}
                     drawn={visibleItems}
-                    agentRows={itemCounts.workers + itemCounts.subagents}
+                    agentRows={agentRowCount}
+                    parallelTree={parallelTree}
                     agentGroupLabel={workerDockAgentGroupLabel(
                       t,
                       itemCounts.workers,

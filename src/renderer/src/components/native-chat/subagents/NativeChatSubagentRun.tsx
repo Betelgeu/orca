@@ -1,7 +1,7 @@
+import { useMemo } from 'react'
 import { Bot } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
-import { nativeChatSubagentGroupHeader } from '../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-group-header'
 import { formatContextTokenCount } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { normalizeSubagentState } from '../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-summary'
 import {
@@ -18,11 +18,11 @@ import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
 import { NativeChatEventRow } from '../messages/events/NativeChatEventRow'
 import { NativeChatEventOpenButton } from '../messages/events/NativeChatEventOpenButton'
-import {
-  sayNativeChatSubagentGroupTranslated as say,
-  sayNativeChatSubagentGroupWith
-} from './native-chat-subagent-group-words-text'
+import { sayNativeChatSubagentGroupTranslated as say } from './native-chat-subagent-group-words-text'
 import { sayNativeChatSessionOptionTranslated as sayOption } from '../session/options/controls/native-chat-session-option-labels-text'
+import { useNativeChatSubagentActivityRows } from './parallel-run/NativeChatSubagentActivityContext'
+import { extractSubagentParallelRun } from './parallel-run/parallel-run-extract'
+import { ParallelRunTreeCard } from './parallel-run/ParallelRunTreeCard'
 
 /** Leaf so the shared 1s clock re-renders only the digits, never the roster. */
 export function SubagentElapsed({
@@ -116,7 +116,8 @@ function NativeChatSubagentRow({
   )
 }
 
-/** A turn's subagents under one summary row, one row each once opened; a lone subagent is its own row.
+/** A turn's subagents: a lone subagent stays a single compact row; 2+ parallel subagents render
+ *  as a live tree card with per-branch steps, auto-collapsed summaries, and telemetry.
  *  Trust journal child states: children outlive their spawning turn, and only host/provider
  *  settlement proves lost contact. */
 export function NativeChatSubagentRun({
@@ -131,60 +132,29 @@ export function NativeChatSubagentRun({
 }): React.JSX.Element | null {
   // `t` changes with the UI language and its catalogs, so the derived words follow them.
   const t = useTranslate()
-  const header = nativeChatSubagentGroupHeader(block.agents, sayNativeChatSubagentGroupWith(t))
-  if (header.total === 0) {
+  const subagentRows = useNativeChatSubagentActivityRows()
+  const parallel = useMemo(
+    () =>
+      block.agents.length >= 2
+        ? extractSubagentParallelRun(block.agents, subagentRows, t)
+        : null,
+    [block.agents, subagentRows, t]
+  )
+  if (block.agents.length === 0) {
     return null
   }
-  if (header.total === 1) {
+  if (block.agents.length === 1 || parallel === null) {
     // One row either way, and its name says more than "1 subagent".
     return (
       <NativeChatSubagentRows block={block} disclosureId={disclosureId} onOpen={onOpenSubagent} />
     )
   }
-  const { working, headline, verdict, alertState, alert, clockStartedAt } = header
-  const summary =
-    alert === null
-      ? verdict
-      : t('components.native-chat.subagents.summaryWithAlert', '{{verdict}} +{{alert}}', {
-          verdict,
-          alert
-        })
   return (
-    // Closed until the reader opens it: a turn can start many subagents, and the reply matters more.
-    <NativeChatEventRow
-      icon={<Bot aria-hidden className="size-3.5" />}
-      badge={
-        working ? 'running' : (alertState ?? header.verdictState) === 'failed' ? 'failed' : null
-      }
-      staticWorkingBadge
-      label={[headline, summary, header.tokens].filter(Boolean).join(', ')}
-      disclosureKey={
-        disclosureId === undefined ? undefined : `subagent-roster:${disclosureId}:${block.groupId}`
-      }
-      detailsAreRows
-      chevronInline
-      details={
-        <NativeChatSubagentRows block={block} disclosureId={disclosureId} onOpen={onOpenSubagent} />
-      }
-    >
-      <span className="whitespace-normal [overflow-wrap:anywhere]">
-        <span className="text-chat-foreground">{headline}</span>{' '}
-        <span className="inline-block max-w-full align-top tabular-nums">{`· ${summary}`}</span>
-        {clockStartedAt !== null ? (
-          <span className="hidden tabular-nums @sm/event-row:inline">
-            {' · '}
-            <SubagentElapsed
-              startedAt={clockStartedAt}
-              settledAt={header.settledAt}
-              counting={working}
-            />
-          </span>
-        ) : null}
-        {header.tokens !== null ? (
-          <span className="hidden tabular-nums @md/event-row:inline">{` · ${header.tokens}`}</span>
-        ) : null}
-      </span>
-    </NativeChatEventRow>
+    <ParallelRunTreeCard
+      branches={parallel.branches}
+      summary={parallel.summary}
+      onOpenBranch={onOpenSubagent}
+    />
   )
 }
 

@@ -23129,6 +23129,21 @@
         "ran_one": "已运行 {{count}} 个子智能体",
         "role": {
           "generalPurpose": "通用"
+        },
+        "parallel": {
+          "title": "并行运行",
+          "subtitle_one": "{{count}} 个智能体并行",
+          "subtitle_other": "{{count}} 个智能体并行",
+          "splitInto_one": "拆分为 {{count}} 个任务",
+          "splitInto_other": "拆分为 {{count}} 个并行任务",
+          "earlierSteps_one": "还有 {{count}} 个前置步骤",
+          "earlierSteps_other": "还有 {{count}} 个前置步骤",
+          "metricTime": "耗时",
+          "metricTools": "工具调用",
+          "metricTokens": "Token",
+          "stop": "停止",
+          "expand": "展开并行运行",
+          "collapse": "折叠并行运行"
         }
       },
       "drop": {

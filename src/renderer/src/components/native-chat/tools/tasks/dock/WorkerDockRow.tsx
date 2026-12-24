@@ -86,6 +86,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   row,
   mixed,
   visible,
+  treeBranch = false,
   pending,
   expandedDetail,
   onOpen,
@@ -96,6 +97,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   row: WorkerDockRowView | undefined
   mixed: boolean
   visible: boolean
+  /** Indented branch presentation inside the parallel worker tree. */
+  treeBranch?: boolean
   pending: boolean
   expandedDetail?: WorkerDockExpandedDetail | null
   onOpen: (row: WorkerDockRowView, opener: HTMLElement) => void
@@ -147,7 +150,24 @@ export const WorkerDockRow = memo(function WorkerDockRow({
     .join(' · ')
   // Line 2 only when it says something the icon and title do not: a state other than plain running,
   // else its note (the label above also says when the note was written).
-  const detail = row && row.state !== 'running' ? state : progressNote
+  // In parallel tree view, surface a failed worker's reason directly as its single-line summary.
+  const detail =
+    treeBranch && row && (row.state === 'failed' || row.state === 'unexpected') && row.reason
+      ? row.reason
+      : row && row.state !== 'running'
+        ? state
+        : progressNote
+  const shimmerRunningNote = treeBranch && row?.state === 'running' && Boolean(progressNote)
+  const detailToneClass =
+    treeBranch && row
+      ? row.state === 'failed' || row.state === 'unexpected'
+        ? 'text-destructive'
+        : row.state === 'needs-you'
+          ? 'text-status-warning-text'
+          : row.state === 'saving' || row.state === 'idle'
+            ? 'text-status-success'
+            : 'text-muted-foreground'
+      : 'text-muted-foreground'
   return (
     <div
       data-worker-dock-row={rowId}
@@ -216,7 +236,11 @@ export const WorkerDockRow = memo(function WorkerDockRow({
             detail ? (
               <span
                 data-worker-dock-detail=""
-                className="block truncate text-2xs text-muted-foreground"
+                className={cn(
+                  'block truncate text-2xs',
+                  detailToneClass,
+                  shimmerRunningNote && 'shimmer shimmer-duration-2000 shimmer-steps-24'
+                )}
               >
                 {detail}
               </span>
