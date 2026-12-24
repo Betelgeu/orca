@@ -1,238 +1,194 @@
 <h1 align="center">
-  <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
+  <a href="https://github.com/Betelgeu/orca"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca · AGY Powertools
 </h1>
 
 <p align="center">
-  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=%E2%98%85&amp;color=08C" alt="GitHub stars" /></a>
-  <a href="https://github.com/stablyai/orca/releases"><img src="docs/assets/readme-downloads.svg" alt="Total downloads across all releases" /></a>
+  <a href="https://github.com/Betelgeu/orca/tree/Betelgeu/agy-powertools"><img src="https://img.shields.io/badge/fork-Betelgeu%2Forca-08C?style=flat&amp;logo=github" alt="Fork: Betelgeu/orca" /></a>
+  <a href="https://github.com/stablyai/orca"><img src="https://img.shields.io/github/stars/stablyai/orca?style=flat&amp;label=upstream%20%E2%98%85&amp;color=08C" alt="Upstream GitHub stars" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
-  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Join the Orca Discord" /></a>
-  <a href="https://x.com/orca_build"><img src="https://img.shields.io/badge/X-000000?logo=x&logoColor=white" alt="Follow Orca on X" /></a>
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="Supported platforms: macOS, Windows, and Linux" />
+  <a href="https://discord.gg/fzjDKHxv8Q"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&amp;logoColor=white" alt="Orca Discord" /></a>
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-4493F8?style=flat-square" alt="Supported upstream platforms" />
+</p>
+
+<h2 align="center">为 Antigravity 深度增强的多智能体 IDE。</h2>
+
+<p align="center">
+  基于 <a href="https://github.com/stablyai/orca">Orca</a> 的定制 Fork：原生遥测、任务进度、会话分支、配额与用量分析、HTML 视觉画廊。
+</p>
+
+<h3 align="center"><a href="#快速开始"><ins>快速开始</ins></a> &nbsp;·&nbsp; <a href="#核心增强一览"><ins>效果展示 ↓</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/docs"><ins>Orca 文档 →</ins></a></h3>
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/composer-hero.png" alt="多色上下文拆解与展开的任务进度 HUD：Token 构成、缓存复用、粒子球、点阵进度与子智能体" width="960" />
 </p>
 
 <p align="center">
-  <sub><a href="docs/readme/README.zh-CN.md">中文</a> · <a href="docs/readme/README.ja.md">日本語</a> · <a href="docs/readme/README.ko.md">한국어</a> · <a href="docs/readme/README.es.md">Español</a> · <a href="docs/readme/README.fr.md">Français</a> · <a href="docs/readme/README.pt.md">Português</a> · <a href="docs/readme/README.tr.md">Türkçe</a> · <a href="docs/readme/README.ru.md">Русский</a> · <a href="docs/readme/README.uk.md">Українська</a></sub>
+  <sub>原生 AGY 遥测 · 多色上下文拆解 · 悬浮任务进度（局部界面拼图）</sub>
 </p>
 
-<h2 align="center">Bots inside your agent IDE.</h2>
+## 核心增强一览
+
+### 看得见的执行状态
+
+点击上下文指示器查看 Token 分类、缓存复用与剩余空间；悬停输入框上方的 HUD，展开 3D 粒子球、20 点矩阵和子智能体进度。工作态则由贴边流光与实时吞吐量火花线反馈。
 
 <p align="center">
-  Open source. Bring your own everything: your Claude Code or Codex, your local or remote machines, your tools. Ask from Slack or your phone. When it needs you, it's one tab away.
+  <img src="docs/assets/agy-powertools/working-glow.png" alt="贴合输入框原边框的渐变流光，以及上下文环和吞吐量火花线" width="960" />
 </p>
 
-<h3 align="center"><a href="https://orca.dev/download"><ins>Download Orca</ins></a> &nbsp;·&nbsp; <a href="https://orca.dev/bots"><ins>Explore bots →</ins></a></h3>
+### 所有额度，一个入口
+
+左下角统一查看 Antigravity 的 5 小时、周限额及各模型池，支持 macOS 系统代理继承与 Cloud Code 配额查询降级。
 
 <p align="center">
-  <img src="docs/assets/readme-hero.jpg" alt="Orca desktop app with bots, an agent chat, a diff and its changed files, and the Orca mobile app in front showing the same fix in a bot chat" width="960" />
+  <img src="docs/assets/agy-powertools/antigravity-quota.png" alt="左下角统一用量栏与 Antigravity 详细配额弹窗" width="960" />
 </p>
 
-## Features
+### 从周限额到模型健康
+
+在 **设置 → AI 提供商账户 → Antigravity → AGY 增强工具**，一站式查看周周期消耗、缓存命中、参考费用、53 周热力图与模型健康分析。
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/agy-analytics.png" alt="Antigravity 账户下的 AGY 增强工具入口及周配额分析、趋势和 53 周热力图" width="960" />
+</p>
+
+### Antigravity &amp; Cursor 独立统计
+
+在 **设置 → 统计和使用情况** 启用对应提供商，即可按应用查看本地用量，并汇入全局概览；仅有上下文 Token 的 Cursor 历史不虚构输出或费用。
 
 <table>
 <tr>
-<td width="50%" valign="middle">
-
-### Orca Bots
-
-Ask a bot in Slack, Linear, or GitHub to fix a bug, and come back to a tested pull request. It runs on your own Claude Code or Codex. Open its work in Orca to review it or step in.
-
-[Overview](https://orca.dev/bots) · [Security](https://orca.dev/docs/bots/security) · [Docs →](https://orca.dev/docs/bots)
-
+<td width="50%" valign="top" align="center">
+  <strong>Antigravity</strong><br />
+  <a href="docs/assets/agy-powertools/antigravity-stats.png"><img src="docs/assets/agy-powertools/antigravity-stats.png" alt="Antigravity 独立统计：输入、输出、缓存、推理及估算成本" width="100%" /></a>
 </td>
-<td width="50%">
-  <a href="https://orca.dev/bots"><picture><source srcset="docs/assets/readme-features/bots.webp" type="image/webp"><img src="docs/assets/readme-features/bots.poster.jpg" alt="A bot in Orca that fixed a checkout bug with two workers, linked the pull request, and is waiting on a question under Needs you" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Chat or Terminal
-
-Run any agent in Chat UI or as the raw CLI, and move a conversation between the two without losing context.
-
-[Docs →](https://orca.dev/docs/agents/native-chat)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/agents/native-chat"><picture><source srcset="docs/assets/readme-features/chat-or-terminal.webp" type="image/webp"><img src="docs/assets/readme-features/chat-or-terminal.poster.jpg" alt="The same agent conversation in Chat UI and in the terminal, side by side" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Orchestrate Agents
-
-Hand a big task to one agent. It splits the work, starts worker agents in their own workspaces, and brings their results back to you.
-
-[Docs →](https://orca.dev/docs/cli/orchestration)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/cli/orchestration"><picture><source srcset="docs/assets/readme-features/orchestration.webp" type="image/webp"><img src="docs/assets/readme-features/orchestration.poster.jpg" alt="A coordinator agent splitting a task between two worker agents and reporting their results" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Run Anywhere
-
-Pair a Remote Orca Server, work on any SSH host, or give a worktree its own cloud VM. Your agents keep running when your laptop sleeps.
-
-[Docs →](https://orca.dev/docs/ways-to-run)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/ways-to-run"><picture><source srcset="docs/assets/readme-features/remote.webp" type="image/webp"><img src="docs/assets/readme-features/remote.poster.jpg" alt="Choosing which machine a new worktree runs on, from this computer to an SSH host or a per-workspace environment" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Mobile App
-
-Pair Orca with the mobile app to get pinged when an agent needs you, reply in chat, and keep work moving on any of your machines when you are away from your desk.
-
-[iOS App Store](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Google Play](https://play.google.com/store/apps/details?id=dev.orca.app) · [Android APK 0.0.82](https://github.com/stablyai/orca/releases/download/android-v0.0.82/app-release.apk) · [Docs →](https://orca.dev/docs/mobile)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/mobile"><picture><source srcset="docs/assets/readme-features/mobile-companion.webp" type="image/webp"><img src="docs/assets/readme-features/mobile-companion.poster.jpg" alt="The Orca mobile app getting a notification that Claude needs input, opening the session, and replying so the agent opens the PR" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Review AI Output
-
-Review diffs, leave notes on exact changed lines, and send focused feedback back to an agent.
-
-[Docs →](https://orca.dev/docs/review/annotate-ai-diff)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/review/annotate-ai-diff"><picture><source srcset="docs/assets/readme-features/annotate-ai-diffs.webp" type="image/webp"><img src="docs/assets/readme-features/annotate-ai-diffs.poster.jpg" alt="A note on a changed diff line sent back to the agent" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Git Integration
-
-Draft commit messages and pull requests from the diff, then send failing checks or PR review comments back to an agent to fix.
-
-[Docs →](https://orca.dev/docs/review/commit-push)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/review/commit-push"><picture><source srcset="docs/assets/readme-features/git-integration.webp" type="image/webp"><img src="docs/assets/readme-features/git-integration.poster.jpg" alt="Drafting a commit and pull request, then sending a review comment back to the agent" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Parallel Worktrees
-
-Quickly split tasks into isolated environments, so multiple agents can work side by side without interfering with each other.
-
-[Docs →](https://orca.dev/docs/model/worktrees)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/model/worktrees"><picture><source srcset="docs/assets/readme-features/parallel-worktrees.webp" type="image/webp"><img src="docs/assets/readme-features/parallel-worktrees.poster.jpg" alt="Creating a new worktree with its own agent next to other running worktrees" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Design Mode
-
-Click any element in Orca's browser to copy its HTML, styles, and selector, then paste it into your agent's chat.
-
-[Docs →](https://orca.dev/docs/browser/design-mode)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/browser/design-mode"><picture><source srcset="docs/assets/readme-features/design-mode.webp" type="image/webp"><img src="docs/assets/readme-features/design-mode.poster.jpg" alt="Picking a button in Orca's browser and sending it to the agent's chat" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### GitHub &amp; Linear, Native
-
-See your GitHub and Linear tasks in one place, and start a workspace for each when you're ready to build.
-
-[Docs →](https://orca.dev/docs/review/linear)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/review/linear"><picture><source srcset="docs/assets/readme-features/github-linear-tasks.webp" type="image/webp"><img src="docs/assets/readme-features/github-linear-tasks.poster.jpg" alt="GitHub and Linear issues in Orca, with a workspace started from a Linear issue" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Orca CLI
-
-Anything you can do in Orca, your agents can do too: create worktrees, start workers, drive the browser and desktop apps, and schedule automations, all from the command line.
-
-[Docs →](https://orca.dev/docs/cli/overview)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/cli/overview"><picture><source srcset="docs/assets/readme-features/orca-cli.webp" type="image/webp"><img src="docs/assets/readme-features/orca-cli.poster.jpg" alt="An agent running orca worktree create to start a worker in a new worktree" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Plugins
-
-Themes, editors, languages, and panels from the community, installed in a click.
-
-[Browse plugins →](https://orca.dev/plugins)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/plugins"><picture><source srcset="docs/assets/readme-features/plugins.webp" type="image/webp"><img src="docs/assets/readme-features/plugins.poster.jpg" alt="Installing the Orca Midnight theme from the plugin catalog" width="100%" /></picture></a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="middle">
-
-### Split Anything
-
-Put agents, terminals, browsers, and diffs side by side in split panes shaped to the task.
-
-[Docs →](https://orca.dev/docs/model/tabs-panes-splits)
-
-</td>
-<td width="50%">
-  <a href="https://orca.dev/docs/model/tabs-panes-splits"><picture><source srcset="docs/assets/readme-features/split-anything.webp" type="image/webp"><img src="docs/assets/readme-features/split-anything.poster.jpg" alt="Dragging tabs into split panes with an agent, browser, terminal, and diff" width="100%" /></picture></a>
+<td width="50%" valign="top" align="center">
+  <strong>Cursor</strong><br />
+  <a href="docs/assets/agy-powertools/cursor-stats.png"><img src="docs/assets/agy-powertools/cursor-stats.png" alt="Cursor 独立统计：上下文 Token、会话和最常用模型" width="100%" /></a>
 </td>
 </tr>
 </table>
 
-**Also in the box:**
+### 一条命令，展开另一条思路
 
-- **[Bot Schedules &amp; Triggers](https://orca.dev/docs/bots#put-it-on-a-schedule)**: run a bot every weekday at 9, or when a pull request opens, a check fails, or a webhook fires.
-- **[Bot Memory in Markdown](https://orca.dev/docs/bots/security#what-you-can-review)**: a bot's soul and memory are plain Markdown files (`SOUL.md`, `MEMORY.md`) you can read and edit.
-- **[Drag Files to Agents](https://orca.dev/docs/editing/file-explorer)**: drag files from the explorer, or images from your desktop, straight into an agent's prompt.
-- **[Jump Anywhere](https://orca.dev/docs/model/quick-open)**: one shortcut jumps to any workspace or tab across every repo and host.
-- **[Rich Previews](https://orca.dev/docs/editing/viewers)**: open images, PDFs, and Markdown right in the workspace, next to the agent that made them.
-- **[Mobile Emulator](https://orca.dev/docs/cli/overview#mobile-emulator)**: run an iOS Simulator or Android emulator beside your agent, and let it tap, type, and check its own work.
-- **[Dictation](https://orca.dev/docs/settings#voice)**: press a shortcut and talk. Orca types what you say into the agent's prompt or terminal.
-- **[Usage &amp; Accounts](https://orca.dev/docs/agents/usage-tracking)**: see how much of your agent limits you've used and when they reset, and switch accounts without logging out.
-- **[Automations](https://orca.dev/docs/cli/automations)**: schedule prompts to run on any repo: nightly dependency bumps, weekly triage, flaky-test sweeps.
-- **[Computer Use](https://orca.dev/docs/cli/computer-use)**: when there's no CLI or API, agents can see and drive desktop apps and external browsers.
-- **And many, many more**: we ship daily, so this list is perpetually behind. The [changelog](https://github.com/stablyai/orca/releases) is the real feature list.
+`/btw`、`/side` 随时旁路提问，`/fork` 保留上下文并创建独立会话分支；输入 `/` 即可探索 AGY 工作流命令。
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/slash-commands.png" alt="AGY 斜杠命令菜单、原生会话分支及支线聊天" width="960" />
+</p>
+
+### 读懂思考，预见下一问
+
+思考过程支持双语对照并保留代码标识符，输入框可预测下一步提问（`Tab` 采纳，`Esc` 忽略）；两项均为可选 Beta。
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/beta-assist.png" alt="双语思考过程翻译与输入框意图预测" width="960" />
+</p>
+
+### 让每份 HTML 报告都看得见（HTML Library）
+
+项目、Bot 和 Bot Group 共用右侧 **HTML 库**，自动收集交付报告并保存本地快照。三行极简顶栏下就是实时缩略图照片墙；同一会话的同名报告默认折叠，可随时查看历史版本，不删除原件。导入、关注目录、AI 整理等低频操作收进 `⋯`。
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+  <strong>三行顶栏 · 同名报告折叠</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-v3-sidebar-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-sidebar-2x.png" alt="极简右栏照片墙，三份同名报告折叠在一张卡片内" width="100%" /></a>
+</td>
+<td width="50%" valign="top" align="center">
+  <strong>深色主题 · 低频操作菜单</strong><br />
+  <a href="docs/assets/agy-powertools/html-library-v3-overflow-dark-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-overflow-dark-2x.png" alt="深色 HTML 库与右上角更多操作菜单" width="100%" /></a>
+</td>
+</tr>
+</table>
+
+点击报告即打开唯一的 **Quick Look** 大幅交互预览，一键下载 `.html` 快照，或精准跳回并高亮原始交付消息。聚焦卡片按 `Space` 预览，`Esc` 返回照片墙。
+
+<p align="center">
+  <a href="docs/assets/agy-powertools/html-library-v3-quick-look-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-quick-look-2x.png" alt="Quick Look 大幅交互预览、同名报告版本切换、下载和返回交付消息" width="960" /></a>
+</p>
+<p align="center">
+  <a href="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png"><img src="docs/assets/agy-powertools/html-library-v3-delivery-jump-2x.png" alt="从 HTML 库精准跳转到会话中的原始报告交付消息并高亮" width="960" /></a>
+</p>
+
+### 跟上自己的 Fork
+
+在 **设置 → 通用 → 更新** 切换到 `Betelgeu/orca`，选择 Releases（检查并下载匹配的安装包）或 Branch（追踪最新提交）；新增功能均支持简体中文。
+
+<p align="center">
+  <img src="docs/assets/agy-powertools/fork-updates.png" alt="Fork 仓库更新源、Releases 渠道和更新检查结果示例" width="880" />
+</p>
+
+<sub>以上为界面局部截图与效果预览；展示的用量、费用和版本号仅用于说明界面，不代表实际账单或发布承诺。</sub>
 
 ---
 
-## Supported Agents
+## 快速开始
 
-Works with **any CLI agent** — if it runs in a terminal, it runs in Orca.
+使用 Antigravity 功能前，请安装并登录 [agy CLI](https://antigravity.google/docs/getting-started?tab=cli)。
+
+- **Fork**：[分支源码](https://github.com/Betelgeu/orca/tree/Betelgeu/agy-powertools) · [Releases](https://github.com/Betelgeu/orca/releases)
+- **设置**：上下文遥测、吞吐量与任务 HUD 默认开启；流光、思考翻译和意图预测可在 AGY 增强工具子页按需开启。
+
+<details>
+<summary><strong>本地开发与 macOS 构建</strong></summary>
+
+安装仓库要求的 Node.js 和 pnpm（参见 [贡献指南](.github/CONTRIBUTING.md)）。
+
+```bash
+git clone -b Betelgeu/agy-powertools https://github.com/Betelgeu/orca.git
+cd orca
+pnpm install
+pnpm dev
+```
+
+本地 macOS Release 构建：
+
+```bash
+pnpm run build:mac
+```
+
+自动打包宿主架构的 `orcad-template`、DMG 和 ZIP，并记录构建 commit。Apple Silicon 的 App 位于 `dist/mac-arm64/Orca.app`，Intel 位于 `dist/mac/Orca.app`。自用构建不等于正式签名、公证发布。
+
+</details>
+
+<details>
+<summary><strong>与官方 Orca 并排安装（macOS）</strong></summary>
+
+退出正在运行的 Orca 后，把新构建的 App 复制为 `/Applications/Orca-AGY.app`（以下为 Apple Silicon 示例，目标路径不存在时使用）。
+
+```bash
+cp -R dist/mac-arm64/Orca.app /Applications/Orca-AGY.app
+open /Applications/Orca-AGY.app
+```
+
+两版共享 `~/Library/Application Support/Orca` 下的设置、账户、工作区和历史记录。**可以并排安装，但不要同时运行**；切换前请完全退出另一版。
+
+</details>
+
+<details>
+<summary><strong>限额刷新与其他设置</strong></summary>
+
+- 若提示需要保存账户以读取额度，请前往 **设置 → AI 提供商账户 → Antigravity** 刷新 / 保存账户。Cloud Code 降级仍受服务可用性及账户条件限制。
+- AGY 看板支持周配额周期、24h、7d、30d、全部历史，以及参考计价模式和币种。
+- 自更新默认使用官方源，需手动切换 Fork 源；Branch 渠道追踪提交，不等同于安装包更新。
+
+</details>
+
+---
+
+## 关于上游 Orca
+
+**Bots inside your agent IDE.** Orca 是开源多智能体 IDE，接入你自己的 CLI Agent、工具及本地或远程机器；在原生聊天和终端之间切换，通过手机或 Slack 随时接管。
+
+<p align="center">
+  <a href="https://orca.dev"><img src="docs/assets/readme-hero.jpg" alt="上游 Orca 多智能体工作台与移动端" width="960" /></a>
+</p>
+
+- [Orca Bots](https://orca.dev/bots) · [Chat or Terminal](https://orca.dev/docs/agents/native-chat) · [多智能体编排](https://orca.dev/docs/cli/orchestration) · [隔离 Worktrees](https://orca.dev/docs/model/worktrees)
+- [远程运行](https://orca.dev/docs/ways-to-run) · [Diff 审查](https://orca.dev/docs/review/annotate-ai-diff) · [Git 集成](https://orca.dev/docs/review/commit-push) · [Design Mode](https://orca.dev/docs/browser/design-mode) · [CLI](https://orca.dev/docs/cli/overview) · [Plugins](https://orca.dev/plugins)
+- [移动端 iOS](https://apps.apple.com/us/app/orca-ide/id6766130217) · [Android](https://play.google.com/store/apps/details?id=dev.orca.app) · [APK 0.0.73](https://github.com/stablyai/orca/releases/download/android-v0.0.73/app-release.apk) · [移动端文档](https://orca.dev/docs/mobile)
+- [Bot 安全](https://orca.dev/docs/bots/security) · [GitHub & Linear](https://orca.dev/docs/review/linear) · [Tabs、Panes 和 Splits](https://orca.dev/docs/model/tabs-panes-splits)
 
 <p>
   <a href="https://docs.anthropic.com/claude/docs/claude-code"><kbd><img src="docs/assets/claude-logo.svg" alt="Claude Code logo" width="16" valign="middle" /> Claude Code</kbd></a> &nbsp;
@@ -274,7 +230,9 @@ Works with **any CLI agent** — if it runs in a terminal, it runs in Orca.
   <kbd>+ any CLI agent</kbd>
 </p>
 
----
+[官方下载](https://orca.dev/download) · [官方 Releases](https://github.com/stablyai/orca/releases/latest) · [文档](https://orca.dev/docs) · [Discord](https://discord.gg/fzjDKHxv8Q) · [X](https://x.com/orca_build) · [隐私与遥测](https://orca.dev/docs/telemetry) · [贡献指南](.github/CONTRIBUTING.md)
+
+<sub>上游多语言 README：<a href="docs/readme/README.zh-CN.md">中文</a> · <a href="docs/readme/README.ja.md">日本語</a> · <a href="docs/readme/README.ko.md">한국어</a> · <a href="docs/readme/README.es.md">Español</a> · <a href="docs/readme/README.fr.md">Français</a> · <a href="docs/readme/README.pt.md">Português</a> · <a href="docs/readme/README.tr.md">Türkçe</a> · <a href="docs/readme/README.ru.md">Русский</a></sub>
 
 ## Install
 
@@ -336,4 +294,6 @@ Windows code signing sponsored/provided by [SignPath.io](https://signpath.io), c
 
 ## License
 
-Orca is free and open source under the [MIT License](LICENSE).
+本项目基于 [stablyai/orca](https://github.com/stablyai/orca)，感谢 Orca 团队和所有 [贡献者](https://github.com/stablyai/orca/graphs/contributors)。上游及本 Fork 均采用 [MIT License](LICENSE)。
+
+上游 Windows 签名由 [SignPath.io](https://signpath.io) 和 [SignPath Foundation](https://signpath.org) 支持。
