@@ -4,11 +4,60 @@ import {
   ParallelRunStatusPill,
   type ParallelRunPillTone
 } from '../../../subagents/parallel-run/ParallelRunStatusPill'
-import type { WorkerDockIdentity } from './worker-dock-groups'
+import {
+  workerDockClearNamesWorkers,
+  workerDockStopAllScope,
+  type WorkerDockIdentity
+} from './worker-dock-groups'
 import type { WorkerDockRowView } from './WorkerDockRow'
+import { WorkerDockHeadActions } from './WorkerDockHeadActions'
+
+export function WorkerDockHeader({
+  items,
+  agentRows,
+  rows,
+  parallel,
+  isCommand,
+  clearable,
+  clearing,
+  stopAll,
+  onClearAll
+}: {
+  items: readonly WorkerDockIdentity[]
+  agentRows: number
+  rows: ReadonlyMap<string, WorkerDockRowView>
+  parallel: boolean
+  isCommand: (row: WorkerDockIdentity) => boolean
+  clearable: number
+  clearing: boolean
+  stopAll?: { pending: boolean; onStop: () => void }
+  onClearAll: () => void
+}): React.JSX.Element | null {
+  const actions =
+    clearable >= 2 || stopAll ? (
+      <WorkerDockHeadActions
+        stopAll={stopAll}
+        stopAllScope={workerDockStopAllScope(items, rows)}
+        clearable={clearable}
+        namesWorkers={workerDockClearNamesWorkers(items, isCommand)}
+        clearing={clearing}
+        onClearAll={onClearAll}
+      />
+    ) : null
+  if (parallel) {
+    return (
+      <WorkerDockParallelHeader items={items} agentRows={agentRows} rows={rows} actions={actions} />
+    )
+  }
+  return actions ? (
+    <div className="@container/dock-header flex justify-end border-b border-border px-1.5 py-1">
+      {actions}
+    </div>
+  ) : null
+}
 
 /** Compact parallel-run status header for the open Worker Dock card when 2+ workers/subagents run together. */
-export function WorkerDockParallelHeader({
+function WorkerDockParallelHeader({
   items,
   agentRows,
   rows,
@@ -26,7 +75,12 @@ export function WorkerDockParallelHeader({
   for (let i = 0; i < agentRows && i < items.length; i += 1) {
     const id = items[i].id
     const state = rows.get(id)?.state ?? items[i].state
-    if (state === 'running' || state === 'starting' || state === 'waiting' || state === 'stopping') {
+    if (
+      state === 'running' ||
+      state === 'starting' ||
+      state === 'waiting' ||
+      state === 'stopping'
+    ) {
       working += 1
     } else if (state === 'needs-you') {
       needsYou += 1

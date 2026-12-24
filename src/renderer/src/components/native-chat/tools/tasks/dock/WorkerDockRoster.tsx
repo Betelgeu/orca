@@ -16,8 +16,6 @@ import {
 import { workerDockGlyph } from './worker-dock-card-order'
 import {
   useWorkerDockGroupedOrder,
-  workerDockClearNamesWorkers,
-  workerDockStopAllScope,
   useWorkerDockTop,
   type WorkerDockIdentity
 } from './worker-dock-groups'
@@ -28,8 +26,7 @@ import {
   workerDockScrollFade,
   type WorkerDockScrollAnchor
 } from './worker-dock-scroll-anchor'
-import { WorkerDockHeadActions } from './WorkerDockHeadActions'
-import { WorkerDockParallelHeader } from './WorkerDockParallelHeader'
+import { WorkerDockHeader } from './WorkerDockParallelHeader'
 import { useWorkerDockCardFocus } from './use-worker-dock-card-focus'
 import { useWorkerDockViewportReads } from './use-worker-dock-viewport-reads'
 import { useWorkerDockCardBudget } from './use-worker-dock-card-budget'
@@ -219,22 +216,8 @@ export function WorkerDockRoster(props: {
   })
   const chip = workerDockElsewhereChip(t, own, ownShown, elsewhere.running)
   const named = chip.named
-  const bulk = clearable >= 2 || Boolean(props.stopAll)
   const agentRowCount = itemCounts.workers + itemCounts.subagents
   const parallelTree = agentRowCount >= 2 && small
-  const headActions = bulk ? (
-    <WorkerDockHeadActions
-      stopAll={props.stopAll}
-      stopAllScope={workerDockStopAllScope(items, props.rows)}
-      clearable={clearable}
-      namesWorkers={workerDockClearNamesWorkers(items, isCommand)}
-      clearing={clearing}
-      onClearAll={() => {
-        props.onClearAll()
-        pill.current?.focus()
-      }}
-    />
-  ) : null
   return (
     <div
       ref={root}
@@ -343,18 +326,16 @@ export function WorkerDockRoster(props: {
               !props.expanded && 'pointer-events-none'
             )}
           >
-            {parallelTree ? (
-              <WorkerDockParallelHeader
-                items={items}
-                agentRows={agentRowCount}
-                rows={props.rows}
-                actions={headActions}
-              />
-            ) : bulk ? (
-              <div className="@container/dock-header flex justify-end border-b border-border px-1.5 py-1">
-                {headActions}
-              </div>
-            ) : null}
+            <WorkerDockHeader
+              {...{ items, rows, isCommand, clearable, clearing }}
+              agentRows={agentRowCount}
+              parallel={parallelTree}
+              stopAll={props.stopAll}
+              onClearAll={() => {
+                props.onClearAll()
+                pill.current?.focus()
+              }}
+            />
             <div className="flex flex-col p-1.5">
               {/* Above the scrolling list, so row positions there are the list's own. */}
               {unlisted || unread ? (
